@@ -31,6 +31,9 @@ public enum InsertionStrategyKind
 /// <param name="Delivered">Invoked at most once, on any thread, the moment the text reached the target (paste or typing
 /// sent), before slower cleanup such as restoring the clipboard. Lets the chime match what the user sees.</param>
 /// <param name="PressEnterAfter">Presses Enter once the text is in, to send a chat message.</param>
+/// <param name="CheckElement">Also check, right before inserting, that UI Automation still names the same focused
+/// element as when the target was captured: the fields of a web page and browser tabs share one window and focus handle.
+/// Costs a UI Automation lookup; used when time passed since the capture (dictation).</param>
 public sealed record InsertionRequest(
     ActiveTarget Target,
     string Text,
@@ -38,7 +41,8 @@ public sealed record InsertionRequest(
     InsertionStrategyKind? PreferredStrategy = null,
     int CaretOffsetFromEnd = 0,
     Action? Delivered = null,
-    bool PressEnterAfter = false);
+    bool PressEnterAfter = false,
+    bool CheckElement = false);
 
 public enum InsertionStatus
 {

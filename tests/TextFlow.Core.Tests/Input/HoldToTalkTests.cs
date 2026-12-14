@@ -26,6 +26,27 @@ public sealed class HoldToTalkTests
     }
 
     [Fact]
+    public void IsWaiting_OnlyBetweenThePressAndTheStart()
+    {
+        Assert.False(_hold.IsWaiting);
+
+        _hold.Feed(Down(RightCtrl, 1_000));
+        Assert.True(_hold.IsWaiting);
+
+        _hold.Tick(1_150);
+        Assert.False(_hold.IsWaiting);
+    }
+
+    [Fact]
+    public void IsWaiting_EndsWhenTheHoldBecomesAShortcut()
+    {
+        _hold.Feed(Down(RightCtrl, 1_000));
+        _hold.Feed(Down(KeyC, 1_050));
+
+        Assert.False(_hold.IsWaiting);
+    }
+
+    [Fact]
     public void ReleasingAfterStart_StopsDictation()
     {
         _hold.Feed(Down(RightCtrl, 1_000));

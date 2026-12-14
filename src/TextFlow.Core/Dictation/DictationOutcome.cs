@@ -34,6 +34,12 @@ public enum DictationStatus
     NoTarget,
 
     /// <summary>
+    /// The field captured when the key went down may not be dictated into (password field, excluded app, elevated
+    /// window): nothing recorded.
+    /// </summary>
+    NotAllowed,
+
+    /// <summary>
     /// The captured field is gone or no longer has the focus: the text was not typed anywhere else (spec §8) and is
     /// handed back in <see cref="DictationOutcome.OfferedText"/> to offer it (H2.3).
     /// </summary>
@@ -90,3 +96,7 @@ public sealed record DictationFinished(
     double AudioMs,
     double DecodeMs,
     double TotalMs) : DiagnosticEvent(At);
+
+/// <summary>A dictation that could not be inserted was handed to the user (V0.2 H2.3). Content-free.</summary>
+/// <param name="Shown">False when the template fields window was busy and the text could not be offered.</param>
+public sealed record DictationTextOffered(DateTimeOffset At, [property: SafeToLog] string TargetProcess, bool Shown) : DiagnosticEvent(At);

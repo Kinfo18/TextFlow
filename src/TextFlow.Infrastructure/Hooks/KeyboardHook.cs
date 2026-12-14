@@ -21,10 +21,11 @@ namespace TextFlow.Infrastructure.Hooks;
 /// so it only translates keys and feeds the <see cref="TriggerMatcher"/>; all real work is
 /// consumed asynchronously from <see cref="Events"/>.
 /// </summary>
-public sealed unsafe class KeyboardHook : IInputHook, IReinstallableHook, IDisposable
+public sealed unsafe class KeyboardHook : IInputHook, IDictationKeySource, IReinstallableHook, IDisposable
 {
     private const uint DontChangeKeyboardState = 0x4; // ToUnicodeEx flag, Windows 10 1607+
     private const int TranslateBufferLength = 8;
+    private const int HoldTimerRetryMs = 5;
 
     private static KeyboardHook? s_instance;
     private static readonly PointerReleased PointerReleasedEvent = new(); // no allocation per click
@@ -33,6 +34,15 @@ public sealed unsafe class KeyboardHook : IInputHook, IReinstallableHook, IDispo
     private readonly MessageLoopThread _thread;
     private readonly Channel<HookEvent> _events = Channel.CreateBounded<HookEvent>(
         new BoundedChannelOptions(64) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true, SingleWriter = true });
+
+    // Unbounded: an edge that ends a phrase must never be dropped, or the microphone stays open. Only written while a
+    // dictation key is set, which is also when the controller reads it.
+    private readonly Channel<DictationKeyEvent> _dictationKeys = Channel.CreateUnbounded<DictationKeyEvent>(
+        new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+
+    private readonly Timer _holdTimer;
+    private DictationKeyOptions? _dictationKey; // hook thread only
+    private HoldToTalk? _hold; // hook thread only
 
     private HHOOK _keyboardHook;
     private HHOOK _mouseHook;
@@ -60,11 +70,21 @@ public sealed unsafe class KeyboardHook : IInputHook, IReinstallableHook, IDispo
         }
 
         _matcher = matcher;
+        _holdTimer = new Timer(_ => OnHoldTimer());
         _thread = new MessageLoopThread("TextFlow.KeyboardHook");
         _thread.InvokeAsync(Install).GetAwaiter().GetResult();
     }
 
     public ChannelReader<HookEvent> Events => _events.Reader;
+
+    /// <summary>Hold-to-talk edges of the dictation key (V0.2 H2.2); nothing until <see cref="UseDictationKeyAsync"/>.</summary>
+    public ChannelReader<DictationKeyEvent> DictationKeys => _dictationKeys.Reader;
+
+    public Task UseDictationKeyAsync(DictationKeyOptions? options) => _thread.InvokeAsync(() =>
+    {
+        _dictationKey = options;
+        ResetHold();
+    });
 
     public HookStats Stats => new(
         Interlocked.Read(ref _keyEvents),
@@ -156,6 +176,7 @@ public sealed unsafe class KeyboardHook : IInputHook, IReinstallableHook, IDispo
         PInvoke.UnhookWindowsHookEx(_mouseHook);
         InstallLowLevel();
         ResetState();
+        ResetHold(); // a key-up may have been missed while unhooked
     });
 
     /// <summary>Tests only: unhooks without telling anyone, exactly what Windows does after a callback timeout.</summary>
@@ -234,6 +255,7 @@ public sealed unsafe class KeyboardHook : IInputHook, IReinstallableHook, IDispo
         if (code >= 0 && message is PInvoke.WM_LBUTTONDOWN or PInvoke.WM_RBUTTONDOWN or PInvoke.WM_MBUTTONDOWN && s_instance is { } self)
         {
             self.ResetState(); // a click may move the caret: the buffer no longer reflects text before it
+            self._hold?.Interrupt(); // Ctrl+click selects: never dictation
             if (self._menuMode)
             {
                 var point = ((MSLLHOOKSTRUCT*)lParam.Value)->pt;
@@ -298,6 +320,11 @@ public sealed unsafe class KeyboardHook : IInputHook, IReinstallableHook, IDispo
         var started = Stopwatch.GetTimestamp();
         try
         {
+            if (_hold is not null)
+            {
+                FeedDictationKey(message, key);
+            }
+
             if (message is not (PInvoke.WM_KEYDOWN or PInvoke.WM_SYSKEYDOWN) || key->dwExtraInfo == KeyboardInput.Signature)
             {
                 return false;
@@ -323,6 +350,97 @@ public sealed unsafe class KeyboardHook : IInputHook, IReinstallableHook, IDispo
                 Interlocked.Exchange(ref _maxCallbackTicks, elapsed);
             }
         }
+    }
+
+    /// <summary>
+    /// Hold-to-talk sees every edge, captured or not: the key itself is never swallowed, and whether dictating is
+    /// allowed (capture on) is decided when it starts. Injected keys (TextFlow's own Ctrl+V) are ignored.
+    /// </summary>
+    private void FeedDictationKey(uint message, KBDLLHOOKSTRUCT* key)
+    {
+        var isDown = message is PInvoke.WM_KEYDOWN or PInvoke.WM_SYSKEYDOWN;
+        if (!isDown && message is not (PInvoke.WM_KEYUP or PInvoke.WM_SYSKEYUP))
+        {
+            return;
+        }
+
+        var injected = (key->flags & KBDLLHOOKSTRUCT_FLAGS.LLKHF_INJECTED) != 0 || key->dwExtraInfo == KeyboardInput.Signature;
+        var result = _hold!.Feed(new KeyStroke(key->vkCode, key->scanCode, isDown, injected, Environment.TickCount64));
+        if (_hold.IsWaiting && isDown && key->vkCode == _dictationKey!.VirtualKey)
+        {
+            ArmHoldTimer(_dictationKey.HoldMs); // a held modifier does not always auto-repeat
+        }
+
+        ReportDictation(result);
+        if (isDown && !injected && key->vkCode == (uint)VIRTUAL_KEY.VK_ESCAPE)
+        {
+            _dictationKeys.Writer.TryWrite(new DictationKeyEvent(DictationKeyEdge.Escape));
+        }
+    }
+
+    private void ReportDictation(HoldResult result)
+    {
+        DictationKeyEdge? edge = result switch
+        {
+            HoldResult.Started => DictationKeyEdge.Started,
+            HoldResult.Stopped => DictationKeyEdge.Stopped,
+            HoldResult.Discarded => DictationKeyEdge.Discarded,
+            HoldResult.Cancelled => DictationKeyEdge.Cancelled,
+            _ => null,
+        };
+
+        if (edge is { } e)
+        {
+            _dictationKeys.Writer.TryWrite(new DictationKeyEvent(e, CaptureAllowed: e == DictationKeyEdge.Started && _captureEnabled));
+        }
+    }
+
+    private void ArmHoldTimer(int milliseconds)
+    {
+        try
+        {
+            _holdTimer.Change(milliseconds, Timeout.Infinite);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Shutting down.
+        }
+    }
+
+    /// <summary>Thread-pool timer: the threshold is checked on the hook thread, where <see cref="HoldToTalk"/> lives.</summary>
+    private void OnHoldTimer()
+    {
+        try
+        {
+            // Not awaited: if the thread is shutting down the task faults and the Tick is lost, which is fine then.
+            _ = _thread.InvokeAsync(() =>
+            {
+                if (_hold is not { } hold)
+                {
+                    return;
+                }
+
+                ReportDictation(hold.Tick(Environment.TickCount64));
+                if (hold.IsWaiting)
+                {
+                    ArmHoldTimer(HoldTimerRetryMs); // the timer fired a little early
+                }
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+            // Shutting down.
+        }
+    }
+
+    private void ResetHold()
+    {
+        if (_hold is { IsTalking: true })
+        {
+            _dictationKeys.Writer.TryWrite(new DictationKeyEvent(DictationKeyEdge.Reset)); // its key-up may be lost
+        }
+
+        _hold = _dictationKey is { } key ? new HoldToTalk(key.VirtualKey, key.HoldMs, key.MinHoldMs) : null;
     }
 
     private void ReportActivity(long now)
@@ -552,6 +670,7 @@ public sealed unsafe class KeyboardHook : IInputHook, IReinstallableHook, IDispo
 
     public void Dispose()
     {
+        _holdTimer.Dispose();
         _thread.InvokeAsync(() =>
         {
             PInvoke.UnhookWindowsHookEx(_keyboardHook);
@@ -561,6 +680,7 @@ public sealed unsafe class KeyboardHook : IInputHook, IReinstallableHook, IDispo
         }).Wait(TimeSpan.FromSeconds(1));
         _thread.Dispose();
         _events.Writer.TryComplete();
+        _dictationKeys.Writer.TryComplete();
         Interlocked.CompareExchange(ref s_instance, null, this);
     }
 }

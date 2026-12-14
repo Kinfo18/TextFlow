@@ -37,6 +37,11 @@ public sealed class InsertionCoordinator : ITextInsertionService
             return Fail(InsertionStatus.PermissionDenied, clock, "Target runs elevated.");
         }
 
+        if (request.CheckElement && await ElementMissAsync(request.Target, ct).ConfigureAwait(false) is { } miss)
+        {
+            return Fail(InsertionStatus.TargetChanged, clock, miss);
+        }
+
         InsertionResult? last = null;
         foreach (var strategy in Order(request))
         {
@@ -66,6 +71,32 @@ public sealed class InsertionCoordinator : ITextInsertionService
         return last is null
             ? Fail(InsertionStatus.UnsupportedTarget, clock, "No strategy can handle this target.")
             : last with { Elapsed = clock.Elapsed };
+    }
+
+    /// <summary>
+    /// Null when the focused element is still the target's. Not confirmed counts as a miss: no element id at the capture
+    /// while UI Automation names one now means the capture could not tell fields of one window apart (Chrome).
+    /// A few milliseconds remain between this check and the paste; nothing closes that gap entirely.
+    /// </summary>
+    private async Task<string?> ElementMissAsync(ActiveTarget target, CancellationToken ct)
+    {
+        ActiveTarget? current;
+        try
+        {
+            current = await Task.Run(_resolver.CaptureTargetPatiently, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return "Cancelled";
+        }
+
+        if (target.Control.ElementId is null && current?.Control.ElementId is not null)
+        {
+            return "ElementUnknownAtCapture";
+        }
+
+        var miss = FieldMatch.MissOf(target, current);
+        return miss == Diagnostics.FieldReturnMiss.None ? null : miss.ToString();
     }
 
     private IEnumerable<IInsertionStrategy> Order(InsertionRequest request)

@@ -38,7 +38,17 @@ internal sealed partial class FieldPromptWindow : Window
     private bool _listening;
     private bool _messageMode;
     private bool _waitingMode;
+    private int _shown; // bumped by every Show*: a late auto-hide must not close what came after
     private (string Text, long At)? _lastFilled;
+
+    /// <summary>A dictation the user left unread goes away by itself; it is still on the clipboard.</summary>
+    private static readonly TimeSpan DictationMessageTime = TimeSpan.FromSeconds(12);
+
+    /// <summary>Template fields being filled or waiting for the user to return: nothing else may replace them.</summary>
+    public bool IsBusy => AppWindow.IsVisible && (!_messageMode || _waitingMode);
+
+    /// <summary>Marks clipboard content monitors must ignore: TextFlow's own pastes set it (ClipboardStore).</summary>
+    private const string ExcludeFromMonitoring = "ExcludeClipboardContentFromMonitorProcessing";
 
     /// <summary>One copy can raise ContentChanged twice (seen with PowerShell and browsers): fill one field per copy.</summary>
     private const long EchoWindowMs = 1000;
@@ -117,6 +127,7 @@ internal sealed partial class FieldPromptWindow : Window
 
     public void ShowFields(IReadOnlyList<TemplateField> fields, RectInt32 bounds)
     {
+        _shown++;
         _messageMode = false;
         _waitingMode = false;
         _fields = fields;
@@ -139,6 +150,7 @@ internal sealed partial class FieldPromptWindow : Window
     {
         StopListening();
         ClearRows();
+        _shown++;
         _messageMode = true;
         _waitingMode = true;
         _title.Text = "Listo: vuelve a donde escribiste la abreviatura";
@@ -151,12 +163,50 @@ internal sealed partial class FieldPromptWindow : Window
     /// <summary>The original field was not reachable: the text goes to the clipboard and the user is told.</summary>
     public void ShowNotInserted(string text, RectInt32 bounds)
     {
+        ShowMessage(
+            "No pude volver al sitio donde escribiste",
+            "El texto completo está en el portapapeles: haz clic donde quieras ponerlo y pulsa Ctrl+V.",
+            text);
+        ShowAt(bounds);
+        _primary.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>
+    /// V0.2 H2.3: a dictation could not go into the field where it started (the user moved, or it failed). Shown without
+    /// taking the focus: the user may already be typing elsewhere. Hides itself after a while.
+    /// </summary>
+    public void ShowDictationNotInserted(string text, RectInt32 bounds)
+    {
+        ShowMessage(
+            "No escribí lo que dictaste",
+            "Cambiaste de campo mientras hablabas, o no se pudo escribir ahí. Está en el portapapeles: haz clic donde "
+                + "quieras ponerlo y pulsa Ctrl+V.",
+            text);
+        ShowAt(bounds, activate: false);
+
+        var shown = _shown;
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = DictationMessageTime;
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) =>
+        {
+            if (_shown == shown && _messageMode && !_waitingMode)
+            {
+                HidePrompt();
+            }
+        };
+        timer.Start();
+    }
+
+    private void ShowMessage(string title, string hint, string text)
+    {
         StopListening(); // our own clipboard write must not fill anything
         ClearRows();
+        _shown++;
         _messageMode = true;
         _waitingMode = false;
-        _title.Text = "No pude volver al sitio donde escribiste";
-        _hint.Text = "El texto completo está en el portapapeles: haz clic donde quieras ponerlo y pulsa Ctrl+V.";
+        _title.Text = title;
+        _hint.Text = hint;
         _primary.Content = "Entendido";
         _secondary.Visibility = Visibility.Collapsed;
 
@@ -164,8 +214,6 @@ internal sealed partial class FieldPromptWindow : Window
         package.SetText(text);
         Clipboard.SetContent(package);
         Clipboard.Flush(); // keep it after TextFlow hides the window
-        ShowAt(bounds);
-        _primary.Focus(FocusState.Programmatic);
     }
 
     public void HidePrompt()
@@ -263,6 +311,13 @@ internal sealed partial class FieldPromptWindow : Window
             var view = Clipboard.GetContent();
             if (!view.Contains(StandardDataFormats.Text) || _current < 0 || _current >= _boxes.Count)
             {
+                return;
+            }
+
+            if (view.Contains(ExcludeFromMonitoring))
+            {
+                // TextFlow pasting (an expansion or a dictation, V0.2 H2.3) or a password manager: not a value the
+                // user copied for this template.
                 return;
             }
 

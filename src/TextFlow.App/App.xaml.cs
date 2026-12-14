@@ -303,6 +303,7 @@ public partial class App : Application, IDisposable
             _voiceLauncher = new NamedPipeVoiceWorkerLauncher();
             _voice = new VoiceWorkerSupervisor(_voiceLauncher, sink);
             _voice.Start();
+            _ = StartDictationAsync(_voice, sink);
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
         {
@@ -311,6 +312,27 @@ public partial class App : Application, IDisposable
             _voiceLauncher?.Dispose();
             _voiceLauncher = null;
             _voice = null;
+        }
+    }
+
+    /// <summary>V0.2 H2.2: hold the dictation key to dictate. The model and GPU pack must already be installed (H1.4).</summary>
+    private async Task StartDictationAsync(VoiceWorkerSupervisor voice, IDiagnosticSink sink)
+    {
+        try
+        {
+            var key = DictationKeyOptions.From(_settings.DictationKey, _settings.DictationHoldMs, _settings.DictationMinHoldMs);
+            var files = VoiceModelFiles.In(Services.GetRequiredService<AppPaths>().Root);
+            if (!File.Exists(files.ModelPath) || files.GpuPackPath is null || !Directory.Exists(files.GpuPackPath))
+            {
+                return; // not installed yet (the activation screen is H4.4): holding the key does nothing
+            }
+
+            var offer = new WinUiDictationOffer(_ui!, _fieldsWindow!, new Infrastructure.Input.CursorPointerLocator(), sink);
+            await _engine!.StartDictationAsync(voice, files, key, offer);
+        }
+        catch (Exception ex)
+        {
+            RecordFault(ex); // fire-and-forget: dictation is optional, expansions keep working
         }
     }
 

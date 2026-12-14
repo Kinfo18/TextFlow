@@ -44,6 +44,9 @@ public sealed class HoldToTalk(uint triggerKey, int holdMs = HoldToTalk.DefaultH
 
     public bool IsTalking => _state == State.Talking;
 
+    /// <summary>The key is down and nothing else was pressed yet: <see cref="Tick"/> will start dictation at the threshold.</summary>
+    public bool IsWaiting => _state == State.Pressed;
+
     public HoldResult Feed(KeyStroke key)
     {
         if (key.IsInjected)

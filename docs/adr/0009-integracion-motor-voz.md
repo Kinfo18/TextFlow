@@ -279,3 +279,34 @@ pero turbo en CPU tarda **23–27 s por frase** (4 frases). Inutilizable, como y
 - **Medido** con el código del worker (`TextFlow.Spikes voice-transcribe`, corpus de H0.2, misma puntuación que
   `bench.py`): **WER 2,4 % en silencio y 7,8 % con ruido**, decodificación **p50 396 ms / p95 425 ms**; carga 2,6 s +
   calentamiento 0,5 s. Igual que H0.2 (2,4 % / 7,3 %, 0,39 s).
+
+## Inserción del dictado (V0.2 H2.3, 2026-12-14)
+- **Misma tubería que las expansiones:** `InsertionCoordinator` (validación del destino, portapapeles con
+  restauración, SendInput de respaldo). Envuelto en `SerialInsertionService`, compartido por `ExpansionEngine` y el
+  dictado: **una inserción a la vez**, y la validación ocurre dentro del turno, así nunca se queda vieja mientras otra
+  inserción pega.
+- **Mismo campo, no solo misma ventana.** `ValidateTarget` compara ventana, proceso y HWND con foco, pero las pestañas
+  de Chrome y los campos de una página comparten los tres. El dictado pide `InsertionRequest.CheckElement`: justo antes
+  de pegar, el coordinador vuelve a leer el foco con UI Automation (`CaptureTargetPatiently`) y lo compara con
+  `FieldMatch.MissOf` (la misma regla que los campos de plantilla de H5.2, ahora compartida). Cualquier diferencia,
+  incluso que UIA no sepa nombrar el elemento ahora (`ElementUnknown`), cuenta como destino perdido: no confirmar es no
+  insertar. Las expansiones no hacen esta consulta (se insertan mientras el usuario escribe).
+  Si la captura rápida al pulsar no obtuvo el elemento (Chrome ocupado), la sesión repite una captura paciente
+  mientras el usuario habla y, si es el mismo control, la usa. Si aun así no hay elemento y ahora UIA sí nombra uno,
+  no se puede confirmar (`ElementUnknownAtCapture`) y el texto se ofrece. Apps Win32 sin elementos UIA: basta el HWND.
+  La consulta UIA corre fuera del hilo que llama. Queda una ventana de milisegundos entre la comprobación y el Ctrl+V.
+- **Turno acotado:** una frase espera como mucho 10 s a que termine otra inserción; si no, se cancela y se ofrece
+  (nunca se escribe tarde).
+- **Campos de plantilla abiertos:** escuchan el portapapeles, y los pegados de TextFlow (expansiones y dictado) lo
+  escriben. Esas escrituras llevan `ExcludeClipboardContentFromMonitorProcessing` (ClipboardStore) y la ventana de
+  campos ahora las ignora. Efecto secundario aceptado: un valor copiado de un gestor de contraseñas (que también lo
+  marca) no rellena campos.
+- **Texto no insertado → se ofrece** (spec §8, como H5.2): `TargetLost`, y los fallos sin teclas enviadas o con el
+  micrófono perdido, ponen el texto en el portapapeles y muestran «No escribí lo que dictaste» junto al puntero, **sin
+  quitar el foco** (el usuario puede estar escribiendo en otro sitio) y se oculta sola a los 12 s. Nunca sustituye a
+  unos campos de plantilla abiertos o esperando: esa ventana escucha el portapapeles y el dictado caería en un campo;
+  entonces no se ofrece (`DictationTextOffered` con `Shown=false`, sin contenido). Si el portapapeles está bloqueado
+  por otra app tampoco (sin romper el hilo de UI).
+- Limitación conocida: si el usuario ya mantiene la tecla para la frase siguiente mientras se pega la anterior, el
+  pegado espera a que suelte los modificadores (≤ 1,5 s) y, si no, falla y se ofrece el texto.
+

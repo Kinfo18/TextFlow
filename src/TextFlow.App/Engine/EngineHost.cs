@@ -1,5 +1,6 @@
 using TextFlow.Contracts.Targeting;
 using TextFlow.Core.Diagnostics;
+using TextFlow.Core.Dictation;
 using TextFlow.Core.Engine;
 using TextFlow.Core.Expansion;
 using TextFlow.Core.Input;
@@ -7,6 +8,7 @@ using TextFlow.Core.Library;
 using TextFlow.Core.Menus;
 using TextFlow.Core.Operations;
 using TextFlow.Core.Security;
+using TextFlow.Core.Voice;
 using TextFlow.Infrastructure.Clipboard;
 using TextFlow.Infrastructure.Feedback;
 using TextFlow.Infrastructure.Hooks;
@@ -29,12 +31,20 @@ public sealed class EngineHost : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly HookWatchdog _watchdog;
     private readonly ExpansionSound _sound;
+    private readonly Win32TargetResolver _resolver;
+    private readonly SerialInsertionService _insertion;
+    private readonly CursorPointerLocator _pointer = new();
+    private DictationController? _dictation;
+    private SecurityPolicy _policy;
+    private Task? _dictationRun;
     private Task? _run;
     private bool _disposed;
 
     private static readonly string SelfProcess = Path.GetFileName(Environment.ProcessPath) ?? "TextFlow.exe";
 
     private static readonly TimeSpan FieldInspectorTimeout = TimeSpan.FromMilliseconds(800);
+
+    private static readonly TimeSpan DictationStopTimeout = TimeSpan.FromSeconds(2);
 
     public EngineHost(AppSettings settings, IMenuPresenter menu, IFieldPrompt fieldPrompt, IDiagnosticSink sink, IUsageRecorder? usage = null)
     {
@@ -45,18 +55,21 @@ public sealed class EngineHost : IAsyncDisposable
         _sound = new ExpansionSound(chimeVolume) { Enabled = soundEnabled };
         // Template fields get a patient inspector: a busy web page may take longer than a typing-time check allows to
         // say which element has the focus, and the user waits on that answer to get the text (2026-10-11).
-        var resolver = new Win32TargetResolver(
+        var resolver = _resolver = new Win32TargetResolver(
             new UiaFocusedControlInspector(), fieldInspector: new UiaFocusedControlInspector(FieldInspectorTimeout));
         _clipboard = new ClipboardStrategy();
         _hook = new KeyboardHook(new TriggerMatcher([], TriggerOptions.Default));
+        _policy = Policy(settings.ExcludedProcesses ?? []);
         _engine = new ExpansionEngine(
             _hook,
             resolver,
-            Policy(settings.ExcludedProcesses ?? []),
-            new InsertionCoordinator(resolver, [_clipboard, new SendInputStrategy()], new InsertionOptions()),
+            _policy,
+            // Expansions and dictation insert one at a time (V0.2 H2.3).
+            _insertion = new SerialInsertionService(
+                new InsertionCoordinator(resolver, [_clipboard, new SendInputStrategy()], new InsertionOptions())),
             menu,
             _sound,
-            new CursorPointerLocator(),
+            _pointer,
             sink,
             TimeProvider.System,
             ExpansionEngineOptions.Default with { PendingTimeout = PendingTimeout(settings.PrefixTimeoutMs) },
@@ -98,7 +111,12 @@ public sealed class EngineHost : IAsyncDisposable
     public void SetPendingTimeout(int milliseconds) => _engine.SetPendingTimeout(PendingTimeout(milliseconds));
 
     /// <summary>Built-in exclusions and TextFlow itself always apply; <paramref name="processes"/> come from Configuración.</summary>
-    public void SetExclusions(IEnumerable<string> processes) => _engine.UsePolicy(Policy(processes));
+    public void SetExclusions(IEnumerable<string> processes)
+    {
+        var policy = Policy(processes);
+        Volatile.Write(ref _policy, policy);
+        _engine.UsePolicy(policy);
+    }
 
     private static SecurityPolicy Policy(IEnumerable<string> processes) =>
         new([.. BuiltinExclusions.For(SelfProcess), .. UserExclusions.Rules(processes)]);
@@ -125,6 +143,37 @@ public sealed class EngineHost : IAsyncDisposable
     /// <summary>Command palette: insert this snippet into the captured field.</summary>
     public void InsertFromPalette(string snippetId, ActiveTarget target) => _engine.InsertFromPalette(snippetId, target);
 
+    /// <summary>
+    /// V0.2 H2.2: holding the dictation key dictates into the field in front, through the same target resolver and
+    /// insertion pipeline as expansions. A phrase that could not go in is handed to <paramref name="offer"/> (H2.3).
+    /// Call once, after <see cref="StartAsync"/>.
+    /// </summary>
+    public async Task StartDictationAsync(VoiceWorkerSupervisor voice, VoiceModelFiles files, DictationKeyOptions key, IDictationOffer offer)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+        if (_dictation is not null)
+        {
+            throw new InvalidOperationException("Dictation already started.");
+        }
+
+        var session = new DictationSession(
+            new SupervisorDictationVoice(voice, files, new DictationVoiceOptions()),
+            _resolver,
+            _insertion,
+            _sink,
+            allows: target => Volatile.Read(ref _policy).Evaluate(target, TextFlowFeature.Dictation).IsAllowed);
+        session.Finished += outcome =>
+        {
+            if (outcome is { OfferedText: { } text, Target: { } target })
+            {
+                offer.Offer(text, target);
+            }
+        };
+        _dictation = new DictationController(session, _sink);
+        _dictationRun = _dictation.RunAsync(_hook.DictationKeys, _stop.Token);
+        await _hook.UseDictationKeyAsync(key).ConfigureAwait(false);
+    }
+
     public void TogglePause()
     {
         if (_engine.IsPaused)
@@ -134,6 +183,7 @@ public sealed class EngineHost : IAsyncDisposable
         else
         {
             _engine.Pause();
+            _ = _dictation?.CancelAllAsync(DictationStopTimeout); // pausing stops a phrase being spoken too
         }
 
         PausedChanged?.Invoke(_engine.IsPaused);
@@ -147,6 +197,12 @@ public sealed class EngineHost : IAsyncDisposable
         }
 
         _disposed = true;
+        if (_dictation is not null)
+        {
+            // Before the voice worker goes away: close the microphone and drop phrases not inserted yet.
+            await _dictation.CancelAllAsync(DictationStopTimeout).ConfigureAwait(false);
+        }
+
         _watchdog.Dispose();
         await _stop.CancelAsync().ConfigureAwait(false);
         if (_run is not null)
@@ -154,8 +210,16 @@ public sealed class EngineHost : IAsyncDisposable
             await _run.ConfigureAwait(false);
         }
 
+        if (_dictationRun is not null)
+        {
+            await _dictationRun.ConfigureAwait(false);
+        }
+
+        _dictation?.Dispose();
+
         _hook.Dispose();
         _clipboard.Dispose();
+        _insertion.Dispose();
         _stop.Dispose();
     }
 }

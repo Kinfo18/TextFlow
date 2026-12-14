@@ -18,6 +18,9 @@ namespace TextFlow.App;
 /// <param name="PaletteHotkey">Command palette shortcut (D11), e.g. "Ctrl+Shift+Alt+Space"; null or invalid uses the default.</param>
 /// <param name="Window">Where the main window was when it last closed; null opens it at the default size.</param>
 /// <param name="VoiceEnabled">Runs the voice worker (V0.2). Off until dictation is usable; no UI yet, edit settings.json.</param>
+/// <param name="DictationKey">Key held to dictate (V0.2 H2.2): "RCtrl" (null), "LCtrl", "RShift", "F1".."F24", "Apps" or "0xVK".</param>
+/// <param name="DictationHoldMs">Held this long with nothing else pressed, recording starts (ADR-0003).</param>
+/// <param name="DictationMinHoldMs">Released sooner than this from the press, it was a tap: nothing is inserted.</param>
 public sealed record AppSettings(
     string? ATextBackupPath = null,
     double ChimeVolume = 1.0,
@@ -29,7 +32,10 @@ public sealed record AppSettings(
     IReadOnlyList<string>? ExcludedProcesses = null,
     string? PaletteHotkey = null,
     WindowPlacement? Window = null,
-    bool VoiceEnabled = false)
+    bool VoiceEnabled = false,
+    string? DictationKey = null,
+    int DictationHoldMs = 150,
+    int DictationMinHoldMs = 600)
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 

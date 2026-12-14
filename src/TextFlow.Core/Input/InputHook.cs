@@ -74,3 +74,41 @@ public interface IInputHook
 
     Task ReplaceTriggersAsync(IEnumerable<TriggerDefinition> triggers);
 }
+
+/// <summary>What the dictation key did (V0.2 H2.2), from <see cref="HoldToTalk"/> on the hook thread.</summary>
+public enum DictationKeyEdge
+{
+    /// <summary>Held past the start threshold with nothing else pressed.</summary>
+    Started,
+
+    /// <summary>Released after the minimum hold: transcribe and insert.</summary>
+    Stopped,
+
+    /// <summary>Released too soon: a tap.</summary>
+    Discarded,
+
+    /// <summary>
+    /// Another key while held: a shortcut, nothing is inserted. A mouse press before the start makes the hold a shortcut
+    /// (no <see cref="Started"/>); after it the press is ignored (ADR-0003).
+    /// </summary>
+    Cancelled,
+
+    /// <summary>Esc was pressed (held key or not): also cancels a phrase still transcribing.</summary>
+    Escape,
+
+    /// <summary>The detector was reset (hook reinstalled, key changed) while dictating: its key-up may never come.</summary>
+    Reset,
+}
+
+/// <param name="CaptureAllowed">For <see cref="DictationKeyEdge.Started"/>: capture was on (not paused, no excluded app
+/// or password field in front), so dictating there is allowed.</param>
+public sealed record DictationKeyEvent(DictationKeyEdge Edge, bool CaptureAllowed = false);
+
+/// <summary>The hook side of hold-to-talk (implemented by Infrastructure's KeyboardHook).</summary>
+public interface IDictationKeySource
+{
+    ChannelReader<DictationKeyEvent> DictationKeys { get; }
+
+    /// <summary>Starts watching the key (null stops). The key is never swallowed; injected keys are ignored.</summary>
+    Task UseDictationKeyAsync(DictationKeyOptions? options);
+}

@@ -18,6 +18,12 @@ public sealed class DictationSessionTests
         WindowHandle = 0x9999, ProcessName = "chrome.exe", ProcessId = 300,
     };
 
+    /// <summary>A field UI Automation named at once: no second, patient capture while speaking.</summary>
+    private static readonly ActiveTarget NamedNotepad = FakeResolver.Notepad with
+    {
+        Control = FakeResolver.Notepad.Control with { ElementId = "7" },
+    };
+
     private readonly FakeDictationVoice _voice = new();
     private readonly FakeResolver _resolver = new();
     private readonly FakeInsertion _insertion = new();
@@ -59,6 +65,7 @@ public sealed class DictationSessionTests
         var request = Assert.Single(_insertion.Requests);
         Assert.Equal("hola mundo", request.Text);
         Assert.Same(FakeResolver.Notepad, request.Target);
+        Assert.True(request.CheckElement); // seconds passed since the capture
         Assert.Equal(["prepare", "start", "stop keep", "transcribe"], _voice.Calls);
         Assert.Equal([DictationState.Listening, DictationState.Processing, DictationState.Idle], _states);
         Assert.Equal(DictationState.Idle, _session.State);
@@ -67,12 +74,13 @@ public sealed class DictationSessionTests
     [Fact]
     public async Task Target_IsCapturedOnKeyDown_WithoutTheCaretLookup()
     {
+        _resolver.Target = NamedNotepad;
         await _session.BeginAsync();
         _resolver.Target = Chrome; // the user clicked elsewhere while speaking
 
         await _session.EndAsync();
 
-        Assert.Same(FakeResolver.Notepad, Assert.Single(_insertion.Requests).Target);
+        Assert.Same(NamedNotepad, Assert.Single(_insertion.Requests).Target);
         Assert.Equal([false], _resolver.CaretLookups);
     }
 
@@ -100,6 +108,56 @@ public sealed class DictationSessionTests
         Assert.Equal((DictationStatus.Failed, DictationFailure.Insertion), (outcome!.Status, outcome.Failure));
         Assert.Equal(InsertionStatus.ClipboardConflict, outcome.Insertion);
         Assert.Equal("hola", outcome.OfferedText);
+    }
+
+    /// <summary>The hook allowed the hold, but the field captured afterwards is a password field or excluded.</summary>
+    [Fact]
+    public async Task TargetThePolicyRefuses_RecordsNothing()
+    {
+        var session = new DictationSession(_voice, _resolver, _insertion, _sink, allows: _ => false);
+        var finished = new List<DictationOutcome>();
+        session.Finished += finished.Add;
+
+        Assert.False(await session.BeginAsync());
+        Assert.Null(await session.EndAsync());
+
+        var outcome = Assert.Single(finished);
+        Assert.Equal(DictationStatus.NotAllowed, outcome.Status);
+        Assert.Null(outcome.Target);
+        Assert.Empty(_voice.Calls);
+        Assert.Empty(_insertion.Requests);
+    }
+
+    /// <summary>The quick key-down capture had no UI Automation element: a patient one while speaking fills it in.</summary>
+    [Fact]
+    public async Task TargetWithoutElement_IsRefinedWhileSpeaking()
+    {
+        SecondCaptureFinds(NamedNotepad);
+
+        await _session.BeginAsync();
+        var outcome = await _session.EndAsync();
+
+        Assert.Equal(DictationStatus.Inserted, outcome!.Status);
+        Assert.Same(NamedNotepad, Assert.Single(_insertion.Requests).Target);
+    }
+
+    private void SecondCaptureFinds(ActiveTarget target) => _resolver.DuringCapture = () =>
+    {
+        if (_resolver.Captures == 2)
+        {
+            _resolver.Target = target;
+        }
+    };
+
+    [Fact]
+    public async Task RefinedCaptureOfAnotherWindow_KeepsTheOriginalTarget()
+    {
+        SecondCaptureFinds(Chrome with { Control = Chrome.Control with { ElementId = "7" } });
+
+        await _session.BeginAsync();
+        await _session.EndAsync();
+
+        Assert.Same(FakeResolver.Notepad, Assert.Single(_insertion.Requests).Target);
     }
 
     [Fact]
@@ -318,6 +376,7 @@ public sealed class DictationSessionTests
     [Fact]
     public async Task SecondBegin_WhileListening_IsRefused()
     {
+        _resolver.Target = NamedNotepad;
         await _session.BeginAsync();
 
         Assert.False(await _session.BeginAsync());

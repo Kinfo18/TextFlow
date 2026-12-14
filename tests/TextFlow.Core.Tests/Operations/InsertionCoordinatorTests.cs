@@ -32,6 +32,65 @@ public class InsertionCoordinatorTests
         Assert.Equal(0, _clipboard.Calls + _sendInput.Calls);
     }
 
+    /// <summary>V0.2 H2.3: dictation - the user clicked another field of the same web page while speaking.</summary>
+    [Fact]
+    public async Task CheckElement_OtherElementFocused_ReturnsTargetChanged_AndNeverInserts()
+    {
+        var chat = Target with { Control = Target.Control with { ElementId = "1" } };
+        _resolver.Current = chat with { Control = chat.Control with { ElementId = "2" } };
+
+        var result = await Coordinator().InsertAsync(new InsertionRequest(chat, "hola", CheckElement: true), CancellationToken.None);
+
+        Assert.Equal(InsertionStatus.TargetChanged, result.Status);
+        Assert.Equal("OtherElement", result.Detail);
+        Assert.Equal(0, _clipboard.Calls + _sendInput.Calls);
+    }
+
+    /// <summary>The quick capture had no element (Chrome was slow): a named element now cannot be confirmed as it.</summary>
+    [Fact]
+    public async Task CheckElement_NoElementAtCapture_ButOneNow_IsNotConfirmed()
+    {
+        _resolver.Current = Target with { Control = Target.Control with { ElementId = "2" } };
+
+        var result = await Coordinator().InsertAsync(new InsertionRequest(Target, "hola", CheckElement: true), CancellationToken.None);
+
+        Assert.Equal(InsertionStatus.TargetChanged, result.Status);
+        Assert.Equal("ElementUnknownAtCapture", result.Detail);
+        Assert.Equal(0, _clipboard.Calls + _sendInput.Calls);
+    }
+
+    /// <summary>Plain Win32 apps never get an element id: the control handle is precise there.</summary>
+    [Fact]
+    public async Task CheckElement_NoElementEverAndSameControl_Inserts()
+    {
+        var result = await Coordinator().InsertAsync(new InsertionRequest(Target, "hola", CheckElement: true), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task CheckElement_SameElement_Inserts()
+    {
+        var chat = Target with { Control = Target.Control with { ElementId = "1" } };
+        _resolver.Current = chat;
+
+        var result = await Coordinator().InsertAsync(new InsertionRequest(chat, "hola", CheckElement: true), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+    }
+
+    /// <summary>Expansions insert while the user types: no UI Automation lookup on that path.</summary>
+    [Fact]
+    public async Task WithoutCheckElement_NoFocusLookup()
+    {
+        _resolver.Current = null;
+
+        var result = await Coordinator().InsertAsync(Request("hola"), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, _resolver.Captures);
+    }
+
     [Fact]
     public async Task ElevatedTarget_ReturnsPermissionDenied()
     {
@@ -157,7 +216,16 @@ public class InsertionCoordinatorTests
     {
         public TargetValidation Validation { get; set; } = TargetValidation.Valid;
 
-        public ActiveTarget? CaptureTarget() => Target;
+        /// <summary>What has the focus now.</summary>
+        public ActiveTarget? Current { get; set; } = Target;
+
+        public int Captures { get; private set; }
+
+        public ActiveTarget? CaptureTarget()
+        {
+            Captures++;
+            return Current;
+        }
 
         public TargetValidation ValidateTarget(ActiveTarget target) => Validation;
 

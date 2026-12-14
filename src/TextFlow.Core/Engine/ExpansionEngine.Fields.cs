@@ -4,6 +4,7 @@ using TextFlow.Contracts.Targeting;
 using TextFlow.Core.Diagnostics;
 using TextFlow.Core.Input;
 using TextFlow.Core.Menus;
+using TextFlow.Core.Operations;
 using TextFlow.Core.Templates;
 
 namespace TextFlow.Core.Engine;
@@ -338,21 +339,10 @@ public sealed partial class ExpansionEngine
         MissOf(original, current) is FieldReturnMiss.OtherElement or FieldReturnMiss.OtherControl
         && current!.Control is { ControlType: "Edit", IsPassword: false, IsReadOnly: false };
 
-    private static FieldReturnMiss MissOf(ActiveTarget original, ActiveTarget? current) => current switch
-    {
-        null => FieldReturnMiss.NoTarget,
-        _ when current.WindowHandle != original.WindowHandle || current.ProcessId != original.ProcessId => FieldReturnMiss.OtherWindow,
-        // UI Automation naming the very element wins over the Win32 focus handle, which browsers update late.
-        _ when original.Control.ElementId is { } id && current.Control.ElementId == id => FieldReturnMiss.None,
-        _ when original.FocusHandle != 0 && current.FocusHandle != original.FocusHandle => FieldReturnMiss.OtherControl,
-        _ when original.Control.ElementId is null || current.Control.ElementId == original.Control.ElementId => FieldReturnMiss.None,
-        _ when current.Control.ElementId is null => FieldReturnMiss.ElementUnknown,
-        _ => FieldReturnMiss.OtherElement,
-    };
+    private static FieldReturnMiss MissOf(ActiveTarget original, ActiveTarget? current) => FieldMatch.MissOf(original, current);
 
     /// <summary>Same window, control and (when known) UI Automation element: browser tabs share one window.</summary>
-    private static bool IsSameField(ActiveTarget original, ActiveTarget? current) =>
-        MissOf(original, current) == FieldReturnMiss.None;
+    private static bool IsSameField(ActiveTarget original, ActiveTarget? current) => FieldMatch.IsSameField(original, current);
 
     /// <summary>Hides an open prompt without inserting (another template, pause, shutdown).</summary>
     private void CancelFields(FieldsCloseReason reason)

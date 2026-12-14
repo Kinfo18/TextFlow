@@ -20,7 +20,7 @@ namespace TextFlow.Core.Dictation;
 /// in the worker (the result is then dropped). Any thread may call it.
 /// </para>
 /// </summary>
-public sealed class DictationSession
+public sealed class DictationSession : IDictationPhrases
 {
     /// <summary>
     /// Loudest sample below this (−40 dBFS) means the microphone heard nothing: nothing is inserted, because whisper on
@@ -28,11 +28,15 @@ public sealed class DictationSession
     /// </summary>
     public const double SilencePeakLevel = 0.01;
 
+    /// <summary>Longest wait for an expansion or an earlier phrase to finish inserting.</summary>
+    public static readonly TimeSpan InsertTurnTimeout = TimeSpan.FromSeconds(10);
+
     private readonly IDictationVoice _voice;
     private readonly ITargetResolver _resolver;
     private readonly ITextInsertionService _insertion;
     private readonly IDiagnosticSink _sink;
     private readonly TimeProvider _time;
+    private readonly Func<ActiveTarget, bool> _allows;
     private readonly Lock _gate = new();
     private readonly Lock _raiseGate = new();
     private readonly List<Phrase> _processing = [];
@@ -51,13 +55,19 @@ public sealed class DictationSession
     private Phrase? _micOwner;
 
     public DictationSession(
-        IDictationVoice voice, ITargetResolver resolver, ITextInsertionService insertion, IDiagnosticSink sink, TimeProvider? time = null)
+        IDictationVoice voice,
+        ITargetResolver resolver,
+        ITextInsertionService insertion,
+        IDiagnosticSink sink,
+        TimeProvider? time = null,
+        Func<ActiveTarget, bool>? allows = null)
     {
         _voice = voice ?? throw new ArgumentNullException(nameof(voice));
         _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
         _insertion = insertion ?? throw new ArgumentNullException(nameof(insertion));
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
         _time = time ?? TimeProvider.System;
+        _allows = allows ?? (_ => true);
     }
 
     /// <summary>Raised when <see cref="State"/> changes (the ORB, H3), in order; a quick flip may be coalesced.</summary>
@@ -190,6 +200,13 @@ public sealed class DictationSession
                 return;
             }
 
+            // The hook checked capture when the hold started; the focus may have moved since (spec §8 policy).
+            if (!_allows(phrase.Target))
+            {
+                Finish(phrase, new DictationOutcome(DictationStatus.NotAllowed, Target: null));
+                return;
+            }
+
             // The model loads while the user speaks (1–3 s cold): by the release it is usually ready.
             phrase.Prepare = Observed(_voice.PrepareAsync(CancellationToken.None));
 
@@ -197,6 +214,14 @@ public sealed class DictationSession
             await _voice.StartListeningAsync(CancellationToken.None).ConfigureAwait(false);
             _micOwner = phrase;
             phrase.Opened.TrySetResult(true);
+
+            if (phrase.Target.Control.ElementId is null)
+            {
+                // UI Automation did not name the field in the quick key-down capture; while the user speaks, ask again
+                // with more time, or the insertion cannot tell this field from another of the same page (H2.3).
+                var captured = phrase.Target;
+                phrase.Refined = Observed(Task.Run(() => Refine(captured)));
+            }
         }
         catch (Exception ex)
         {
@@ -303,8 +328,16 @@ public sealed class DictationSession
                 return Finish(phrase, Outcome(phrase, DictationStatus.Cancelled));
             }
 
-            var result = await _insertion.InsertAsync(new InsertionRequest(phrase.Target!, text), CancellationToken.None)
-                .ConfigureAwait(false);
+            if (phrase.Refined is { } refining && await refining.ConfigureAwait(false) is { } refined)
+            {
+                phrase.Target = refined;
+            }
+
+            // Seconds passed since the key went down: the user may have clicked another field of the same page.
+            // Waiting behind a stuck insertion ends in a cancel, and the text is offered instead of typed late.
+            using var turn = new CancellationTokenSource(InsertTurnTimeout, _time);
+            var request = new InsertionRequest(phrase.Target!, text, CheckElement: true);
+            var result = await _insertion.InsertAsync(request, turn.Token).ConfigureAwait(false);
             return Finish(phrase, Inserted(phrase, result, text));
         }
         catch (OperationCanceledException) when (phrase.Token.IsCancellationRequested)
@@ -315,6 +348,22 @@ public sealed class DictationSession
         {
             return Finish(phrase, Failed(phrase, ex));
         }
+    }
+
+    /// <summary>The same field, now with its UI Automation element; null if it cannot be confirmed as the same one.</summary>
+    private ActiveTarget? Refine(ActiveTarget captured)
+    {
+        ActiveTarget? again;
+        try
+        {
+            again = _resolver.CaptureTargetPatiently();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null; // the insertion then cannot confirm the field and offers the text
+        }
+
+        return again is { Control.ElementId: not null } && Operations.FieldMatch.IsSameField(captured, again) ? again : null;
     }
 
     private static DictationOutcome Inserted(Phrase phrase, InsertionResult result, string text) => result.Status switch
@@ -517,6 +566,9 @@ public sealed class DictationSession
         public ActiveTarget? Target { get; set; }
 
         public Task? Prepare { get; set; }
+
+        /// <summary>A second, patient capture of the target when the first had no UI Automation element.</summary>
+        public Task<ActiveTarget?>? Refined { get; set; }
 
         public CaptureStoppedReply? Stopped { get; set; }
 

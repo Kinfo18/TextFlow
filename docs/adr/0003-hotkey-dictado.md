@@ -55,3 +55,31 @@ Hallazgos:
 - Una app que reaccione a un Ctrl suelto (p. ej. «buscar el ratón» de PowerToys con doble Ctrl) lo verá al dictar.
 - Sin probar: teclado del portátil por separado y la tecla Copilot. El detector solo depende del VK, así que basta con
   repetir la sonda en cada equipo nuevo (`keys 60`).
+
+## Implementación (V0.2 H2.2, 2026-12-14)
+- **Hook:** `KeyboardHook` alimenta `HoldToTalk` con todas las bajadas y subidas (WM_KEY*/WM_SYSKEY*), con la
+  captura encendida o no; las inyectadas (`LLKHF_INJECTED` o la firma de TextFlow) se ignoran. Un clic antes del
+  umbral es atajo. El umbral de inicio lo marca un `Timer` del pool que publica `Tick` en el hilo del hook (Ctrl no
+  siempre se auto-repite); si salta antes de tiempo se re-arma a los 5 ms. Al reinstalar el hook (watchdog) el detector
+  se reinicia y, si estaba dictando, la frase se **cancela** (`Reset`): su subida puede haberse perdido.
+- **Canal propio, sin pérdidas** (`IDictationKeySource.DictationKeys`, no acotado): Started / Stopped / Discarded /
+  Cancelled / Escape / Reset. Un borde que cierra la frase nunca se descarta. El `ExpansionEngine` sigue siendo el
+  único lector de `Events`.
+- **`DictationController` (Core):** Started → `BeginAsync`, Stopped → `EndAsync`, toque → `DiscardAsync`, otra tecla
+  → `CancelAsync`, y **Esc con una frase aún transcribiendo** también cancela. No espera a la sesión: se puede empezar
+  otra frase mientras la anterior transcribe (el orden lo guarda `DictationSession`).
+- **Dónde no se dicta:** si la captura está apagada al empezar (pausa, app excluida, campo de contraseña, la propia
+  ventana de TextFlow, o el foco aún evaluándose) el micrófono no se abre y la subida se ignora. Como el destino se
+  captura un instante después, `DictationSession` vuelve a aplicar la política (`TextFlowFeature.Dictation`) al campo
+  capturado: si no se permite termina en `NotAllowed` sin grabar.
+- **Pausar** (atajo o bandeja) y **cerrar TextFlow** cancelan la frase en curso y cierran el micrófono (espera ≤ 2 s).
+- **Tope de 65 s** (60 s que guarda el worker + 5): una frase aún «mantenida» se termina como si se hubiera soltado.
+- **Configurable en settings.json** (sin UI todavía): `DictationKey` (`RCtrl` por defecto, `LCtrl`, `RShift`,
+  `LShift`, `F1`–`F24`, `Apps`, `0xVK`), `DictationHoldMs` (50–1000, 150) y `DictationMinHoldMs` (≥ inicio, ≤ 3000,
+  600). Se rechazan las teclas que escriben o editan (letras, dígitos, Espacio, Enter, Esc, navegación, puntuación) y
+  Alt derecho (AltGr): la tecla nunca se suprime. Una tecla inválida vuelve a Ctrl derecho.
+- Solo con `VoiceEnabled: true` y el modelo + paquete GPU instalados (H1.4); si faltan, la tecla no hace nada. La
+  pantalla para activarlo es H4.4.
+- Pendiente para H2.3: inserciones simultáneas de dictado y expansión por el mismo `InsertionCoordinator`, y ofrecer
+  el texto cuando el destino se perdió.
+
