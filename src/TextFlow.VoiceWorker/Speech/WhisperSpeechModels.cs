@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using TextFlow.Contracts.Voice;
 using Whisper.net;
 using Whisper.net.LibraryLoader;
@@ -95,12 +96,52 @@ internal sealed class WhisperSpeechModels : ISpeechModels
 
     private sealed class LoadedModel(WhisperFactory factory, string runtime, double loadMs, double warmupMs) : ILoadedSpeechModel
     {
+        // One processor, rebuilt only when the prompt changes: building one allocates whisper's state on the GPU.
+        private WhisperProcessor? _processor;
+        private string? _processorPrompt;
+
         public string Runtime => runtime;
 
         public double LoadMs => loadMs;
 
         public double WarmupMs => warmupMs;
 
-        public void Dispose() => factory.Dispose();
+        public async Task<string> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken)
+        {
+            var processor = ProcessorFor(prompt);
+            var text = new StringBuilder();
+            await foreach (var segment in processor.ProcessAsync(samples, cancellationToken).ConfigureAwait(false))
+            {
+                text.Append(segment.Text);
+            }
+
+            return text.ToString().Trim();
+        }
+
+        public void Dispose()
+        {
+            _processor?.Dispose();
+            _processor = null;
+            factory.Dispose();
+        }
+
+        private WhisperProcessor ProcessorFor(string? prompt)
+        {
+            if (_processor is not null && _processorPrompt == prompt)
+            {
+                return _processor;
+            }
+
+            _processor?.Dispose();
+            var builder = factory.CreateBuilder().WithLanguage("es");
+            if (!string.IsNullOrWhiteSpace(prompt))
+            {
+                builder = builder.WithPrompt(prompt);
+            }
+
+            _processor = builder.Build();
+            _processorPrompt = prompt;
+            return _processor;
+        }
     }
 }

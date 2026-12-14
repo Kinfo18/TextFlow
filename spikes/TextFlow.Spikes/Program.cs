@@ -33,6 +33,7 @@ return command switch
     "voice-capture" => await TextFlow.Spikes.VoiceCaptureProbe.RunAsync(args.Skip(1).ToArray()),
     "voice-download" => await TextFlow.Spikes.VoiceDownloadProbe.RunAsync(args.Skip(1).ToArray()),
     "voice-model" => await TextFlow.Spikes.VoiceModelProbe.RunAsync(args.Skip(1).ToArray()),
+    "voice-transcribe" => await TextFlow.Spikes.VoiceTranscribeProbe.RunAsync(args.Skip(1).ToArray()),
     _ => Help(),
 };
 
@@ -53,6 +54,7 @@ static int Help()
           voice-capture [s] [mic] [veces]Graba s segundos en el worker (no se guarda) y da duración y nivel (V0.2 H1.2)
           voice-download dir [solo-modelo] Descarga modelo y paquete GPU (reanudable, SHA-256) (V0.2 H1.4)
           voice-model [s] [bin] [gpu]   Carga el modelo, espera la liberación por inactividad y mide la VRAM (V0.2 H1.3)
+          voice-transcribe tsv dir bin gpu [n] Transcribe el corpus con el Whisper del worker: WER y latencias (V0.2 H2.1)
         """);
     return 0;
 }

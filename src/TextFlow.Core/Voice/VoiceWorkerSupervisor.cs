@@ -168,10 +168,41 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
         return reply.MicrophoneName;
     }
 
-    /// <summary>Closes the microphone; the audio stays in the worker.</summary>
-    /// <exception cref="VoiceRequestException">Not capturing, or the microphone was lost while recording.</exception>
-    public Task<CaptureStoppedReply> StopCaptureAsync(CancellationToken cancellationToken) =>
-        RequestAsync<CaptureStoppedReply>(id => new StopCaptureRequest(id), _options.RequestTimeout, cancellationToken);
+    /// <summary>
+    /// Closes the microphone. With <paramref name="keepAudio"/> the worker keeps the phrase for
+    /// <see cref="TranscribeAsync"/>; without it the audio is zeroed (a cancelled or discarded hold).
+    /// </summary>
+    /// <exception cref="VoiceRequestException">Not capturing.</exception>
+    public Task<CaptureStoppedReply> StopCaptureAsync(bool keepAudio, CancellationToken cancellationToken) =>
+        RequestAsync<CaptureStoppedReply>(id => new StopCaptureRequest(id, keepAudio), _options.RequestTimeout, cancellationToken);
+
+    /// <summary>
+    /// Transcribes the phrase kept by the <see cref="StopCaptureAsync"/> whose reply had id <paramref name="audioId"/>
+    /// (V0.2 H2.1). No need to wait for <see cref="EnsureModelAsync"/> first: the worker waits for a load still running.
+    /// Every kept phrase must be transcribed, even one no longer wanted, so the worker zeroes it. A decode that hangs past
+    /// <see cref="VoiceWorkerOptions.TranscribeTimeout"/> gets the worker killed and restarted, as a hung one.
+    /// </summary>
+    /// <exception cref="VoiceRequestException">No kept audio, or no model loaded.</exception>
+    /// <exception cref="VoiceWorkerUnavailableException">Not running, or it went away while transcribing.</exception>
+    /// <exception cref="TimeoutException">The transcription did not finish in time.</exception>
+    public async Task<TranscriptionReply> TranscribeAsync(long audioId, string? prompt, CancellationToken cancellationToken)
+    {
+        var session = await AcquireSessionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await session.RequestAsync<TranscriptionReply>(
+                id => new TranscribeRequest(id, audioId, prompt), _options.TranscribeTimeout, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            Abort(session, VoiceWorkerExitReason.Hung);
+            throw;
+        }
+        finally
+        {
+            ReleaseSession();
+        }
+    }
 
     /// <summary>
     /// Loads the speech model in the worker unless it is already there (a few ms then). The first time after a start,

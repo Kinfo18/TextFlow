@@ -296,7 +296,7 @@ public sealed class VoiceWorkerSupervisorTests : IAsyncDisposable
 
         var microphones = await _supervisor.ListMicrophonesAsync(CancellationToken.None);
         var name = await _supervisor.StartCaptureAsync(null, CancellationToken.None);
-        var stopped = await _supervisor.StopCaptureAsync(CancellationToken.None);
+        var stopped = await _supervisor.StopCaptureAsync(keepAudio: false, CancellationToken.None);
 
         Assert.Equal("Fake mic", Assert.Single(microphones).Name);
         Assert.Equal("Fake mic", name);

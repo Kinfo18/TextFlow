@@ -24,6 +24,7 @@ public sealed class VoiceModelLifecycleTests : IAsyncDisposable
         {
             ModelIdleTimeout = IdleTimeout,
             ModelLoadTimeout = TimeSpan.FromSeconds(20),
+            TranscribeTimeout = TimeSpan.FromSeconds(20),
             HeartbeatInterval = TimeSpan.FromDays(1),
         });
     }
@@ -187,6 +188,49 @@ public sealed class VoiceModelLifecycleTests : IAsyncDisposable
 
         await Assert.ThrowsAsync<TimeoutException>(() => ensure);
         Assert.True(Assert.Single(_sink.Events.OfType<VoiceModelLoadFailed>()).TimedOut);
+        await Eventually.TrueAsync(() => hung.Killed, "the hung worker is killed");
+        Assert.Equal(VoiceWorkerExitReason.Hung, Assert.Single(_sink.Events.OfType<VoiceWorkerExited>()).Reason);
+        await AdvanceUntilAsync(() => _launcher.Workers.Count == 2, "it restarts");
+    }
+
+    [Fact]
+    public async Task Transcribe_AfterAKeptStop_ReturnsTheText_WithThePrompt()
+    {
+        await StartAsync();
+        await _supervisor.EnsureModelAsync(Files, CancellationToken.None);
+        await _supervisor.StartCaptureAsync(null, CancellationToken.None);
+
+        var stopped = await _supervisor.StopCaptureAsync(keepAudio: true, CancellationToken.None);
+        var reply = await _supervisor.TranscribeAsync(stopped.Id, "rider, Jira", CancellationToken.None);
+
+        Assert.Equal("hola", reply.Text);
+        Assert.True(_launcher.Last.LastKeepAudio);
+        Assert.Equal("rider, Jira", _launcher.Last.LastPrompt);
+    }
+
+    [Fact]
+    public async Task TranscribeRefused_IsARequestException_WithItsCode()
+    {
+        _launcher.Enqueue(new WorkerScript(TranscribeError: VoiceErrorCode.NoAudio));
+        await StartAsync();
+
+        var error = await Assert.ThrowsAsync<VoiceRequestException>(() => _supervisor.TranscribeAsync(1, null, CancellationToken.None));
+
+        Assert.Equal(VoiceErrorCode.NoAudio, error.Code);
+        await _supervisor.PingAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task HungTranscription_TimesOut_AndTheWorkerIsKilledAndRestarted()
+    {
+        _launcher.Enqueue(new WorkerScript(AnswerTranscribe: false));
+        await StartAsync();
+        var hung = _launcher.Last;
+
+        var transcribe = _supervisor.TranscribeAsync(1, null, CancellationToken.None);
+        await AdvanceUntilAsync(() => transcribe.IsCompleted, "the transcription times out");
+
+        await Assert.ThrowsAsync<TimeoutException>(() => transcribe);
         await Eventually.TrueAsync(() => hung.Killed, "the hung worker is killed");
         Assert.Equal(VoiceWorkerExitReason.Hung, Assert.Single(_sink.Events.OfType<VoiceWorkerExited>()).Reason);
         await AdvanceUntilAsync(() => _launcher.Workers.Count == 2, "it restarts");

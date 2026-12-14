@@ -59,7 +59,7 @@ internal static class VoiceCaptureProbe
             Console.WriteLine($"Grabando {seconds:0.#} s de «{name}» (abrir: {opening.ElapsedMilliseconds} ms). Habla…");
             var recording = Stopwatch.StartNew();
             await Task.Delay(TimeSpan.FromSeconds(seconds));
-            var result = await supervisor.StopCaptureAsync(CancellationToken.None);
+            var result = await supervisor.StopCaptureAsync(keepAudio: false, CancellationToken.None);
             var wall = recording.Elapsed.TotalMilliseconds;
             Console.WriteLine(
                 $"Capturado {result.DurationMs:0} ms (reloj {wall:0} ms, diferencia {result.DurationMs - wall:+0;-0} ms), " +

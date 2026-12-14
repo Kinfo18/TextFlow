@@ -21,6 +21,8 @@ namespace TextFlow.Contracts.Voice;
 [JsonDerivedType(typeof(CaptureStoppedReply), "capture-stopped")]
 [JsonDerivedType(typeof(LoadModelRequest), "load-model")]
 [JsonDerivedType(typeof(ModelLoadedReply), "model-loaded")]
+[JsonDerivedType(typeof(TranscribeRequest), "transcribe")]
+[JsonDerivedType(typeof(TranscriptionReply), "transcription")]
 [JsonDerivedType(typeof(ErrorReply), "error")]
 public abstract record VoiceMessage;
 
@@ -63,8 +65,13 @@ public sealed record StartCaptureRequest(long Id, string? MicrophoneId) : VoiceR
 
 public sealed record CaptureStartedReply(long Id, string MicrophoneName) : VoiceReply(Id);
 
-/// <summary>Closes the microphone. The audio stays in the worker (H2 transcribes it there).</summary>
-public sealed record StopCaptureRequest(long Id) : VoiceRequest(Id);
+/// <summary>
+/// Closes the microphone. The audio never leaves the worker: with <paramref name="KeepAudio"/> it waits there, under this
+/// request's id, for the <see cref="TranscribeRequest"/> naming it (a finished phrase, V0.2 H2.1), whatever captures
+/// come in between; without it (a cancelled or discarded hold) it is zeroed at once (ADR-0006). The app transcribes
+/// every phrase it kept, even one the user cancelled meanwhile, so the audio is always consumed and zeroed.
+/// </summary>
+public sealed record StopCaptureRequest(long Id, bool KeepAudio = false) : VoiceRequest(Id);
 
 /// <param name="DurationMs">Audio actually captured, from the sample count.</param>
 /// <param name="PeakLevel">Loudest sample, 0–1: near 0 means the microphone heard nothing.</param>
@@ -91,6 +98,21 @@ public sealed record LoadModelRequest(long Id, string ModelPath, string? GpuPack
 /// <param name="WasLoaded">The model was already loaded: nothing was done.</param>
 public sealed record ModelLoadedReply(long Id, string Runtime, double LoadMs, double WarmupMs, bool WasLoaded) : VoiceReply(Id);
 
+/// <summary>
+/// Transcribes the audio kept by the <see cref="StopCaptureRequest"/> with id <paramref name="AudioId"/> (V0.2 H2.1),
+/// then zeroes it: each recording is transcribed at most once. The decode runs off the pipe loop (pings go on) and
+/// waits for a model load still running. Under 0.1 s of audio yields empty text. Spanish only (spec §8).
+/// </summary>
+/// <param name="AudioId">The <see cref="CaptureStoppedReply"/>'s id.</param>
+/// <param name="Prompt">Vocabulary hint for whisper (rider, pickup, Jira…), or null for none. Not content: never the
+/// dictated text.</param>
+public sealed record TranscribeRequest(long Id, long AudioId, string? Prompt) : VoiceRequest(Id);
+
+/// <param name="Text">What was said, trimmed; empty when whisper heard nothing. User content: never log it.</param>
+/// <param name="AudioMs">Length of the audio transcribed.</param>
+/// <param name="DecodeMs">Time whisper took, without waiting for the model.</param>
+public sealed record TranscriptionReply(long Id, string Text, double AudioMs, double DecodeMs) : VoiceReply(Id);
+
 public sealed record ErrorReply(long Id, VoiceErrorCode Code) : VoiceReply(Id);
 
 [JsonConverter(typeof(JsonStringEnumConverter<VoiceErrorCode>))]
@@ -114,12 +136,16 @@ public enum VoiceErrorCode
     ModelLoadFailed,
     /// <summary>No usable NVIDIA GPU: only the CPU runtime loaded, and turbo on CPU takes 23–27 s per phrase (ADR-0009).</summary>
     NoGpu,
+    /// <summary>No recording kept under that id (never stopped with KeepAudio, already transcribed, or dropped).</summary>
+    NoAudio,
+    /// <summary>A transcription was asked for before any <see cref="LoadModelRequest"/>, or after the load failed.</summary>
+    ModelNotLoaded,
 }
 
 public static class VoiceProtocol
 {
     /// <summary>Bumped on any incompatible change; app and worker ship together, so a mismatch means a broken install.</summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     public const string PipeArgument = "--pipe";
 
@@ -130,4 +156,7 @@ public static class VoiceProtocol
 
     /// <summary>Longest single dictation kept; later audio is dropped and reported as truncated.</summary>
     public const int MaxCaptureSeconds = 60;
+
+    /// <summary>Phrases kept for transcription at most (V0.2 H2.1); a further one drops the oldest.</summary>
+    public const int MaxKeptPhrases = 4;
 }

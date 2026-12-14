@@ -92,7 +92,10 @@ internal sealed record WorkerScript(
     bool ObeyShutdown = true,
     VoiceErrorCode? CaptureError = null,
     VoiceErrorCode? ModelError = null,
-    bool AnswerModelLoad = true);
+    bool AnswerModelLoad = true,
+    string TranscribeText = "hola",
+    VoiceErrorCode? TranscribeError = null,
+    bool AnswerTranscribe = true);
 
 /// <summary>A scripted worker on the other end of an in-memory pipe.</summary>
 internal sealed class FakeWorker : IVoiceWorkerConnection
@@ -129,6 +132,13 @@ internal sealed class FakeWorker : IVoiceWorkerConnection
     public int ModelLoads { get; private set; }
 
     public bool ModelLoaded { get; private set; }
+
+    /// <summary>The KeepAudio flag of the last stop.</summary>
+    public bool? LastKeepAudio { get; private set; }
+
+    public string? LastPrompt { get; private set; }
+
+    public int Transcriptions { get; private set; }
 
     /// <summary>The process dies on its own.</summary>
     public void Crash(int exitCode = 1) => Exit(exitCode);
@@ -177,7 +187,18 @@ internal sealed class FakeWorker : IVoiceWorkerConnection
                             CancellationToken.None);
                         break;
                     case StopCaptureRequest stop:
+                        LastKeepAudio = stop.KeepAudio;
                         await VoiceFrame.WriteAsync(_worker, new CaptureStoppedReply(stop.Id, 1000, 0.5, false), CancellationToken.None);
+                        break;
+                    case TranscribeRequest transcribe when Script.AnswerTranscribe:
+                        Transcriptions++;
+                        LastPrompt = transcribe.Prompt;
+                        await VoiceFrame.WriteAsync(
+                            _worker,
+                            Script.TranscribeError is { } failure
+                                ? new ErrorReply(transcribe.Id, failure)
+                                : new TranscriptionReply(transcribe.Id, Script.TranscribeText, 1000, 400),
+                            CancellationToken.None);
                         break;
                     case LoadModelRequest load when Script.AnswerModelLoad:
                         VoiceReply reply;

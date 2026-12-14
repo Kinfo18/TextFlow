@@ -35,4 +35,10 @@ public sealed record VoiceWorkerOptions
 
     /// <summary>Loading takes 1–3 s (more from a cold disk); past this the load is taken as hung and the worker killed.</summary>
     public TimeSpan ModelLoadTimeout { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// A phrase decodes in ~0.4 s warm (H0.3); this also covers waiting for a model load still running. Past it the
+    /// worker is taken as hung and killed.
+    /// </summary>
+    public TimeSpan TranscribeTimeout { get; init; } = TimeSpan.FromSeconds(75);
 }

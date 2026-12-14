@@ -241,3 +241,41 @@ pero turbo en CPU tarda **23–27 s por frase** (4 frases). Inutilizable, como y
   212 s. Con los archivos descargados, `voice-model` carga en CUDA (1,1 s + calentamiento 0,5 s) y la VRAM vuelve a
   la base al liberar.
 - La pantalla de voz (activar el dictado, progreso, aviso de errores) llega con H2/H4.4 y usa este instalador.
+
+## Sesión de dictado (V0.2 H2.1, 2026-12-13)
+
+- **Protocolo v4:** `StopCapture{keepAudio}` y `Transcribe{audioId, prompt?}` → `Transcription{text, audioMs, decodeMs}`.
+  Errores nuevos: `NoAudio` (nada guardado con ese id) y `ModelNotLoaded` (sin `LoadModel` antes, o la carga falló).
+- **El audio sigue sin salir del worker.** `stop` sin `keepAudio` (cancelar, toque corto) lo pone a cero al momento.
+  Con `keepAudio` el worker lo guarda **con el id de ese `stop`** hasta el `Transcribe` que lo nombra, pase lo que
+  pase entre medias (otra frase, un toque): las frases no se mezclan ni se pierden por llegar las peticiones en otro
+  orden. Como mucho 4 guardadas (`MaxKeptPhrases`); una más borra la más vieja. Tras decodificar se ponen a cero los
+  dos arrays (PCM16 y float). Menos de 0,1 s de audio → texto vacío sin pasar por whisper.
+- **Toda frase guardada se transcribe**, aunque el usuario la cancele después: es lo que la borra del worker; el
+  resultado se descarta.
+- **La transcripción no bloquea el pipe:** va al pool como la carga; espera a una carga en curso; las decodificaciones
+  van de una en una (whisper no es reentrante) y un cambio de modelo no libera el anterior a mitad de una. Un
+  `WhisperProcessor` por proceso, que solo se rehace si cambia el prompt (crearlo reserva el estado en la GPU).
+  `TranscribeTimeout` 75 s (cubre esperar una carga en frío); pasado, el worker se mata como colgado.
+- **`DictationSession`** (Core, máquina de estados): `BeginAsync` (tecla abajo) captura y **bloquea el destino** (sin
+  buscar el caret), pide cargar el modelo y abre el micrófono a la vez; `EndAsync` (soltar) cierra guardando la frase,
+  manda `Transcribe` al momento, espera al modelo y a la frase anterior e inserta **solo en el destino capturado**
+  con la misma tubería de v0.1 (`ITextInsertionService`, que vuelve a validar el destino).
+  - Destino cambiado → `TargetLost` con el texto para ofrecerlo (H2.3); nunca se escribe en otro sitio.
+  - **Micrófono:** abrir, parar y cerrar van en una cola, en el orden de las pulsaciones, y solo la frase que abrió el
+    micro puede cerrarlo: el cierre tardío de una frase cancelada nunca corta la siguiente. Una frase cancelada antes
+    de que llegue su turno no llega a abrirlo.
+  - `CancelAsync` (otra tecla, Esc) suelta la frase que graba y las ya soltadas que aún no escriben; una que ya está
+    escribiendo termina (medio texto sería peor). `DiscardAsync` (toque < 600 ms) solo la que graba.
+  - **Frases solapadas:** se puede volver a pulsar mientras la anterior transcribe; las inserciones salen en el orden
+    en que se dijeron. Una segunda pulsación mientras otra frase graba se rechaza.
+  - **Silencio** (pico < 0,01, −40 dBFS) → `Empty` sin insertar, aunque whisper invente algo. **Micrófono perdido** a
+    mitad de frase → no se escribe; se ofrece lo que se oyó.
+  - Worker caído, colgado o que rechaza (sin micro, sin GPU) → `Failed` con el motivo, sin insertar. Si la carga del
+    modelo falló, el motivo es el de la carga, no el «sin modelo» de la transcripción.
+  - Diagnóstico: `DictationFinished` (proceso destino, estado, motivo, audio, decodificación, total), sin texto. Un
+    sumidero de diagnóstico roto o un suscriptor que falla no paran el dictado; `StateChanged` llega en orden.
+- Prompt por defecto: el de H0.2 (`DictationVoiceOptions.DefaultPrompt`); editable en H2.4.
+- **Medido** con el código del worker (`TextFlow.Spikes voice-transcribe`, corpus de H0.2, misma puntuación que
+  `bench.py`): **WER 2,4 % en silencio y 7,8 % con ruido**, decodificación **p50 396 ms / p95 425 ms**; carga 2,6 s +
+  calentamiento 0,5 s. Igual que H0.2 (2,4 % / 7,3 %, 0,39 s).

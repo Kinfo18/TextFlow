@@ -6,8 +6,8 @@ namespace TextFlow.VoiceWorker;
 
 /// <summary>
 /// The worker side of the protocol: answers the hello, then serves requests in order until told to stop. Loading the
-/// model is the exception: it runs on the thread pool and answers when done, so pings and captures go on meanwhile.
-/// Audio stays here: the app only gets durations and levels.
+/// model and transcribing are the exceptions: they run on the thread pool and answer when done, so pings and captures
+/// go on meanwhile. Audio stays here: the app only gets durations, levels and the transcribed text.
 /// </summary>
 internal sealed class WorkerLoop : IDisposable
 {
@@ -17,7 +17,17 @@ internal sealed class WorkerLoop : IDisposable
     private readonly CaptureBuffer _buffer;
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private readonly Lock _modelGate = new();
+
+    /// <summary>Under 0.1 s there is no word to find, and whisper on (almost) nothing invents text.</summary>
+    private const int MinTranscribedSamples = VoiceProtocol.SampleRate / 10;
+
+    // whisper's processor is not reentrant, and a model must not be freed while it decodes.
+    private readonly SemaphoreSlim _decodeGate = new(1, 1);
     private IMicrophoneCapture? _capture;
+
+    // Phrases stopped with KeepAudio, by the stop's request id, oldest first, waiting for their TranscribeRequest.
+    // Only touched on the pipe loop.
+    private readonly List<(long Id, short[] Audio)> _kept = [];
     private Task<ILoadedSpeechModel>? _model;
     private string? _modelPath;
 
@@ -51,6 +61,9 @@ internal sealed class WorkerLoop : IDisposable
                     case LoadModelRequest load:
                         _ = ReplyWhenLoadedAsync(load, cancellationToken);
                         break;
+                    case TranscribeRequest transcribe:
+                        _ = ReplyWhenTranscribedAsync(transcribe, TakeKept(transcribe.AudioId), cancellationToken);
+                        break;
                     case VoiceRequest request:
                         await SendAsync(Handle(request), cancellationToken).ConfigureAwait(false);
                         break;
@@ -78,6 +91,12 @@ internal sealed class WorkerLoop : IDisposable
         _capture?.Dispose();
         _capture = null;
         _buffer.Clear();
+        foreach (var (_, audio) in _kept)
+        {
+            Array.Clear(audio);
+        }
+
+        _kept.Clear();
 
         // A load still running finishes on its own (native code cannot be interrupted); the process is ending anyway.
         _model?.ContinueWith(
@@ -97,7 +116,7 @@ internal sealed class WorkerLoop : IDisposable
                 PingRequest => new PongReply(request.Id),
                 ListMicrophonesRequest => new MicrophonesReply(request.Id, _microphones.List()),
                 StartCaptureRequest start => StartCapture(start),
-                StopCaptureRequest => StopCapture(request.Id),
+                StopCaptureRequest stop => StopCapture(stop),
                 _ => new ErrorReply(request.Id, VoiceErrorCode.UnknownRequest),
             };
         }
@@ -121,30 +140,158 @@ internal sealed class WorkerLoop : IDisposable
             stale.Dispose();
         }
 
+        // Kept phrases stay: the user may press again before their TranscribeRequest arrives.
         _buffer.Clear();
         _capture = _microphones.Start(request.MicrophoneId, _buffer);
         return new CaptureStartedReply(request.Id, _capture.Name);
     }
 
-    private VoiceReply StopCapture(long id)
+    private VoiceReply StopCapture(StopCaptureRequest request)
     {
         if (_capture is not { } capture)
         {
-            return new ErrorReply(id, VoiceErrorCode.NotCapturing);
+            return new ErrorReply(request.Id, VoiceErrorCode.NotCapturing);
         }
 
         _capture = null;
         try
         {
             var intact = capture.Stop();
-            return new CaptureStoppedReply(id, _buffer.DurationMs, _buffer.PeakLevel, _buffer.Truncated, MicrophoneLost: !intact);
+            if (request.KeepAudio)
+            {
+                Keep(request.Id, _buffer.ToArray()); // in memory only, until its TranscribeRequest (ADR-0006)
+            }
+
+            return new CaptureStoppedReply(
+                request.Id, _buffer.DurationMs, _buffer.PeakLevel, _buffer.Truncated, MicrophoneLost: !intact);
         }
         finally
         {
             capture.Dispose();
-
-            // Nothing consumes the audio yet: H2 transcribes it here first. Until then it is not kept (ADR-0006).
             _buffer.Clear();
+        }
+    }
+
+    private void Keep(long id, short[] audio)
+    {
+        // The app always transcribes what it kept, so more than a few waiting means replies were lost: drop the oldest.
+        while (_kept.Count >= VoiceProtocol.MaxKeptPhrases)
+        {
+            Array.Clear(_kept[0].Audio);
+            _kept.RemoveAt(0);
+        }
+
+        _kept.Add((id, audio));
+    }
+
+    /// <summary>Removes and returns the phrase kept by the stop with that id, or null.</summary>
+    private short[]? TakeKept(long id)
+    {
+        var index = _kept.FindIndex(k => k.Id == id);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        var audio = _kept[index].Audio;
+        _kept.RemoveAt(index);
+        return audio;
+    }
+
+    private async Task ReplyWhenTranscribedAsync(TranscribeRequest request, short[]? audio, CancellationToken cancellationToken)
+    {
+        VoiceReply reply;
+        try
+        {
+            reply = await TranscribeAsync(request, audio, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            reply = new ErrorReply(request.Id, VoiceErrorCode.Unknown);
+        }
+        finally
+        {
+            if (audio is not null)
+            {
+                Array.Clear(audio);
+            }
+        }
+
+        try
+        {
+            await SendAsync(reply, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)
+        {
+            // The pipe is gone: the loop sees it too and ends the worker.
+        }
+    }
+
+    private async Task<VoiceReply> TranscribeAsync(TranscribeRequest request, short[]? audio, CancellationToken cancellationToken)
+    {
+        if (audio is null)
+        {
+            return new ErrorReply(request.Id, VoiceErrorCode.NoAudio);
+        }
+
+        if (audio.Length < MinTranscribedSamples)
+        {
+            return new TranscriptionReply(request.Id, string.Empty, audio.Length * 1000.0 / VoiceProtocol.SampleRate, 0);
+        }
+
+        Task<ILoadedSpeechModel>? load;
+        lock (_modelGate)
+        {
+            load = _model;
+        }
+
+        if (load is null)
+        {
+            return new ErrorReply(request.Id, VoiceErrorCode.ModelNotLoaded);
+        }
+
+        ILoadedSpeechModel model;
+        try
+        {
+            model = await load.ConfigureAwait(false); // a load still running: the phrase waits for it
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new ErrorReply(request.Id, VoiceErrorCode.ModelNotLoaded); // the load's own reply said why
+        }
+
+        var samples = new float[audio.Length];
+        try
+        {
+            for (var i = 0; i < audio.Length; i++)
+            {
+                samples[i] = audio[i] / 32768f;
+            }
+
+            await _decodeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                lock (_modelGate)
+                {
+                    if (_model != load)
+                    {
+                        return new ErrorReply(request.Id, VoiceErrorCode.ModelNotLoaded); // replaced and freed meanwhile
+                    }
+                }
+
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                var text = await model.TranscribeAsync(samples, request.Prompt, cancellationToken).ConfigureAwait(false);
+                return new TranscriptionReply(
+                    request.Id, text, audio.Length * 1000.0 / VoiceProtocol.SampleRate, watch.Elapsed.TotalMilliseconds);
+            }
+            finally
+            {
+                _decodeGate.Release();
+            }
+        }
+        finally
+        {
+            Array.Clear(samples);
         }
     }
 
@@ -194,7 +341,8 @@ internal sealed class WorkerLoop : IDisposable
             {
                 if (previous is not null)
                 {
-                    // Another model file: free the old one first, there is no VRAM for both.
+                    // Another model file: free the old one first, there is no VRAM for both; never mid-decode.
+                    await _decodeGate.WaitAsync().ConfigureAwait(false);
                     try
                     {
                         (await previous.ConfigureAwait(false)).Dispose();
@@ -202,6 +350,10 @@ internal sealed class WorkerLoop : IDisposable
                     catch (Exception ex) when (ex is not OperationCanceledException)
                     {
                         // It never loaded: nothing to free.
+                    }
+                    finally
+                    {
+                        _decodeGate.Release();
                     }
                 }
 

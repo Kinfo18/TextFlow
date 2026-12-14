@@ -19,6 +19,15 @@ internal interface ILoadedSpeechModel : IDisposable
     double LoadMs { get; }
 
     double WarmupMs { get; }
+
+    /// <summary>
+    /// Spanish speech to text (V0.2 H2.1). One call at a time: the worker serializes them. Slow (~0.4 s warm): never
+    /// called on the pipe loop.
+    /// </summary>
+    /// <param name="samples">16 kHz mono, −1…1. The caller zeroes it afterwards.</param>
+    /// <param name="prompt">Vocabulary hint, or null.</param>
+    /// <returns>The text, trimmed; empty when nothing was understood.</returns>
+    Task<string> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken);
 }
 
 internal sealed class SpeechModelException : Exception

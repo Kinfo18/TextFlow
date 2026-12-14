@@ -77,6 +77,126 @@ public sealed class WorkerLoopTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task StopKeepingAudio_ThenTranscribeById_ReturnsTheText_AndForgetsTheAudio()
+    {
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "turbo.bin", null));
+        await RequestAsync(id => new StartCaptureRequest(id, null));
+        _microphones.Hear(new byte[3200 * 2]);
+        _microphones.Hear([0x00, 0x40]);
+        var stop = await RequestAsync(id => new StopCaptureRequest(id, KeepAudio: true));
+
+        var reply = Assert.IsType<TranscriptionReply>(await RequestAsync(id => new TranscribeRequest(id, stop.Id, "rider, Jira")));
+        var again = Assert.IsType<ErrorReply>(await RequestAsync(id => new TranscribeRequest(id, stop.Id, null)));
+
+        Assert.Equal("hola mundo", reply.Text);
+        Assert.Equal(3201 * 1000.0 / 16000, reply.AudioMs);
+        Assert.Equal((3201, 0.5f, "rider, Jira"), _models.Current!.LastHeard);
+        Assert.All(_models.Current.LastSamples!, sample => Assert.Equal(0f, sample)); // zeroed after the decode
+        Assert.Equal(0, _buffer.Count);
+        Assert.Equal(VoiceErrorCode.NoAudio, again.Code); // transcribed once, then gone
+    }
+
+    [Fact]
+    public async Task Transcribe_OfAStopThatDidNotKeep_IsRefused()
+    {
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "turbo.bin", null));
+        await RequestAsync(id => new StartCaptureRequest(id, null));
+        _microphones.Hear(new byte[3200 * 2]);
+        var stop = await RequestAsync(id => new StopCaptureRequest(id)); // a cancelled hold: not kept
+
+        var reply = Assert.IsType<ErrorReply>(await RequestAsync(id => new TranscribeRequest(id, stop.Id, null)));
+
+        Assert.Equal(VoiceErrorCode.NoAudio, reply.Code);
+        Assert.Null(_models.Current!.LastHeard);
+    }
+
+    [Fact]
+    public async Task Transcribe_BeforeAnyModelLoad_IsRefused()
+    {
+        await HelloAsync();
+        var stop = await KeepPhraseAsync(3200);
+
+        var reply = Assert.IsType<ErrorReply>(await RequestAsync(id => new TranscribeRequest(id, stop, null)));
+
+        Assert.Equal(VoiceErrorCode.ModelNotLoaded, reply.Code);
+    }
+
+    [Fact]
+    public async Task Transcribe_WaitsForAModelStillLoading()
+    {
+        await HelloAsync();
+        _models.Hold();
+        await VoiceFrame.WriteAsync(_appSide, new LoadModelRequest(++_nextId, "turbo.bin", null), CancellationToken.None);
+        var stop = await KeepPhraseAsync(3200);
+
+        await VoiceFrame.WriteAsync(_appSide, new TranscribeRequest(++_nextId, stop, null), CancellationToken.None);
+        var transcribeId = _nextId;
+        Assert.IsType<PongReply>(await RequestAsync(id => new PingRequest(id))); // the loop keeps serving
+        _models.Release();
+        var replies = new[] { await ReadAsync(), await ReadAsync() };
+
+        Assert.Contains(replies, r => r is TranscriptionReply t && t.Id == transcribeId && t.Text == "hola mundo");
+        Assert.Contains(replies, r => r is ModelLoadedReply);
+    }
+
+    [Fact]
+    public async Task KeptPhrases_AreTranscribedByTheirOwnId_WhateverCameInBetween()
+    {
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "turbo.bin", null));
+        var first = await KeepPhraseAsync(1600);
+        await RequestAsync(id => new StartCaptureRequest(id, null)); // a tap, discarded
+        await RequestAsync(id => new StopCaptureRequest(id));
+        var third = await KeepPhraseAsync(3200);
+
+        var thirdReply = Assert.IsType<TranscriptionReply>(await RequestAsync(id => new TranscribeRequest(id, third, null)));
+        var firstReply = Assert.IsType<TranscriptionReply>(await RequestAsync(id => new TranscribeRequest(id, first, null)));
+
+        Assert.Equal((200.0, 100.0), (thirdReply.AudioMs, firstReply.AudioMs));
+    }
+
+    [Fact]
+    public async Task OnlyTheLastFewKeptPhrases_StayInMemory()
+    {
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "turbo.bin", null));
+        var stops = new List<long>();
+        for (var i = 0; i <= VoiceProtocol.MaxKeptPhrases; i++)
+        {
+            stops.Add(await KeepPhraseAsync(1600));
+        }
+
+        var oldest = Assert.IsType<ErrorReply>(await RequestAsync(id => new TranscribeRequest(id, stops[0], null)));
+        var newest = await RequestAsync(id => new TranscribeRequest(id, stops[^1], null));
+
+        Assert.Equal(VoiceErrorCode.NoAudio, oldest.Code);
+        Assert.IsType<TranscriptionReply>(newest);
+    }
+
+    [Fact]
+    public async Task AlmostNoAudio_IsEmptyText_WithoutAskingWhisper()
+    {
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "turbo.bin", null));
+        var stop = await KeepPhraseAsync(800); // 50 ms
+
+        var reply = Assert.IsType<TranscriptionReply>(await RequestAsync(id => new TranscribeRequest(id, stop, null)));
+
+        Assert.Equal(string.Empty, reply.Text);
+        Assert.Null(_models.Current!.LastHeard);
+    }
+
+    /// <summary>Records <paramref name="samples"/> of silence and stops keeping them; returns the stop's id.</summary>
+    private async Task<long> KeepPhraseAsync(int samples)
+    {
+        await RequestAsync(id => new StartCaptureRequest(id, null));
+        _microphones.Hear(new byte[samples * 2]);
+        return (await RequestAsync(id => new StopCaptureRequest(id, KeepAudio: true))).Id;
+    }
+
+    [Fact]
     public async Task StartWhileCapturing_ClosesTheOldCapture_AndDiscardsItsAudio()
     {
         await HelloAsync();
@@ -422,7 +542,20 @@ public sealed class WorkerLoopTests : IAsyncDisposable
 
         public bool Disposed { get; private set; }
 
+        public string Text { get; set; } = "hola mundo";
+
+        public (int Samples, float Peak, string? Prompt)? LastHeard { get; private set; }
+
+        public float[]? LastSamples { get; private set; }
+
         public void Dispose() => Disposed = true;
+
+        public Task<string> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken)
+        {
+            LastHeard = (samples.Length, samples.Length == 0 ? 0 : samples.Max(Math.Abs), prompt);
+            LastSamples = samples;
+            return Task.FromResult(Text);
+        }
     }
 
     private sealed class FakeCapture(string name) : IMicrophoneCapture

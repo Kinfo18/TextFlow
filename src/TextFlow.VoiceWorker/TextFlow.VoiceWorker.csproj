@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="TextFlow.Infrastructure.Tests" />
+    <InternalsVisibleTo Include="TextFlow.Spikes" />
   </ItemGroup>
 
   <ItemGroup>
