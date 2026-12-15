@@ -37,6 +37,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\TextFlow.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- CsWinRT1032 is about trimming and AOT, which this app does not use; newer .NET SDKs (CI) report it and
+         TreatWarningsAsErrors would stop the release. -->
+    <NoWarn>$(NoWarn);CsWinRT1032</NoWarn>
     <!-- Program.Main runs Velopack before WinUI starts. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <!-- Release builds pass the real one (build/publish-release.ps1). -->

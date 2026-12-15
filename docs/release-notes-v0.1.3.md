@@ -1,4 +1,4 @@
-# TextFlow v0.1.2
+# TextFlow v0.1.3
 
 ## Novedades
 
