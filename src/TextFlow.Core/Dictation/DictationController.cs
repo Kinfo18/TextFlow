@@ -13,7 +13,9 @@ public interface IDictationPhrases
     /// <summary>Null once the microphone is open; otherwise why nothing records.</summary>
     Task<DictationOutcome?> TryBeginAsync();
 
-    Task<DictationOutcome?> EndAsync();
+    /// <param name="keyReleased">Given when the phrase ends with the key still down: the text waits for it, because nothing
+    /// can be pasted while Ctrl is held.</param>
+    Task<DictationOutcome?> EndAsync(Task? keyReleased = null);
 
     Task CancelAsync();
 
@@ -36,10 +38,16 @@ public sealed class DictationController(
     IDictationPhrases phrases, IDiagnosticSink sink, TimeProvider? time = null, IDictationFeedback? feedback = null) : IDisposable
 {
     /// <summary>
-    /// A phrase still held after this is ended as if released: the worker keeps 60 s at most, and a key-up the hook
-    /// missed (it was reinstalled meanwhile) must not leave the microphone open.
+    /// A phrase still held after this is ended as if released: a key-up the hook missed (it was reinstalled meanwhile)
+    /// must not leave the microphone open. Its text is typed once the key is up.
     /// </summary>
-    public static readonly TimeSpan MaxListening = TimeSpan.FromSeconds(VoiceProtocol.MaxCaptureSeconds + 5);
+    public static readonly TimeSpan MaxListening = TimeSpan.FromSeconds(VoiceProtocol.MaxCaptureSeconds + 10);
+
+    /// <summary>The worker keeps no more audio from here on: said at once, not after the words are lost.</summary>
+    public static readonly TimeSpan LimitReachedAt = TimeSpan.FromSeconds(VoiceProtocol.MaxCaptureSeconds);
+
+    /// <summary>Time to finish the sentence (<see cref="DictationOrbMessage.LimitNear"/> says these 10 s).</summary>
+    public static readonly TimeSpan LimitNearAt = LimitReachedAt - TimeSpan.FromSeconds(10);
 
     /// <summary>
     /// After the hold starts (150 ms from the press), so the cue comes ~400 ms after the press: 3 of 4 Right Ctrl
@@ -58,7 +66,10 @@ public sealed class DictationController(
     private long _holdVersion;
     private ITimer? _limit;
     private ITimer? _cueTimer;
+    private ITimer? _limitNear;
+    private ITimer? _limitReached;
     private bool _cueDue; // the held phrase has been held long enough to show something
+    private TaskCompletionSource? _release; // a phrase ended by the limit, its key still down
     private Task<DictationOutcome?>? _begin; // the held phrase's start
     private long _shownVersion; // the phrase the feedback shows; 0 = nothing
     private bool _shownFailedToStart; // it shows why the microphone did not open: the release changes nothing
@@ -83,6 +94,15 @@ public sealed class DictationController(
     public void Handle(DictationKeyEvent key)
     {
         ArgumentNullException.ThrowIfNull(key);
+        if (key.Edge != DictationKeyEdge.Escape) // Esc cancels the phrase below; the key is still down
+        {
+            lock (_gate)
+            {
+                _release?.TrySetResult();
+                _release = null;
+            }
+        }
+
         switch (key.Edge)
         {
             case DictationKeyEdge.Started when key.CaptureAllowed:
@@ -176,6 +196,8 @@ public sealed class DictationController(
             }
 
             _cueTimer = _time.CreateTimer(_ => OnCueDue(version), null, ListeningCueAfterStart, Timeout.InfiniteTimeSpan);
+            _limitNear = _time.CreateTimer(_ => ShowLimit(version, reached: false), null, LimitNearAt, Timeout.InfiniteTimeSpan);
+            _limitReached = _time.CreateTimer(_ => ShowLimit(version, reached: true), null, LimitReachedAt, Timeout.InfiniteTimeSpan);
             begin.ContinueWith(
                 _ => ShowStartIfDue(version), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
@@ -190,6 +212,10 @@ public sealed class DictationController(
         _limit = null;
         _cueTimer?.Dispose();
         _cueTimer = null;
+        _limitNear?.Dispose();
+        _limitNear = null;
+        _limitReached?.Dispose();
+        _limitReached = null;
         return was ? _holdVersion : null;
     }
 
@@ -235,7 +261,9 @@ public sealed class DictationController(
     }
 
     /// <summary>Released (or held past the limit). Processing shows only for a phrase that is really recording.</summary>
-    private void End(long version)
+    /// <param name="keyReleased">See <see cref="IDictationPhrases.EndAsync"/>: the limit notice ("let go of the key") then
+    /// stays on display instead of Processing.</param>
+    private void End(long version, Task? keyReleased = null)
     {
         // Released before the cue was due (150–400 ms after the press): stays silent, like a shortcut.
         var recording = _shownVersion == version || (_cueDue && _begin is { IsCompletedSuccessfully: true, Result: null });
@@ -244,7 +272,7 @@ public sealed class DictationController(
             return; // the reason it did not start stays on display and hides by itself
         }
 
-        var ending = _phrases.EndAsync(); // only queues its microphone work: cheap, and keeps edge order
+        var ending = _phrases.EndAsync(keyReleased); // only queues its microphone work: cheap, and keeps edge order
         Observe(ending);
         if (_feedback is null || !recording)
         {
@@ -253,7 +281,11 @@ public sealed class DictationController(
 
         _shownVersion = version;
         _shownFailedToStart = false;
-        _feedback.Processing();
+        if (keyReleased is null)
+        {
+            _feedback.Processing();
+        }
+
         ending.ContinueWith(
             e => ShowOutcome(e, version), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
@@ -280,6 +312,18 @@ public sealed class DictationController(
         }
     }
 
+    /// <summary>Only over a phrase shown as recording: one that never started keeps its reason on display.</summary>
+    private void ShowLimit(long version, bool reached)
+    {
+        lock (_gate)
+        {
+            if (_holding && _holdVersion == version && _shownVersion == version && !_shownFailedToStart)
+            {
+                _feedback!.Limit(reached);
+            }
+        }
+    }
+
     private void OnLimit(long version)
     {
         lock (_gate)
@@ -287,7 +331,8 @@ public sealed class DictationController(
             if (_holding && _holdVersion == version)
             {
                 StopHolding();
-                End(version);
+                _release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                End(version, _release.Task);
             }
         }
     }

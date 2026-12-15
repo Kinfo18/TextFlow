@@ -31,6 +31,12 @@ public sealed class DictationSession : IDictationPhrases
     /// <summary>Longest wait for an expansion or an earlier phrase to finish inserting.</summary>
     public static readonly TimeSpan InsertTurnTimeout = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// Longest wait for the key of a phrase that ended by itself. Then it is inserted anyway: if the hook missed the key-up
+    /// the key is not really down, and if it is, the insertion fails and the text is offered.
+    /// </summary>
+    public static readonly TimeSpan KeyReleaseTimeout = TimeSpan.FromSeconds(30);
+
     private readonly IDictationVoice _voice;
     private readonly ITargetResolver _resolver;
     private readonly ITextInsertionService _insertion;
@@ -121,8 +127,9 @@ public sealed class DictationSession : IDictationPhrases
     }
 
     /// <summary>Key released: transcribes the phrase and inserts it into the target captured by <see cref="BeginAsync"/>.</summary>
+    /// <param name="keyReleased">See <see cref="IDictationPhrases.EndAsync"/>.</param>
     /// <returns>How it ended; null when nothing was listening.</returns>
-    public async Task<DictationOutcome?> EndAsync()
+    public async Task<DictationOutcome?> EndAsync(Task? keyReleased = null)
     {
         Phrase? phrase;
         Task previous;
@@ -139,6 +146,7 @@ public sealed class DictationSession : IDictationPhrases
             _processing.Add(phrase);
             previous = _turn;
             _turn = phrase.Done.Task;
+            phrase.KeyReleased = keyReleased;
             phrase.ReleasedAt = _time.GetTimestamp();
             stopping = EnqueueMic(() => StopKeepingAsync(phrase));
         }
@@ -344,6 +352,7 @@ public sealed class DictationSession : IDictationPhrases
                 return Finish(phrase, Outcome(phrase, DictationStatus.Doubtful) with { Doubt = doubt, OfferedText = text });
             }
 
+            await WaitForKeyReleaseAsync(phrase).ConfigureAwait(false);
             if (!TryStartInserting(phrase))
             {
                 return Finish(phrase, Outcome(phrase, DictationStatus.Cancelled));
@@ -368,6 +377,23 @@ public sealed class DictationSession : IDictationPhrases
         catch (Exception ex)
         {
             return Finish(phrase, Failed(phrase, ex));
+        }
+    }
+
+    private async Task WaitForKeyReleaseAsync(Phrase phrase)
+    {
+        if (phrase.KeyReleased is not { } released)
+        {
+            return;
+        }
+
+        try
+        {
+            await released.WaitAsync(KeyReleaseTimeout, _time, phrase.Token).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            // See KeyReleaseTimeout: insert anyway.
         }
     }
 
@@ -467,7 +493,7 @@ public sealed class DictationSession : IDictationPhrases
                 _time.GetUtcNow(), outcome.Target?.ProcessName ?? string.Empty, outcome.Status, outcome.Failure,
                 outcome.VoiceError, outcome.Insertion, outcome.AudioMs, outcome.DecodeMs, outcome.TotalMs,
                 outcome.Doubt, outcome.Hearing?.PeakLevel, outcome.Hearing?.Words, outcome.Hearing?.Confidence,
-                outcome.Hearing?.SpeechMs));
+                outcome.Hearing?.SpeechMs, outcome.Truncated));
             Raise(Finished, outcome);
             RaiseStateIfChanged();
         }
@@ -480,7 +506,8 @@ public sealed class DictationSession : IDictationPhrases
     }
 
     private static DictationOutcome Outcome(Phrase phrase, DictationStatus status) =>
-        new(status, phrase.Target, AudioMs: phrase.AudioMs, DecodeMs: phrase.DecodeMs, Hearing: phrase.Hearing);
+        new(status, phrase.Target, AudioMs: phrase.AudioMs, DecodeMs: phrase.DecodeMs, Hearing: phrase.Hearing,
+            Truncated: phrase.Stopped?.Truncated ?? false);
 
     private DictationOutcome Failed(Phrase phrase, Exception ex)
     {
@@ -598,6 +625,8 @@ public sealed class DictationSession : IDictationPhrases
         public Task<TranscriptionReply>? Transcription { get; set; }
 
         public Exception? StopError { get; set; }
+
+        public Task? KeyReleased { get; set; }
 
         public long ReleasedAt { get; set; }
 

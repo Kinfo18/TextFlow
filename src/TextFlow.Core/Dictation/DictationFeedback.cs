@@ -11,6 +11,10 @@ public interface IDictationFeedback
     /// <summary>The microphone is open and the key has been held long enough not to be a shortcut: speak now.</summary>
     void Listening();
 
+    /// <summary>Still recording, but close to the longest phrase kept (<paramref name="reached"/>: at it, so nothing more
+    /// is recorded). Stays until the key is released.</summary>
+    void Limit(bool reached);
+
     /// <summary>Released: transcribing and inserting.</summary>
     void Processing();
 
@@ -43,6 +47,13 @@ public sealed record DictationOrbMessage(DictationOrbKind Kind, string Text, Tim
     /// <summary>Hidden after 2 min even if the outcome never comes (a hung worker): 60 s of audio take far less.</summary>
     public static DictationOrbMessage Processing { get; } = new(DictationOrbKind.Processing, "Escribiendo…", TimeSpan.FromMinutes(2));
 
+    /// <summary>On display until the release: there is still time to finish the sentence.</summary>
+    public static DictationOrbMessage LimitNear { get; } = new(
+        DictationOrbKind.Notice, "Te quedan 10 segundos", Timeout.InfiniteTimeSpan, "Termina la frase y suelta la tecla.");
+
+    public static DictationOrbMessage LimitReached { get; } = new(
+        DictationOrbKind.Notice, "Ya no estoy grabando", Timeout.InfiniteTimeSpan, "Llegaste a 1 minuto. Suelta la tecla para escribir el texto.");
+
     private static readonly TimeSpan Brief = TimeSpan.FromMilliseconds(700);
     private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan ErrorTime = TimeSpan.FromSeconds(6);
@@ -72,6 +83,8 @@ public sealed record DictationOrbMessage(DictationOrbKind Kind, string Text, Tim
 
         return outcome.Status switch
         {
+            DictationStatus.Inserted when outcome.Truncated =>
+                Notice("Escribí solo el primer minuto", "Lo que dijiste después no se grabó."),
             DictationStatus.Inserted => new(DictationOrbKind.Done, "Listo", Brief),
             DictationStatus.Empty => Notice("No oí nada", "Habla mientras mantienes la tecla pulsada."),
             DictationStatus.NotAllowed => Notice("Aquí no se dicta", "Esta app o este campo están excluidos."),

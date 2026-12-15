@@ -358,6 +358,62 @@ public sealed class DictationSessionTests
     }
 
     [Fact]
+    public async Task HeldPastTheLongestPhrase_IsInserted_AndSaysItWasCut()
+    {
+        _voice.Truncated = true;
+
+        await _session.BeginAsync();
+        var outcome = await _session.EndAsync();
+
+        Assert.Equal((DictationStatus.Inserted, true), (outcome!.Status, outcome.Truncated));
+        Assert.True(Assert.Single(_sink.Events.OfType<DictationFinished>()).Truncated);
+    }
+
+    [Fact]
+    public async Task EndedWithTheKeyDown_InsertsOnlyOnceItIsReleased()
+    {
+        var released = new TaskCompletionSource();
+
+        await _session.BeginAsync();
+        var ending = _session.EndAsync(released.Task);
+        await Task.Delay(100);
+        Assert.False(ending.IsCompleted);
+        Assert.Empty(_insertion.Requests);
+
+        released.SetResult();
+        Assert.Equal(DictationStatus.Inserted, (await ending)!.Status);
+        Assert.Single(_insertion.Requests);
+    }
+
+    [Fact]
+    public async Task EndedWithTheKeyDown_CanStillBeCancelled()
+    {
+        await _session.BeginAsync();
+        var ending = _session.EndAsync(new TaskCompletionSource().Task);
+        await _session.CancelAsync();
+
+        Assert.Equal(DictationStatus.Cancelled, (await ending)!.Status);
+        Assert.Empty(_insertion.Requests);
+    }
+
+    [Fact]
+    public async Task KeyReleaseNeverSeen_InsertsAnyway()
+    {
+        var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        var session = new DictationSession(_voice, _resolver, _insertion, _sink, time);
+
+        await session.BeginAsync();
+        var ending = session.EndAsync(new TaskCompletionSource().Task);
+        for (var i = 0; i < 100 && !ending.IsCompleted; i++)
+        {
+            time.Advance(DictationSession.KeyReleaseTimeout); // the wait may not have started yet
+            await Task.Delay(20);
+        }
+
+        Assert.Equal(DictationStatus.Inserted, (await ending)!.Status);
+    }
+
+    [Fact]
     public async Task Diagnostics_SayHowWellItWasHeard()
     {
         _voice.Text = "dos palabras";
@@ -403,7 +459,7 @@ public sealed class DictationSessionTests
         for (var i = 0; i < 200; i++)
         {
             await _session.BeginAsync();
-            var end = Task.Run(_session.EndAsync);
+            var end = Task.Run(() => _session.EndAsync());
             var cancel = Task.Run(_session.CancelAsync);
             await Task.WhenAll(end, cancel).WaitAsync(TimeSpan.FromSeconds(5));
         }
@@ -576,6 +632,8 @@ public sealed class DictationSessionTests
 
         public bool MicrophoneLost { get; set; }
 
+        public bool Truncated { get; set; }
+
         /// <summary>Ids of the stops that kept their audio.</summary>
         public IReadOnlyList<long> StopIds
         {
@@ -659,7 +717,7 @@ public sealed class DictationSessionTests
                 }
             }
 
-            return Task.FromResult(new CaptureStoppedReply(id, 1000, PeakLevel, false, MicrophoneLost));
+            return Task.FromResult(new CaptureStoppedReply(id, 1000, PeakLevel, Truncated, MicrophoneLost));
         }
 
         public async Task<TranscriptionReply> TranscribeAsync(long audioId, CancellationToken cancellationToken)

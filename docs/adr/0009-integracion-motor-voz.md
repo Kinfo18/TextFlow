@@ -403,3 +403,11 @@ Pendiente: la mayoría de las frases muy rápidas con errores pasan el umbral (a
   nuevas delante a 3,2 / 8,3 %. Por eso la pantalla pide agregarlas al final.
 - Si el texto no se pudo copiar al portapapeles (campos de plantilla abiertos, portapapeles bloqueado), el orbe lo dice
   en vez de asegurar que está ahí.
+
+## Límite de 60 s con aviso (2026-12-15)
+- El worker guarda 60 s por dictado; lo posterior se perdía sin decir nada. Ahora el orbe avisa a los 50 s («Te quedan
+  10 segundos») y a los 60 s («Ya no estoy grabando»), y al soltar, si se cortó, «Escribí solo el primer minuto».
+  `DictationFinished` registra `Truncated`.
+- Si la tecla sigue pulsada a los 70 s (antes 65) el dictado termina solo, por si el hook perdió la tecla soltada. Con Ctrl
+  pulsado no se puede pegar: en la prueba del usuario la inserción falló a los 3 s y el texto acabó en el portapapeles.
+  Ahora el texto **espera a que se suelte la tecla** (30 s como máximo) y entonces se escribe.

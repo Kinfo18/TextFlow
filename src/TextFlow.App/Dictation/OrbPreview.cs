@@ -37,6 +37,8 @@ internal static class OrbPreview
         DictationOrbMessage[] states =
         [
             DictationOrbMessage.Listening,
+            DictationOrbMessage.LimitNear,
+            DictationOrbMessage.LimitReached,
             DictationOrbMessage.Processing,
             DictationOrbMessage.For(new DictationOutcome(DictationStatus.Inserted, null))! with { Visible = Timeout.InfiniteTimeSpan },
             DictationOrbMessage.For(new DictationOutcome(DictationStatus.Empty, null))! with { Visible = Timeout.InfiniteTimeSpan },

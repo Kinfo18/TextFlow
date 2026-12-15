@@ -366,11 +366,98 @@ public sealed class DictationControllerTests : IDisposable
         Assert.Equal(["listening", "processing", "hide"], feedback.Calls);
     }
 
+    [Fact]
+    public void LongHold_WarnsBeforeTheLimit_AndAtIt_WithoutEndingThePhrase()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+
+        controller.Handle(Started);
+        _time.Advance(DictationController.LimitNearAt);
+        Assert.Equal(["listening", "limit near"], feedback.Calls);
+
+        _time.Advance(DictationController.LimitReachedAt - DictationController.LimitNearAt);
+        Assert.Equal(["listening", "limit near", "limit reached"], feedback.Calls);
+        Assert.Equal(["begin"], _phrases.Calls);
+
+        controller.Handle(Stopped);
+        Assert.Equal(["begin", "end"], _phrases.Calls);
+        Assert.Contains("processing", feedback.Calls);
+    }
+
+    [Fact]
+    public void EndedByTheLimit_TheTextWaitsForTheKey_AndTheNoticeStays()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+
+        controller.Handle(Started);
+        _time.Advance(DictationController.MaxListening);
+        Assert.Equal(["begin", "end"], _phrases.Calls);
+        Assert.False(_phrases.KeyReleased!.IsCompleted);
+        Assert.DoesNotContain("processing", feedback.Calls);
+
+        controller.Handle(Stopped);
+        Assert.True(_phrases.KeyReleased.IsCompleted);
+        Assert.Equal(["begin", "end"], _phrases.Calls);
+    }
+
+    [Fact]
+    public void EscWhileTheTextWaitsForTheKey_Cancels_WithoutLettingItThrough()
+    {
+        _controller.Handle(Started);
+        _time.Advance(DictationController.MaxListening);
+        _phrases.State = DictationState.Processing;
+
+        _controller.Handle(Escape);
+
+        Assert.False(_phrases.KeyReleased!.IsCompleted);
+        Assert.Equal(["begin", "end", "cancel"], _phrases.Calls);
+    }
+
+    [Fact]
+    public void ReleasedByTheUser_WaitsForNothing()
+    {
+        _controller.Handle(Started);
+        _controller.Handle(Stopped);
+
+        Assert.Null(_phrases.KeyReleased);
+    }
+
+    [Fact]
+    public void ReleasedBeforeTheWarning_NeverShowsIt()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+
+        controller.Handle(Started);
+        _time.Advance(DictationController.LimitNearAt - TimeSpan.FromSeconds(1));
+        controller.Handle(Stopped);
+        _time.Advance(DictationController.MaxListening);
+
+        Assert.DoesNotContain(feedback.Calls, c => c.StartsWith("limit", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void LimitWarnings_DoNotReplaceWhyItNeverStarted()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+        _phrases.BeginFailure = new DictationOutcome(DictationStatus.NoTarget, null);
+
+        controller.Handle(Started);
+        _time.Advance(DictationController.LimitReachedAt);
+
+        Assert.Equal(["finished NoTarget"], feedback.Calls);
+    }
+
     private sealed class FakeFeedback : IDictationFeedback
     {
         public List<string> Calls { get; } = [];
 
         public void Listening() => Calls.Add("listening");
+
+        public void Limit(bool reached) => Calls.Add(reached ? "limit reached" : "limit near");
 
         public void Processing() => Calls.Add("processing");
 
@@ -397,8 +484,11 @@ public sealed class DictationControllerTests : IDisposable
 
         public Task<DictationOutcome?> TryBeginAsync() => Record("begin", BeginFailure);
 
-        public Task<DictationOutcome?> EndAsync()
+        public Task? KeyReleased { get; private set; }
+
+        public Task<DictationOutcome?> EndAsync(Task? keyReleased = null)
         {
+            KeyReleased = keyReleased;
             if (Ending is { } ending)
             {
                 Calls.Add("end");

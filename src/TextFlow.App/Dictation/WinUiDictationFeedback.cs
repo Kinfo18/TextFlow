@@ -21,6 +21,9 @@ internal sealed class WinUiDictationFeedback(DispatcherQueue ui, DictationOrb or
         ui.TryEnqueue(() => orb.Show(DictationOrbMessage.Listening, PlaceNew()));
     }
 
+    public void Limit(bool reached) => ui.TryEnqueue(
+        () => orb.Show(reached ? DictationOrbMessage.LimitReached : DictationOrbMessage.LimitNear, PlaceIfHidden()));
+
     public void Processing() => ui.TryEnqueue(() => orb.Show(DictationOrbMessage.Processing, PlaceIfHidden()));
 
     public void Finished(DictationOutcome outcome)

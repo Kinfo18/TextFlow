@@ -61,6 +61,24 @@ public sealed class DictationOrbMessageTests
     }
 
     [Fact]
+    public void CutPhrase_SaysTheRestWasNotRecorded()
+    {
+        var message = DictationOrbMessage.For(new DictationOutcome(DictationStatus.Inserted, null, Truncated: true))!;
+
+        Assert.Equal((DictationOrbKind.Notice, "Escribí solo el primer minuto"), (message.Kind, message.Text));
+    }
+
+    /// <summary>The texts name these times.</summary>
+    [Fact]
+    public void LimitNotices_MatchTheRealLimit_AndStayUntilTheRelease()
+    {
+        Assert.Equal(TimeSpan.FromMinutes(1), DictationController.LimitReachedAt);
+        Assert.Equal(TimeSpan.FromSeconds(10), DictationController.LimitReachedAt - DictationController.LimitNearAt);
+        Assert.All([DictationOrbMessage.LimitNear, DictationOrbMessage.LimitReached],
+            m => Assert.True(m.HasIsland && m.Visible == Timeout.InfiniteTimeSpan));
+    }
+
+    [Fact]
     public void MissingMicrophone_IsNamed()
     {
         var outcome = new DictationOutcome(

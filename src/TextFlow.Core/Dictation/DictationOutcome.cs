@@ -82,6 +82,7 @@ public enum DictationFailure
 /// <param name="TotalMs">From the key release to the end; 0 when it ended before the release.</param>
 /// <param name="Doubt">Why the text was not trusted; <see cref="DictationDoubt.None"/> otherwise.</param>
 /// <param name="Hearing">How well it was heard; null when it never got that far.</param>
+/// <param name="Truncated">Held past the longest phrase kept: what was said after it was not recorded.</param>
 public sealed record DictationOutcome(
     DictationStatus Status,
     ActiveTarget? Target,
@@ -93,7 +94,8 @@ public sealed record DictationOutcome(
     double DecodeMs = 0,
     double TotalMs = 0,
     DictationDoubt Doubt = DictationDoubt.None,
-    DictationHearing? Hearing = null);
+    DictationHearing? Hearing = null,
+    bool Truncated = false);
 
 /// <summary>How well a phrase was heard (V0.2 H4.1), to tell from the log why a dictation came out wrong. Numbers only.</summary>
 /// <param name="PeakLevel">Loudest sample, 0–1: near 0 means the microphone barely heard anything.</param>
@@ -116,7 +118,8 @@ public sealed record DictationFinished(
     double? PeakLevel = null,
     int? Words = null,
     double? Confidence = null,
-    double? SpeechMs = null) : DiagnosticEvent(At);
+    double? SpeechMs = null,
+    bool Truncated = false) : DiagnosticEvent(At);
 
 /// <summary>A dictation that could not be inserted was handed to the user (V0.2 H2.3). Content-free.</summary>
 /// <param name="Shown">False when the template fields window was busy and the text could not be offered.</param>
