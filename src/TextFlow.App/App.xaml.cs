@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using TextFlow.App.Dictation;
 using TextFlow.App.Engine;
 using TextFlow.App.Fields;
 using TextFlow.App.Menu;
@@ -45,6 +46,7 @@ public partial class App : Application, IDisposable
     private PaletteHost? _palette;
     private AppUpdater? _updater;
     private NamedPipeVoiceWorkerLauncher? _voiceLauncher;
+    private DictationOrb? _orb;
     private VoiceWorkerSupervisor? _voice;
     private MainWindow? _window;
     private bool _exiting;
@@ -120,6 +122,7 @@ public partial class App : Application, IDisposable
         _popup?.ApplyTheme(theme);
         _fieldsWindow?.ApplyTheme(theme);
         _paletteWindow?.ApplyTheme(theme);
+        _orb?.ApplyTheme(theme);
     }
 
     internal void SetSound(bool enabled, double volume)
@@ -192,7 +195,7 @@ public partial class App : Application, IDisposable
         _ui = DispatcherQueue.GetForCurrentThread();
         var background = Environment.GetCommandLineArgs().Contains(StartupRegistration.BackgroundArgument, StringComparer.OrdinalIgnoreCase);
 
-        if (MenuPreview.TryShow(Environment.GetCommandLineArgs()) || FieldsPreview.TryShow(Environment.GetCommandLineArgs()))
+        if (MenuPreview.TryShow(Environment.GetCommandLineArgs()) || FieldsPreview.TryShow(Environment.GetCommandLineArgs()) || OrbPreview.TryShow(Environment.GetCommandLineArgs()))
         {
             return; // design preview only: no hook, no tray, no single-instance check
         }
@@ -328,7 +331,12 @@ public partial class App : Application, IDisposable
             }
 
             var offer = new WinUiDictationOffer(_ui!, _fieldsWindow!, new Infrastructure.Input.CursorPointerLocator(), sink);
-            await _engine!.StartDictationAsync(voice, files, key, offer);
+            var orb = new DictationOrb();
+            orb.ApplyTheme(_settings.Theme);
+            orb.Prime();
+            _orb = orb;
+            var feedback = new WinUiDictationFeedback(_ui!, orb, _engine!.Sound);
+            await _engine.StartDictationAsync(voice, files, key, offer, feedback);
         }
         catch (Exception ex)
         {

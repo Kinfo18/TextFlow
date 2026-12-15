@@ -20,6 +20,24 @@ internal static unsafe partial class PopupInterop
         SetWindowSubclass(hwnd, &NoActivateProc, 1, 0);
     }
 
+    /// <summary>
+    /// Clicks go to whatever is under the window (the dictation ORB, V0.2 H3): WS_EX_LAYERED | WS_EX_TRANSPARENT, fully
+    /// opaque so it still renders.
+    /// </summary>
+    public static void MakeClickThrough(nint hwnd)
+    {
+        const long wsExLayered = 0x00080000;
+        const long wsExTransparent = 0x00000020;
+        const uint lwaAlpha = 0x2;
+        var style = GetWindowLongPtr(hwnd, GwlExStyle);
+        SetWindowLongPtr(hwnd, GwlExStyle, (nint)((long)style | wsExLayered | wsExTransparent));
+        SetLayeredWindowAttributes(hwnd, 0, 255, lwaAlpha);
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetLayeredWindowAttributes(nint hwnd, uint colorKey, byte alpha, uint flags);
+
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static nint NoActivateProc(nint hwnd, uint message, nint wParam, nint lParam, nuint id, nuint data) =>
         message == WmMouseActivate ? MaNoActivate : DefSubclassProc(hwnd, message, wParam, lParam);

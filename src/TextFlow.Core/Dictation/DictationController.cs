@@ -10,7 +10,8 @@ public interface IDictationPhrases
 {
     DictationState State { get; }
 
-    Task<bool> BeginAsync();
+    /// <summary>Null once the microphone is open; otherwise why nothing records.</summary>
+    Task<DictationOutcome?> TryBeginAsync();
 
     Task<DictationOutcome?> EndAsync();
 
@@ -25,8 +26,14 @@ public interface IDictationPhrases
 /// cancels a phrase still transcribing. Where capture is off (paused, excluded app, password field) the microphone never
 /// opens. Session calls are not awaited, so a new phrase can start while the previous one transcribes; their order is
 /// kept because each call queues its microphone work before returning.
+/// <para>
+/// <see cref="IDictationFeedback"/> (V0.2 H3) shows only the newest phrase. Nothing at all until the key has been held
+/// <see cref="ListeningCueAfterStart"/> (a shortcut such as Right Ctrl + C never shows anything); then "speak now" if the
+/// microphone is open, or why it did not open. Processing on release, then how it ended.
+/// </para>
 /// </summary>
-public sealed class DictationController(IDictationPhrases phrases, IDiagnosticSink sink, TimeProvider? time = null) : IDisposable
+public sealed class DictationController(
+    IDictationPhrases phrases, IDiagnosticSink sink, TimeProvider? time = null, IDictationFeedback? feedback = null) : IDisposable
 {
     /// <summary>
     /// A phrase still held after this is ended as if released: the worker keeps 60 s at most, and a key-up the hook
@@ -34,13 +41,27 @@ public sealed class DictationController(IDictationPhrases phrases, IDiagnosticSi
     /// </summary>
     public static readonly TimeSpan MaxListening = TimeSpan.FromSeconds(VoiceProtocol.MaxCaptureSeconds + 5);
 
+    /// <summary>
+    /// After the hold starts (150 ms from the press), so the cue comes ~400 ms after the press: 3 of 4 Right Ctrl
+    /// shortcuts measured in H0.4 were cancelled by then (ADR-0003).
+    /// </summary>
+    public static readonly TimeSpan ListeningCueAfterStart = TimeSpan.FromMilliseconds(250);
+
     private readonly IDictationPhrases _phrases = phrases ?? throw new ArgumentNullException(nameof(phrases));
     private readonly IDiagnosticSink _sink = sink ?? throw new ArgumentNullException(nameof(sink));
     private readonly TimeProvider _time = time ?? TimeProvider.System;
-    private readonly Lock _gate = new();
+    private readonly IDictationFeedback? _feedback = feedback;
+    private readonly Lock _gate = new(); // re-entrant
+
+    // All guarded by _gate.
     private bool _holding;
     private long _holdVersion;
     private ITimer? _limit;
+    private ITimer? _cueTimer;
+    private bool _cueDue; // the held phrase has been held long enough to show something
+    private Task<DictationOutcome?>? _begin; // the held phrase's start
+    private long _shownVersion; // the phrase the feedback shows; 0 = nothing
+    private bool _shownFailedToStart; // it shows why the microphone did not open: the release changes nothing
 
     /// <summary>Handles the hook's dictation keys in order until <paramref name="stop"/> or the end of the channel.</summary>
     public async Task RunAsync(ChannelReader<DictationKeyEvent> keys, CancellationToken stop)
@@ -65,63 +86,49 @@ public sealed class DictationController(IDictationPhrases phrases, IDiagnosticSi
         switch (key.Edge)
         {
             case DictationKeyEdge.Started when key.CaptureAllowed:
-                StartHolding();
-                Observe(_phrases.BeginAsync());
+                Begin();
                 break;
-            case DictationKeyEdge.Stopped when StopHolding():
-                Observe(_phrases.EndAsync());
+            case DictationKeyEdge.Stopped:
+                lock (_gate)
+                {
+                    if (StopHolding() is { } version)
+                    {
+                        End(version);
+                    }
+                }
+
                 break;
-            case DictationKeyEdge.Discarded when StopHolding():
-                Observe(_phrases.DiscardAsync());
+            case DictationKeyEdge.Discarded:
+                lock (_gate)
+                {
+                    if (StopHolding() is { } version)
+                    {
+                        HideIfShowing(version); // an earlier phrase still transcribing keeps its feedback
+                        Observe(_phrases.DiscardAsync());
+                    }
+                }
+
                 break;
-            case DictationKeyEdge.Cancelled or DictationKeyEdge.Reset when StopHolding():
-                Observe(_phrases.CancelAsync());
+            case DictationKeyEdge.Cancelled or DictationKeyEdge.Reset:
+                lock (_gate)
+                {
+                    if (StopHolding() is not null)
+                    {
+                        HideFeedback(); // cancelling also drops phrases not inserting yet
+                        Observe(_phrases.CancelAsync());
+                    }
+                }
+
                 break;
             case DictationKeyEdge.Escape when _phrases.State != DictationState.Idle:
-                StopHolding();
-                Observe(_phrases.CancelAsync());
+                lock (_gate)
+                {
+                    StopHolding();
+                    HideFeedback();
+                    Observe(_phrases.CancelAsync());
+                }
+
                 break;
-        }
-    }
-
-    private void StartHolding()
-    {
-        lock (_gate)
-        {
-            _holding = true;
-            var version = ++_holdVersion;
-            _limit?.Dispose();
-            _limit = _time.CreateTimer(_ => OnLimit(version), null, MaxListening, Timeout.InfiniteTimeSpan);
-        }
-    }
-
-    /// <returns>True if a phrase was being held (it no longer is).</returns>
-    private bool StopHolding()
-    {
-        lock (_gate)
-        {
-            var was = _holding;
-            _holding = false;
-            _limit?.Dispose();
-            _limit = null;
-            return was;
-        }
-    }
-
-    private void OnLimit(long version)
-    {
-        lock (_gate)
-        {
-            if (!_holding || version != _holdVersion)
-            {
-                return;
-            }
-
-            _holding = false;
-
-            // Inside the lock: EndAsync only queues its microphone work before returning, and a new press arriving
-            // now must not open the microphone before this phrase closes it.
-            Observe(_phrases.EndAsync());
         }
     }
 
@@ -131,7 +138,12 @@ public sealed class DictationController(IDictationPhrases phrases, IDiagnosticSi
     /// </summary>
     public async Task CancelAllAsync(TimeSpan timeout)
     {
-        StopHolding();
+        lock (_gate)
+        {
+            StopHolding();
+            HideFeedback();
+        }
+
         try
         {
             await _phrases.CancelAsync().WaitAsync(timeout).ConfigureAwait(false);
@@ -144,6 +156,159 @@ public sealed class DictationController(IDictationPhrases phrases, IDiagnosticSi
         {
             _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
         }
+    }
+
+    private void Begin()
+    {
+        lock (_gate)
+        {
+            StopHolding(); // a Started without the previous release (never sent by the hook, but stay consistent)
+            _holding = true;
+            var version = ++_holdVersion;
+            _cueDue = false;
+            _limit = _time.CreateTimer(_ => OnLimit(version), null, MaxListening, Timeout.InfiniteTimeSpan);
+            var begin = _phrases.TryBeginAsync(); // only queues its microphone work before returning
+            _begin = begin;
+            Observe(begin);
+            if (_feedback is null)
+            {
+                return;
+            }
+
+            _cueTimer = _time.CreateTimer(_ => OnCueDue(version), null, ListeningCueAfterStart, Timeout.InfiniteTimeSpan);
+            begin.ContinueWith(
+                _ => ShowStartIfDue(version), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
+    }
+
+    /// <returns>The version of the phrase that was held, or null if none was.</returns>
+    private long? StopHolding()
+    {
+        var was = _holding;
+        _holding = false;
+        _limit?.Dispose();
+        _limit = null;
+        _cueTimer?.Dispose();
+        _cueTimer = null;
+        return was ? _holdVersion : null;
+    }
+
+    private void OnCueDue(long version)
+    {
+        lock (_gate)
+        {
+            if (_holding && _holdVersion == version)
+            {
+                _cueDue = true;
+                ShowStartIfDue(version);
+            }
+        }
+    }
+
+    /// <summary>Once the key was held long enough and the start is known: "speak now", or why nothing records.</summary>
+    private void ShowStartIfDue(long version)
+    {
+        lock (_gate)
+        {
+            if (!_holding || _holdVersion != version || !_cueDue || _begin is not { IsCompleted: true } begin
+                || _shownVersion == version)
+            {
+                return;
+            }
+
+            var failure = begin.IsCompletedSuccessfully ? begin.Result : null;
+            if (begin.IsCompletedSuccessfully && failure is null)
+            {
+                _shownVersion = version;
+                _shownFailedToStart = false;
+                _feedback!.Listening();
+                return;
+            }
+
+            if (failure is not null && DictationOrbMessage.For(failure) is not null)
+            {
+                _shownVersion = version;
+                _shownFailedToStart = true;
+                _feedback!.Finished(failure);
+            }
+        }
+    }
+
+    /// <summary>Released (or held past the limit). Processing shows only for a phrase that is really recording.</summary>
+    private void End(long version)
+    {
+        // Released before the cue was due (150–400 ms after the press): stays silent, like a shortcut.
+        var recording = _shownVersion == version || (_cueDue && _begin is { IsCompletedSuccessfully: true, Result: null });
+        if (_shownVersion == version && _shownFailedToStart)
+        {
+            return; // the reason it did not start stays on display and hides by itself
+        }
+
+        var ending = _phrases.EndAsync(); // only queues its microphone work: cheap, and keeps edge order
+        Observe(ending);
+        if (_feedback is null || !recording)
+        {
+            return;
+        }
+
+        _shownVersion = version;
+        _shownFailedToStart = false;
+        _feedback.Processing();
+        ending.ContinueWith(
+            e => ShowOutcome(e, version), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+    }
+
+    private void ShowOutcome(Task<DictationOutcome?> ending, long version)
+    {
+        var outcome = ending.IsCompletedSuccessfully ? ending.Result : null; // a fault is logged by Observe
+        lock (_gate)
+        {
+            if (_shownVersion != version)
+            {
+                return; // a newer phrase is on display, or it was hidden
+            }
+
+            _shownVersion = 0;
+            if (outcome is null)
+            {
+                _feedback!.Hide();
+            }
+            else
+            {
+                _feedback!.Finished(outcome);
+            }
+        }
+    }
+
+    private void OnLimit(long version)
+    {
+        lock (_gate)
+        {
+            if (_holding && _holdVersion == version)
+            {
+                StopHolding();
+                End(version);
+            }
+        }
+    }
+
+    private void HideIfShowing(long version)
+    {
+        if (_shownVersion == version)
+        {
+            HideFeedback();
+        }
+    }
+
+    private void HideFeedback()
+    {
+        if (_feedback is null || _shownVersion == 0)
+        {
+            return;
+        }
+
+        _shownVersion = 0;
+        _feedback.Hide();
     }
 
     /// <summary>The session reports how phrases end; anything escaping it is logged by type only, never its message.</summary>
@@ -163,6 +328,10 @@ public sealed class DictationController(IDictationPhrases phrases, IDiagnosticSi
 
     public void Dispose()
     {
-        StopHolding();
+        lock (_gate)
+        {
+            StopHolding();
+            HideFeedback();
+        }
     }
 }

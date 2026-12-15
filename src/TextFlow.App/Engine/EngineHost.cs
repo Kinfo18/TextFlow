@@ -131,6 +131,9 @@ public sealed class EngineHost : IAsyncDisposable
         }
     }
 
+    /// <summary>The chime player, shared by the dictation cue (same switch and volume from Configuración).</summary>
+    public ExpansionSound Sound => _sound;
+
     /// <summary>"Probar" in Configuración: the same chime an expansion plays. False if off or no audio device.</summary>
     public bool PlayChime() => _sound.Play();
 
@@ -148,7 +151,9 @@ public sealed class EngineHost : IAsyncDisposable
     /// insertion pipeline as expansions. A phrase that could not go in is handed to <paramref name="offer"/> (H2.3).
     /// Call once, after <see cref="StartAsync"/>.
     /// </summary>
-    public async Task StartDictationAsync(VoiceWorkerSupervisor voice, VoiceModelFiles files, DictationKeyOptions key, IDictationOffer offer)
+    /// <param name="feedback">The ORB and the "speak now" cue (H3); built from <see cref="Sound"/>.</param>
+    public async Task StartDictationAsync(
+        VoiceWorkerSupervisor voice, VoiceModelFiles files, DictationKeyOptions key, IDictationOffer offer, IDictationFeedback? feedback = null)
     {
         ArgumentNullException.ThrowIfNull(offer);
         if (_dictation is not null)
@@ -169,7 +174,7 @@ public sealed class EngineHost : IAsyncDisposable
                 offer.Offer(text, target);
             }
         };
-        _dictation = new DictationController(session, _sink);
+        _dictation = new DictationController(session, _sink, feedback: feedback);
         _dictationRun = _dictation.RunAsync(_hook.DictationKeys, _stop.Token);
         await _hook.UseDictationKeyAsync(key).ConfigureAwait(false);
     }

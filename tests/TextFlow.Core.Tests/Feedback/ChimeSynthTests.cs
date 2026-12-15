@@ -123,4 +123,25 @@ public class ChimeSynthTests
     {
         Assert.Equal(ChimeSynth.CreateExpansionChime(1.0), Wav);
     }
+
+    /// <summary>V0.2 H3: "speak now" must not sound like an expansion, and must stay short (the microphone hears it).</summary>
+    [Fact]
+    public void ListeningCue_IsShort_AndDiffersFromTheChime()
+    {
+        var cue = ChimeSynth.CreateListeningCue();
+        var chime = ChimeSynth.CreateExpansionChime();
+
+        Assert.Equal("RIFF"u8.ToArray(), cue[..4]);
+        Assert.NotEqual(chime, cue);
+        var seconds = (cue.Length - 44) / 2.0 / 44_100;
+        Assert.InRange(seconds, 0.05, 0.2);
+    }
+
+    [Fact]
+    public void ListeningCue_AtZeroVolume_IsSilent()
+    {
+        var cue = ChimeSynth.CreateListeningCue(volume: 0);
+
+        Assert.All(cue[44..], b => Assert.Equal(0, b));
+    }
 }

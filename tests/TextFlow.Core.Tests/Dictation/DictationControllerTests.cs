@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using TextFlow.Contracts.Voice;
 using Microsoft.Extensions.Time.Testing;
 using TextFlow.Core.Diagnostics;
 using TextFlow.Core.Dictation;
@@ -192,6 +193,192 @@ public sealed class DictationControllerTests : IDisposable
         Assert.Equal(["begin", "end"], _phrases.Calls);
     }
 
+    // --- V0.2 H3: what the user sees and hears ---
+
+    private (DictationController Controller, FakeFeedback Feedback) WithFeedback()
+    {
+        var feedback = new FakeFeedback();
+        return (new DictationController(_phrases, _sink, _time, feedback), feedback);
+    }
+
+    [Fact]
+    public void Cue_ComesOnlyOnceTheKeyWasHeldLongEnough()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+
+        controller.Handle(Started);
+        _time.Advance(DictationController.ListeningCueAfterStart - TimeSpan.FromMilliseconds(1));
+        Assert.Empty(feedback.Calls);
+
+        _time.Advance(TimeSpan.FromMilliseconds(1));
+        Assert.Equal(["listening"], feedback.Calls);
+    }
+
+    /// <summary>Right Ctrl + C at a normal pace starts the hold, then cancels it: no sound, no ORB.</summary>
+    [Fact]
+    public void ShortcutCancelledBeforeTheCue_ShowsNothing()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+
+        controller.Handle(Started);
+        _time.Advance(TimeSpan.FromMilliseconds(100));
+        controller.Handle(Cancelled);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Empty(feedback.Calls);
+    }
+
+    /// <summary>No microphone, no GPU, not allowed here: no "speak now", but the reason, once held long enough.</summary>
+    [Fact]
+    public void MicrophoneThatDidNotOpen_ShowsWhy_AndTheReleaseKeepsIt()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+        _phrases.BeginFailure = new DictationOutcome(
+            DictationStatus.Failed, null, DictationFailure.Voice, VoiceErrorCode.NoMicrophone);
+
+        controller.Handle(Started);
+        Assert.Empty(feedback.Calls);
+        _time.Advance(DictationController.ListeningCueAfterStart);
+        controller.Handle(Stopped);
+
+        Assert.Equal(["finished Failed"], feedback.Calls);
+        Assert.Equal(["begin"], _phrases.Calls);
+    }
+
+    [Fact]
+    public void ShortcutWhereNothingCanRecord_ShowsNothing()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+        _phrases.BeginFailure = new DictationOutcome(DictationStatus.NoTarget, null);
+
+        controller.Handle(Started);
+        controller.Handle(Cancelled);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Empty(feedback.Calls);
+    }
+
+    /// <summary>Released at 200 ms (a Stopped, not a tap) but before the cue: no "Escribiendo…" flash.</summary>
+    [Fact]
+    public void ReleaseBeforeTheCue_ShowsNothing_ButStillEnds()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+
+        controller.Handle(Started);
+        _time.Advance(TimeSpan.FromMilliseconds(50));
+        controller.Handle(Stopped);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Empty(feedback.Calls);
+        Assert.Equal(["begin", "end"], _phrases.Calls);
+    }
+
+    /// <summary>A tap while the previous phrase is still being written leaves that phrase's feedback alone.</summary>
+    [Fact]
+    public void TapDuringAnEarlierPhrase_KeepsItsFeedback()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+        var ending = new TaskCompletionSource<DictationOutcome?>();
+        _phrases.Ending = ending.Task;
+
+        controller.Handle(Started);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        controller.Handle(Stopped);
+        _phrases.Ending = null;
+        controller.Handle(Started);
+        controller.Handle(Discarded);
+        ending.SetResult(new DictationOutcome(DictationStatus.Inserted, null));
+
+        Assert.Equal(["listening", "processing", "finished Inserted"], feedback.Calls);
+    }
+
+    [Fact]
+    public void Phrase_GoesListening_Processing_ThenItsOutcome()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+        var ending = new TaskCompletionSource<DictationOutcome?>();
+        _phrases.Ending = ending.Task;
+
+        controller.Handle(Started);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        controller.Handle(Stopped);
+        Assert.Equal(["listening", "processing"], feedback.Calls);
+
+        ending.SetResult(new DictationOutcome(DictationStatus.Inserted, null));
+
+        Assert.Equal(["listening", "processing", "finished Inserted"], feedback.Calls);
+    }
+
+    [Fact]
+    public void OlderPhraseFinishing_DoesNotReplaceTheNewOne()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+        var ending = new TaskCompletionSource<DictationOutcome?>();
+        _phrases.Ending = ending.Task;
+
+        controller.Handle(Started);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        controller.Handle(Stopped);
+        _phrases.Ending = null;
+        controller.Handle(Started);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        ending.SetResult(new DictationOutcome(DictationStatus.Inserted, null));
+
+        Assert.Equal(["listening", "processing", "listening"], feedback.Calls);
+    }
+
+    [Fact]
+    public void Tap_HidesWithoutACue()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+
+        controller.Handle(Started);
+        controller.Handle(Discarded);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Empty(feedback.Calls);
+    }
+
+    [Fact]
+    public void EscapeWhileProcessing_Hides_AndTheLateOutcomeIsNotShown()
+    {
+        var (controller, feedback) = WithFeedback();
+        using var _ = controller;
+        var ending = new TaskCompletionSource<DictationOutcome?>();
+        _phrases.Ending = ending.Task;
+
+        controller.Handle(Started);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        controller.Handle(Stopped);
+        _phrases.State = DictationState.Processing;
+        controller.Handle(Escape);
+        ending.SetResult(new DictationOutcome(DictationStatus.Cancelled, null));
+
+        Assert.Equal(["listening", "processing", "hide"], feedback.Calls);
+    }
+
+    private sealed class FakeFeedback : IDictationFeedback
+    {
+        public List<string> Calls { get; } = [];
+
+        public void Listening() => Calls.Add("listening");
+
+        public void Processing() => Calls.Add("processing");
+
+        public void Finished(DictationOutcome outcome) => Calls.Add($"finished {outcome.Status}");
+
+        public void Hide() => Calls.Add("hide");
+    }
+
     private sealed class FakePhrases : IDictationPhrases
     {
         public List<string> Calls { get; } = [];
@@ -202,9 +389,24 @@ public sealed class DictationControllerTests : IDisposable
 
         public bool Hang { get; set; }
 
-        public Task<bool> BeginAsync() => Record("begin", true);
+        /// <summary>Why the next start records nothing; null = the microphone opens.</summary>
+        public DictationOutcome? BeginFailure { get; set; }
 
-        public Task<DictationOutcome?> EndAsync() => Record<DictationOutcome?>("end", null);
+        /// <summary>What the next EndAsync returns; null = done at once with no outcome.</summary>
+        public Task<DictationOutcome?>? Ending { get; set; }
+
+        public Task<DictationOutcome?> TryBeginAsync() => Record("begin", BeginFailure);
+
+        public Task<DictationOutcome?> EndAsync()
+        {
+            if (Ending is { } ending)
+            {
+                Calls.Add("end");
+                return ending;
+            }
+
+            return Record<DictationOutcome?>("end", null);
+        }
 
         public Task CancelAsync() => Hang ? RecordHang("cancel") : Record("cancel", true);
 

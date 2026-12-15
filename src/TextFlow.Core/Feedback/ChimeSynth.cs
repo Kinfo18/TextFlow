@@ -32,14 +32,29 @@ public static class ChimeSynth
         (1760.0, 0.060, 1.0), // A6
     ];
 
+    /// <summary>
+    /// "Speak now" (V0.2 H3): the microphone is open. Lower and softer than the expansion chime, so the two are never
+    /// confused, and short: the microphone hears it too.
+    /// </summary>
+    private static readonly (double Frequency, double Seconds, double Gain)[] ListeningNotes =
+    [
+        (659.3, 0.040, 0.6), // E5
+        (987.8, 0.070, 0.8), // B5
+    ];
+
     /// <param name="volume">User volume 0-1 (clamped), linear on top of the built-in peak.</param>
     /// <param name="leadIn">Inaudible noise before the notes; <see cref="LeadIn"/> when null.</param>
-    public static byte[] CreateExpansionChime(double volume = 1.0, TimeSpan? leadIn = null)
+    public static byte[] CreateExpansionChime(double volume = 1.0, TimeSpan? leadIn = null) => Create(Notes, volume, leadIn);
+
+    /// <summary>The dictation "speak now" cue; same volume and lead-in rules as the expansion chime.</summary>
+    public static byte[] CreateListeningCue(double volume = 1.0, TimeSpan? leadIn = null) => Create(ListeningNotes, volume, leadIn);
+
+    private static byte[] Create((double Frequency, double Seconds, double Gain)[] notes, double volume, TimeSpan? leadIn)
     {
         var level = Math.Clamp(volume, 0, 1);
         var leadInSamples = (int)((leadIn ?? LeadIn).TotalSeconds * SampleRate);
         var samples = (level > 0 ? WakeUpNoise(leadInSamples) : Enumerable.Repeat((short)0, leadInSamples))
-            .Concat(Notes.SelectMany(note => Tone(note.Frequency, note.Seconds, note.Gain * level)))
+            .Concat(notes.SelectMany(note => Tone(note.Frequency, note.Seconds, note.Gain * level)))
             .ToArray();
         return ToWav(samples);
     }

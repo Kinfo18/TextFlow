@@ -310,3 +310,22 @@ pero turbo en CPU tarda **23–27 s por frase** (4 frases). Inutilizable, como y
 - Limitación conocida: si el usuario ya mantiene la tecla para la frase siguiente mientras se pega la anterior, el
   pegado espera a que suelte los modificadores (≤ 1,5 s) y, si no, falla y se ofrece el texto.
 
+
+## Indicador (ORB) y sonido «ya puedes hablar» (V0.2 H3.1–H3.2, 2026-12-14)
+- **Cuándo aparece:** solo cuando el micrófono **ya está abierto** (`BeginAsync` devolvió true) y la tecla lleva
+  250 ms desde el inicio de la grabación (~400 ms desde la pulsación, ADR-0003). Así un Ctrl der + C no hace ruido
+  ni enseña nada, y el sonido significa de verdad «habla ya»: la primera apertura del micrófono en un worker tarda
+  400–570 ms (H1.2) y lo dicho antes se perdería. Si el micrófono no se abre, no hay sonido; el final lo dice.
+- **Sonido:** sintetizado propio (`ChimeSynth.CreateListeningCue`, Mi5 → Si5, 110 ms), más grave y suave que el de
+  expansión para no confundirlos; mismo interruptor, volumen y lead-in de dispositivo dormido. El micrófono lo oye:
+  riesgo a vigilar en el uso real (si Whisper lo transcribe, descartar el audio de esos 110 ms).
+- **Dónde:** píldora **abajo en el centro del área de trabajo** del monitor de la ventana en primer plano, no junto
+  al caret como decía el plan: sin consulta UIA en el momento crítico, nunca tapa el texto y no salta. No activable
+  (ADR-0008) y **atraviesa los clics** (`WS_EX_LAYERED | WS_EX_TRANSPARENT`, opaca): el caret no se mueve.
+- **Estados** (icono + texto, nunca solo color): Escuchando (micrófono, anillo pulsante, segundos) · Escribiendo
+  (spinner) · Listo ✓ (0,7 s) · aviso ⓘ «No oí nada», «Está en el portapapeles», «Aquí no se dicta»… (2,5 s) ·
+  error ⚠ con la causa («No encuentro el micrófono», «Falta una GPU NVIDIA»…). Un toque, otra tecla o Esc lo ocultan
+  al momento. Solo se muestra la frase más reciente. Respeta tema claro/oscuro y «efectos de animación» de Windows.
+- `TextFlow.exe --preview-orb[=light|dark]` enseña los estados para revisar el diseño.
+- Pendiente de H3.2: nivel de micrófono en vivo (requiere que el worker emita niveles: cambio de protocolo). H3.3
+  (texto parcial) sigue pendiente.

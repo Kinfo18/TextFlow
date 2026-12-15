@@ -90,14 +90,20 @@ public sealed class DictationSession : IDictationPhrases
     /// <summary>Key down: captures the target and opens the microphone.</summary>
     /// <returns>False when nothing is recording: another phrase is still listening, nothing usable has the focus, the
     /// phrase was cancelled meanwhile, or the microphone did not open (<see cref="Finished"/> says why).</returns>
-    public async Task<bool> BeginAsync()
+    public async Task<bool> BeginAsync() => await TryBeginAsync().ConfigureAwait(false) is null;
+
+    /// <summary><see cref="BeginAsync"/> that also says why nothing records (V0.2 H3: the ORB shows it).</summary>
+    /// <returns>Null when the microphone is open; otherwise how the phrase ended (<see cref="DictationStatus.NoTarget"/>,
+    /// <see cref="DictationStatus.NotAllowed"/>, a failure…), or <see cref="DictationStatus.Cancelled"/> when another
+    /// phrase is still listening or it was cancelled meanwhile.</returns>
+    public async Task<DictationOutcome?> TryBeginAsync()
     {
         var phrase = new Phrase();
         lock (_gate)
         {
             if (_listening is not null)
             {
-                return false;
+                return new DictationOutcome(DictationStatus.Cancelled, Target: null);
             }
 
             _listening = phrase;
@@ -105,7 +111,13 @@ public sealed class DictationSession : IDictationPhrases
         }
 
         RaiseStateIfChanged();
-        return await phrase.Opened.Task.ConfigureAwait(false);
+        if (await phrase.Opened.Task.ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        // Finish ran before Opened became false, unless a cancel is still finishing the phrase.
+        return phrase.Done.Task.IsCompleted ? phrase.Done.Task.Result : new DictationOutcome(DictationStatus.Cancelled, phrase.Target);
     }
 
     /// <summary>Key released: transcribes the phrase and inserts it into the target captured by <see cref="BeginAsync"/>.</summary>

@@ -30,6 +30,8 @@ public sealed class ExpansionSound : IExpansionFeedback
     private readonly AudioWakeTracker _wake = new(SleepsAfter, WakeLength);
     private byte[] _chime;
     private byte[] _coldChime;
+    private byte[] _cue;
+    private byte[] _coldCue;
     private double _volume;
     private long _lastSoundAt;
 
@@ -39,6 +41,8 @@ public sealed class ExpansionSound : IExpansionFeedback
         _volume = Math.Clamp(volume, 0, 1);
         _chime = Pin(ChimeSynth.CreateExpansionChime(_volume));
         _coldChime = Pin(ChimeSynth.CreateExpansionChime(_volume, ChimeSynth.ColdLeadIn));
+        _cue = Pin(ChimeSynth.CreateListeningCue(_volume));
+        _coldCue = Pin(ChimeSynth.CreateListeningCue(_volume, ChimeSynth.ColdLeadIn));
     }
 
     /// <summary>User preference; off means <see cref="Play"/> does nothing.</summary>
@@ -53,18 +57,27 @@ public sealed class ExpansionSound : IExpansionFeedback
             var volume = Math.Clamp(value, 0, 1);
             var chime = Pin(ChimeSynth.CreateExpansionChime(volume));
             var coldChime = Pin(ChimeSynth.CreateExpansionChime(volume, ChimeSynth.ColdLeadIn));
+            var cue = Pin(ChimeSynth.CreateListeningCue(volume));
+            var coldCue = Pin(ChimeSynth.CreateListeningCue(volume, ChimeSynth.ColdLeadIn));
             lock (_gate)
             {
                 Stop();
                 _volume = volume;
                 _chime = chime;
                 _coldChime = coldChime;
+                _cue = cue;
+                _coldCue = coldCue;
             }
         }
     }
 
     /// <returns>False if sound is disabled or Windows refused to play (no audio device).</returns>
-    public unsafe bool Play()
+    public bool Play() => PlayEither(listening: false);
+
+    /// <summary>Dictation (V0.2 H3): the microphone is open, speak now. Same switch and volume as the chime.</summary>
+    public bool PlayListening() => PlayEither(listening: true);
+
+    private unsafe bool PlayEither(bool listening)
     {
         if (!Enabled || _volume <= 0)
         {
@@ -73,7 +86,8 @@ public sealed class ExpansionSound : IExpansionFeedback
 
         lock (_gate)
         {
-            var wavBuffer = _wake.IsAwake(Now) ? _chime : _coldChime;
+            var awake = _wake.IsAwake(Now);
+            var wavBuffer = listening ? (awake ? _cue : _coldCue) : (awake ? _chime : _coldChime);
             MarkSoundStarted();
             fixed (byte* wav = wavBuffer)
             {
