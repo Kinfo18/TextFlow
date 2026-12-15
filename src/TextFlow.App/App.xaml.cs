@@ -47,6 +47,7 @@ public partial class App : Application, IDisposable
     private AppUpdater? _updater;
     private NamedPipeVoiceWorkerLauncher? _voiceLauncher;
     private DictationOrb? _orb;
+    private DictationSetup? _dictationSetup;
     private VoiceWorkerSupervisor? _voice;
     private MainWindow? _window;
     private bool _exiting;
@@ -278,7 +279,7 @@ public partial class App : Application, IDisposable
 
         StartPauseHotkey(ui, tray);
         StartPalette();
-        StartVoice(sink);
+        StartDictationSetup(sink);
 
         var updater = new AppUpdater(RecordFault);
         updater.UpdateReady += () => ui.TryEnqueue(() =>
@@ -293,10 +294,42 @@ public partial class App : Application, IDisposable
         ApplyStartWithWindows(_settings.StartWithWindows, takeOverOtherCopy: updater.IsInstalled);
     }
 
-    /// <summary>V0.2 H1.1: keeps the voice worker process running while voice is on. It never blocks startup.</summary>
-    private void StartVoice(IDiagnosticSink sink)
+    /// <summary>
+    /// V0.2 H4.4: dictation is turned on from Configuración (download, then start); if it was on, it starts again here,
+    /// resuming a download that was cut. It never blocks startup: expansions work meanwhile.
+    /// </summary>
+    private void StartDictationSetup(IDiagnosticSink sink)
     {
-        if (!_settings.VoiceEnabled)
+        var files = VoiceModelFiles.In(Services.GetRequiredService<AppPaths>().Root);
+        _dictationSetup = new DictationSetup(files, () => StartVoiceAsync(sink, files), StopVoiceAsync, SetVoiceEnabled, sink);
+        if (_settings.VoiceEnabled)
+        {
+            _ = _dictationSetup.EnableAsync();
+        }
+    }
+
+    internal DictationSetup? DictationSetup => _dictationSetup;
+
+    /// <summary>The dictation key as shown to the user (e.g. "RCtrl").</summary>
+    internal string DictationKeyName =>
+        DictationKeyOptions.KeyName(DictationKeyOptions.From(_settings.DictationKey, _settings.DictationHoldMs, _settings.DictationMinHoldMs).VirtualKey);
+
+    private void SetVoiceEnabled(bool enabled)
+    {
+        if (_settings.VoiceEnabled != enabled)
+        {
+            _settings = _settings with { VoiceEnabled = enabled };
+            SaveSettings();
+        }
+    }
+
+    /// <summary>
+    /// V0.2 H1.1 + H2.2: the voice worker process, then hold-to-talk dictation with the ORB (H3). The model and the GPU
+    /// pack are installed (<see cref="DictationSetup"/>). Throws when it could not start; nothing is left running then.
+    /// </summary>
+    private async Task StartVoiceAsync(IDiagnosticSink sink, VoiceModelFiles files)
+    {
+        if (_voice is not null)
         {
             return;
         }
@@ -306,41 +339,63 @@ public partial class App : Application, IDisposable
             _voiceLauncher = new NamedPipeVoiceWorkerLauncher();
             _voice = new VoiceWorkerSupervisor(_voiceLauncher, sink);
             _voice.Start();
-            _ = StartDictationAsync(_voice, sink);
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
-        {
-            // Voice is optional: expansions start anyway.
-            RecordFault(ex);
-            _voiceLauncher?.Dispose();
-            _voiceLauncher = null;
-            _voice = null;
-        }
-    }
 
-    /// <summary>V0.2 H2.2: hold the dictation key to dictate. The model and GPU pack must already be installed (H1.4).</summary>
-    private async Task StartDictationAsync(VoiceWorkerSupervisor voice, IDiagnosticSink sink)
-    {
-        try
-        {
             var key = DictationKeyOptions.From(_settings.DictationKey, _settings.DictationHoldMs, _settings.DictationMinHoldMs);
-            var files = VoiceModelFiles.In(Services.GetRequiredService<AppPaths>().Root);
-            if (!File.Exists(files.ModelPath) || files.GpuPackPath is null || !Directory.Exists(files.GpuPackPath))
-            {
-                return; // not installed yet (the activation screen is H4.4): holding the key does nothing
-            }
-
             var offer = new WinUiDictationOffer(_ui!, _fieldsWindow!, new Infrastructure.Input.CursorPointerLocator(), sink);
             var orb = new DictationOrb();
             orb.ApplyTheme(_settings.Theme);
             orb.Prime();
             _orb = orb;
             var feedback = new WinUiDictationFeedback(_ui!, orb, _engine!.Sound);
-            await _engine.StartDictationAsync(voice, files, key, offer, feedback);
+            await _engine.StartDictationAsync(_voice, files, key, offer, feedback);
         }
         catch (Exception ex)
         {
-            RecordFault(ex); // fire-and-forget: dictation is optional, expansions keep working
+            RecordFault(ex);
+            try
+            {
+                await StopVoiceAsync();
+            }
+            catch (Exception cleanup)
+            {
+                RecordFault(cleanup); // keep the original failure for the caller
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>Turns dictation off at once: the key does nothing, the microphone closes, the worker goes away.</summary>
+    private async Task StopVoiceAsync()
+    {
+        var voice = _voice;
+        var launcher = _voiceLauncher;
+        var orb = _orb;
+        _voice = null;
+        _voiceLauncher = null;
+        _orb = null;
+        try
+        {
+            if (_engine is not null)
+            {
+                await _engine.StopDictationAsync();
+            }
+        }
+        finally
+        {
+            // Whatever happened above, nothing of this dictation stays around: the next start begins clean.
+            orb?.Dispose();
+            try
+            {
+                if (voice is not null)
+                {
+                    await voice.DisposeAsync();
+                }
+            }
+            finally
+            {
+                launcher?.Dispose();
+            }
         }
     }
 
@@ -652,6 +707,7 @@ public partial class App : Application, IDisposable
         try
         {
             _updater?.Dispose();
+            _dictationSetup?.Dispose();
             _pauseHotkey?.Dispose();
             _paletteHotkey?.Dispose();
             _tray?.Dispose();
@@ -671,6 +727,7 @@ public partial class App : Application, IDisposable
             }
 
             _voiceLauncher?.Dispose();
+            _orb?.Dispose();
 
             if (_window is { } open)
             {

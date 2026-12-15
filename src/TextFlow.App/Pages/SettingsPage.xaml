@@ -108,6 +108,41 @@
                 </StackPanel>
             </Border>
 
+            <TextBlock Text="Dictado" Style="{StaticResource SectionHeader}" />
+            <Border Style="{StaticResource SettingCard}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE720;" Style="{StaticResource SettingIcon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="Dictado por voz" Style="{StaticResource SettingTitle}" />
+                            <TextBlock x:Name="VoiceDescription" Style="{StaticResource SettingDescription}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="VoiceSwitch" Grid.Column="2" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Dictado por voz"
+                                      OnContent="Activado" OffContent="Desactivado" Toggled="OnVoiceToggled" />
+                    </Grid>
+                    <StackPanel x:Name="VoiceProgressPanel" Spacing="6" Margin="40,0,0,0" Visibility="Collapsed">
+                        <ProgressBar x:Name="VoiceProgress" Maximum="1" MaxWidth="420" HorizontalAlignment="Stretch" />
+                        <Grid ColumnSpacing="12" MaxWidth="420" HorizontalAlignment="Stretch">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="VoiceProgressText" Style="{StaticResource SettingDescription}" VerticalAlignment="Center" />
+                            <Button x:Name="VoiceCancelButton" Grid.Column="1" Content="Cancelar" Click="OnVoiceCancel"
+                                    AutomationProperties.Name="Cancelar la descarga del dictado" />
+                        </Grid>
+                    </StackPanel>
+                    <TextBlock x:Name="VoiceStatus" Style="{StaticResource SettingDescription}" Margin="40,0,0,0" TextWrapping="Wrap"
+                               Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
             <TextBlock Text="Teclado" Style="{StaticResource SectionHeader}" />
             <Border Style="{StaticResource SettingCard}">
                 <StackPanel Spacing="8">

@@ -349,3 +349,15 @@ pero turbo en CPU tarda **23–27 s por frase** (4 frases). Inutilizable, como y
   isla aparece sin deslizarse.
 - Con la barra de tareas en «ocultar automáticamente» el área de trabajo es toda la pantalla: el orbe sube la altura
   de la barra para no quedar debajo cuando aparece.
+
+## Activación desde Configuración (V0.2 H4.4, primera parte, 2026-12-14)
+- Configuración › Dictado: interruptor, barra de progreso con «Cancelar» y estado. Al activarlo: comprueba el driver
+  NVIDIA (CUDA 12, fuera del hilo de UI), descarga el modelo y el paquete GPU si faltan (reanudable, con hash) y
+  arranca el worker y la tecla; al desactivarlo los para al momento, sin reiniciar. `settings.json VoiceEnabled`
+  recuerda la elección; al iniciar, si estaba activado, lo arranca (o sigue la descarga).
+- Una operación a la vez (`DictationSetup`): apagar cancela el intento en curso y espera a que termine antes de parar,
+  así nada queda arrancado ni se muestra «Listo» tras apagar. `EngineHost` serializa inicio, parada y cierre del
+  dictado. Probado con UI Automation: apagar quita el worker, encender lo vuelve a «Listo», 4 cambios seguidos
+  terminan coherentes y sin fallos en el registro.
+- Un fallo (sin espacio, descarga cortada, paquete dañado, no arranca) deja el interruptor apagado y guardado así;
+  volver a activarlo reintenta y la descarga sigue donde quedó.

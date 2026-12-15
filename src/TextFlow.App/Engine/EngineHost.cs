@@ -37,6 +37,8 @@ public sealed class EngineHost : IAsyncDisposable
     private DictationController? _dictation;
     private SecurityPolicy _policy;
     private Task? _dictationRun;
+    private CancellationTokenSource? _dictationStop;
+    private readonly SemaphoreSlim _dictationTurn = new(1, 1); // start, stop and dispose of dictation, one at a time
     private Task? _run;
     private bool _disposed;
 
@@ -156,11 +158,26 @@ public sealed class EngineHost : IAsyncDisposable
         VoiceWorkerSupervisor voice, VoiceModelFiles files, DictationKeyOptions key, IDictationOffer offer, IDictationFeedback? feedback = null)
     {
         ArgumentNullException.ThrowIfNull(offer);
-        if (_dictation is not null)
+        await _dictationTurn.WaitAsync().ConfigureAwait(false);
+        try
         {
-            throw new InvalidOperationException("Dictation already started.");
-        }
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_dictation is not null)
+            {
+                throw new InvalidOperationException("Dictation already started.");
+            }
 
+            await StartDictationCoreAsync(voice, files, key, offer, feedback).ConfigureAwait(false);
+        }
+        finally
+        {
+            _dictationTurn.Release();
+        }
+    }
+
+    private async Task StartDictationCoreAsync(
+        VoiceWorkerSupervisor voice, VoiceModelFiles files, DictationKeyOptions key, IDictationOffer offer, IDictationFeedback? feedback)
+    {
         var session = new DictationSession(
             new SupervisorDictationVoice(voice, files, new DictationVoiceOptions()),
             _resolver,
@@ -174,9 +191,53 @@ public sealed class EngineHost : IAsyncDisposable
                 offer.Offer(text, target);
             }
         };
+        _dictationStop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
         _dictation = new DictationController(session, _sink, feedback: feedback);
-        _dictationRun = _dictation.RunAsync(_hook.DictationKeys, _stop.Token);
+        _dictationRun = _dictation.RunAsync(_hook.DictationKeys, _dictationStop.Token);
         await _hook.UseDictationKeyAsync(key).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// V0.2 H4.4: dictation turned off in Configuración. The key does nothing any more and a phrase being spoken is
+    /// dropped (the microphone closes); <see cref="StartDictationAsync"/> may be called again afterwards.
+    /// </summary>
+    public async Task StopDictationAsync()
+    {
+        await _dictationTurn.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!_disposed)
+            {
+                await StopDictationCoreAsync().ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _dictationTurn.Release();
+        }
+    }
+
+    /// <summary>Within the dictation turn: the key does nothing, phrases are dropped, the controller goes away.</summary>
+    private async Task StopDictationCoreAsync()
+    {
+        if (_dictation is null)
+        {
+            return;
+        }
+
+        await _hook.UseDictationKeyAsync(null).ConfigureAwait(false);
+        await _dictation.CancelAllAsync(DictationStopTimeout).ConfigureAwait(false);
+        await _dictationStop!.CancelAsync().ConfigureAwait(false);
+        if (_dictationRun is not null)
+        {
+            await _dictationRun.ConfigureAwait(false);
+        }
+
+        _dictation.Dispose();
+        _dictationStop.Dispose();
+        _dictation = null;
+        _dictationRun = null;
+        _dictationStop = null;
     }
 
     public void TogglePause()
@@ -201,11 +262,16 @@ public sealed class EngineHost : IAsyncDisposable
             return;
         }
 
-        _disposed = true;
-        if (_dictation is not null)
+        // Before the voice worker goes away: close the microphone and drop phrases not inserted yet.
+        await _dictationTurn.WaitAsync().ConfigureAwait(false);
+        try
         {
-            // Before the voice worker goes away: close the microphone and drop phrases not inserted yet.
-            await _dictation.CancelAllAsync(DictationStopTimeout).ConfigureAwait(false);
+            _disposed = true;
+            await StopDictationCoreAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _dictationTurn.Release();
         }
 
         _watchdog.Dispose();
@@ -215,16 +281,10 @@ public sealed class EngineHost : IAsyncDisposable
             await _run.ConfigureAwait(false);
         }
 
-        if (_dictationRun is not null)
-        {
-            await _dictationRun.ConfigureAwait(false);
-        }
-
-        _dictation?.Dispose();
-
         _hook.Dispose();
         _clipboard.Dispose();
         _insertion.Dispose();
         _stop.Dispose();
+        _dictationTurn.Dispose();
     }
 }
