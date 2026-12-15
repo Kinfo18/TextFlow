@@ -18,6 +18,11 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
     private readonly IDiagnosticSink _sink;
     private readonly VoiceWorkerOptions _options;
     private readonly Lock _gate = new();
+
+    // Taken inside _gate and held while StateChanged runs: events come out in the order the state changed, even when
+    // Start() and the loop race (the loop could otherwise report Ready before Start() reported Starting). Only ever
+    // entered with _gate held, so a StateChanged handler must not call back into the supervisor.
+    private readonly Lock _raiseGate = new();
     private readonly List<DateTimeOffset> _crashes = [];
     private CancellationTokenSource? _run;
     private Task _loop = Task.CompletedTask;
@@ -62,10 +67,19 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
             {
                 return;
             }
+
+            _raiseGate.Enter();
         }
 
         // Right away, not when the loop gets to it: a request sent just after Start() waits for the worker.
-        RaiseStateChanged(VoiceWorkerState.Starting);
+        try
+        {
+            RaiseStateChanged(VoiceWorkerState.Starting);
+        }
+        finally
+        {
+            _raiseGate.Exit();
+        }
     }
 
     /// <summary>The body of <see cref="Start"/>, inside the lock; true when it moved the state to Starting.</summary>
@@ -641,9 +655,17 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
 
             _state = state;
             SignalChanged();
+            _raiseGate.Enter();
         }
 
-        RaiseStateChanged(state);
+        try
+        {
+            RaiseStateChanged(state);
+        }
+        finally
+        {
+            _raiseGate.Exit();
+        }
     }
 
     private void RaiseStateChanged(VoiceWorkerState state)
