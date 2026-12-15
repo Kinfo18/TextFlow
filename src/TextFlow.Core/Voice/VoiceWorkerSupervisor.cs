@@ -631,8 +631,10 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
             return;
         }
 
+        // The wait is running before anyone hears of it: a test that moves the clock on "Restarting" must not beat it.
+        var delay = Task.Delay(RestartDelay(crashes), _time, stop);
         SetState(VoiceWorkerState.Restarting);
-        await Task.Delay(RestartDelay(crashes), _time, stop).ConfigureAwait(false);
+        await delay.ConfigureAwait(false);
     }
 
     private TimeSpan RestartDelay(int crashes)
