@@ -28,4 +28,23 @@
     <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
   </ItemGroup>
 
+  <!-- V0.2 H4.1: the voice detector's model (Silero VAD, MIT, 0.9 MB). Model files never go into git, so the build
+       downloads it once from a pinned revision and checks its hash; it ships in the app, next to the worker. -->
+  <PropertyGroup>
+    <VadModelName>ggml-silero-v5.1.2.bin</VadModelName>
+    <VadModelUrl>https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/$(VadModelName)</VadModelUrl>
+    <VadModelSha256>29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf</VadModelSha256>
+    <VadModelDir>$(MSBuildProjectDirectory)\obj\speech\</VadModelDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(VadModelDir)$(VadModelName)" Link="speech\$(VadModelName)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="GetVadModel" BeforeTargets="AssignTargetPaths" Condition="!Exists('$(VadModelDir)$(VadModelName)')">
+    <!-- Checked under another name first: a download cut halfway never passes for the model in the next build. -->
+    <DownloadFile SourceUrl="$(VadModelUrl)" DestinationFolder="$(VadModelDir)" DestinationFileName="$(VadModelName).part" Retries="5" />
+    <VerifyFileHash File="$(VadModelDir)$(VadModelName).part" Hash="$(VadModelSha256)" />
+    <Copy SourceFiles="$(VadModelDir)$(VadModelName).part" DestinationFiles="$(VadModelDir)$(VadModelName)" />
+    <Delete Files="$(VadModelDir)$(VadModelName).part" />
+  </Target>
+
 </Project>

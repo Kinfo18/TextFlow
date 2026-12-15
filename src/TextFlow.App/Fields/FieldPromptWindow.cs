@@ -175,12 +175,15 @@ internal sealed partial class FieldPromptWindow : Window
     /// V0.2 H2.3: a dictation could not go into the field where it started (the user moved, or it failed). Shown without
     /// taking the focus: the user may already be typing elsewhere. Hides itself after a while.
     /// </summary>
-    public void ShowDictationNotInserted(string text, RectInt32 bounds)
+    public void ShowDictationNotInserted(string text, bool isDoubtful, RectInt32 bounds)
     {
         ShowMessage(
-            "No escribí lo que dictaste",
-            "Cambiaste de campo mientras hablabas, o no se pudo escribir ahí. Está en el portapapeles: haz clic donde "
-                + "quieras ponerlo y pulsa Ctrl+V.",
+            isDoubtful ? "No te entendí bien" : "No escribí lo que dictaste",
+            isDoubtful
+                ? "El texto puede estar mal y no lo escribí. Está en el portapapeles: pégalo con Ctrl+V para revisarlo, o "
+                    + "repite la frase un poco más despacio."
+                : "Cambiaste de campo mientras hablabas, o no se pudo escribir ahí. Está en el portapapeles: haz clic donde "
+                    + "quieras ponerlo y pulsa Ctrl+V.",
             text);
         ShowAt(bounds, activate: false);
 

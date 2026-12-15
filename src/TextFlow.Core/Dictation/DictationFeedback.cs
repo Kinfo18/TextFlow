@@ -51,9 +51,20 @@ public sealed record DictationOrbMessage(DictationOrbKind Kind, string Text, Tim
     public bool HasIsland => Kind is DictationOrbKind.Notice or DictationOrbKind.Error;
 
     /// <summary>How a finished phrase is shown; null hides the ORB at once (cancelled, a tap).</summary>
-    public static DictationOrbMessage? For(DictationOutcome outcome)
+    /// <param name="offered">Whether <see cref="DictationOutcome.OfferedText"/>, if any, really reached the clipboard.</param>
+    public static DictationOrbMessage? For(DictationOutcome outcome, bool offered = true)
     {
         ArgumentNullException.ThrowIfNull(outcome);
+        if (outcome.OfferedText is not null && !offered)
+        {
+            return Error("No escribí lo que dictaste", "Tampoco pude copiarlo. Vuelve a dictarlo.");
+        }
+
+        if (outcome.Status == DictationStatus.Doubtful)
+        {
+            return Notice("No te entendí bien", "Revisa el texto: está en el portapapeles.");
+        }
+
         if (outcome.OfferedText is not null)
         {
             return Notice("Lo dejé en el portapapeles", "Pégalo con Ctrl+V donde lo necesites.");

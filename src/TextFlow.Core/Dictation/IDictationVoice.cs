@@ -27,13 +27,9 @@ public interface IDictationVoice
 }
 
 /// <param name="MicrophoneId">A <see cref="MicrophoneInfo.Id"/>, or null for Windows' default device.</param>
-/// <param name="Prompt">Vocabulary hint for whisper (editable in Settings from H2.4), or null for none.</param>
-public sealed record DictationVoiceOptions(string? MicrophoneId = null, string? Prompt = DictationVoiceOptions.DefaultPrompt)
-{
-    /// <summary>The H0.2 benchmark prompt: took silent-room WER from 3.0 % to 2.4 %.</summary>
-    public const string DefaultPrompt =
-        "Soporte de pedidos a domicilio: rider, pickup, dropoff, pedido, orden, reembolso, cupón, stock, standup, dashboard, ticket, Jira, Slack.";
-}
+/// <param name="Prompt">Asked on every phrase (any thread), so a change in Configuración applies to the next one: the
+/// <see cref="DictationVocabulary.Prompt"/> hint for whisper, or null for none.</param>
+public sealed record DictationVoiceOptions(Func<string?> Prompt, string? MicrophoneId = null);
 
 /// <summary><see cref="IDictationVoice"/> over the running <see cref="VoiceWorkerSupervisor"/>.</summary>
 public sealed class SupervisorDictationVoice(VoiceWorkerSupervisor supervisor, VoiceModelFiles files, DictationVoiceOptions options)
@@ -48,5 +44,5 @@ public sealed class SupervisorDictationVoice(VoiceWorkerSupervisor supervisor, V
         supervisor.StopCaptureAsync(keepAudio, cancellationToken);
 
     public Task<TranscriptionReply> TranscribeAsync(long audioId, CancellationToken cancellationToken) =>
-        supervisor.TranscribeAsync(audioId, options.Prompt, cancellationToken);
+        supervisor.TranscribeAsync(audioId, options.Prompt(), cancellationToken);
 }

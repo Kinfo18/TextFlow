@@ -140,6 +140,19 @@
                     </StackPanel>
                     <TextBlock x:Name="VoiceStatus" Style="{StaticResource SettingDescription}" Margin="40,0,0,0" TextWrapping="Wrap"
                                Visibility="Collapsed" />
+                    <StackPanel Margin="40,4,0,0" Spacing="6">
+                        <TextBlock Text="Tus palabras" Style="{StaticResource SettingTitle}" />
+                        <TextBlock Text="Nombres y términos que usas al hablar, separados por comas, escritos como quieres verlos. Agrega los tuyos al final; quitar los demás puede empeorar el dictado."
+                                   Style="{StaticResource SettingDescription}" TextWrapping="Wrap" />
+                        <TextBox x:Name="VoiceWords" TextWrapping="Wrap" MaxLength="500" IsSpellCheckEnabled="False"
+                                 PlaceholderText="Rider, OneView, Backoffice" LostFocus="OnVoiceWordsLostFocus"
+                                 KeyDown="OnVoiceWordsKeyDown" AutomationProperties.Name="Tus palabras para el dictado" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button Content="Restablecer" Click="OnResetVoiceWords"
+                                    AutomationProperties.Name="Restablecer las palabras del dictado" />
+                            <TextBlock x:Name="VoiceWordsStatus" Style="{StaticResource SettingDescription}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

@@ -40,6 +40,27 @@ public sealed class DictationOrbMessageTests
     }
 
     [Fact]
+    public void DoubtfulText_AsksToCheckIt_WithoutTheText()
+    {
+        var message = DictationOrbMessage.For(
+            new DictationOutcome(DictationStatus.Doubtful, null, OfferedText: "secreto", Doubt: DictationDoubt.LowConfidence))!;
+
+        Assert.Equal((DictationOrbKind.Notice, "No te entendí bien"), (message.Kind, message.Text));
+        Assert.DoesNotContain("secreto", message.Detail, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(DictationStatus.Doubtful)]
+    [InlineData(DictationStatus.TargetLost)]
+    public void TextThatCouldNotBeCopied_IsNeverSaidToBeOnTheClipboard(DictationStatus status)
+    {
+        var message = DictationOrbMessage.For(new DictationOutcome(status, null, OfferedText: "secreto"), offered: false)!;
+
+        Assert.Equal(DictationOrbKind.Error, message.Kind);
+        Assert.DoesNotContain("portapapeles", message.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MissingMicrophone_IsNamed()
     {
         var outcome = new DictationOutcome(

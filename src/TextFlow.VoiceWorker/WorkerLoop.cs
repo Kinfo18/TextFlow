@@ -280,9 +280,9 @@ internal sealed class WorkerLoop : IDisposable
                 }
 
                 var watch = System.Diagnostics.Stopwatch.StartNew();
-                var text = await model.TranscribeAsync(samples, request.Prompt, cancellationToken).ConfigureAwait(false);
+                var heard = await model.TranscribeAsync(samples, request.Prompt, cancellationToken).ConfigureAwait(false);
                 return new TranscriptionReply(
-                    request.Id, text, audio.Length * 1000.0 / VoiceProtocol.SampleRate, watch.Elapsed.TotalMilliseconds);
+                    request.Id, heard.Text, audio.Length * 1000.0 / VoiceProtocol.SampleRate, watch.Elapsed.TotalMilliseconds, heard.Quality);
             }
             finally
             {

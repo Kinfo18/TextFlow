@@ -26,9 +26,11 @@ internal interface ILoadedSpeechModel : IDisposable
     /// </summary>
     /// <param name="samples">16 kHz mono, −1…1. The caller zeroes it afterwards.</param>
     /// <param name="prompt">Vocabulary hint, or null.</param>
-    /// <returns>The text, trimmed; empty when nothing was understood.</returns>
-    Task<string> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken);
+    Task<HeardSpeech> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken);
 }
+
+/// <param name="Text">What was said, trimmed; empty when nobody spoke or nothing was understood. User content.</param>
+internal sealed record HeardSpeech(string Text, TranscriptionQuality Quality);
 
 internal sealed class SpeechModelException : Exception
 {

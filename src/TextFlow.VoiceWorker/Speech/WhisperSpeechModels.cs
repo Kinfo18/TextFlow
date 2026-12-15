@@ -50,7 +50,8 @@ internal sealed class WhisperSpeechModels : ISpeechModels
 
             watch.Restart();
             Warmup(factory);
-            return new LoadedModel(factory, RuntimeLibrary.Cuda12.ToString(), loadMs, watch.Elapsed.TotalMilliseconds);
+            var warmupMs = watch.Elapsed.TotalMilliseconds;
+            return new LoadedModel(factory, VoiceDetector.TryCreate(), RuntimeLibrary.Cuda12.ToString(), loadMs, warmupMs);
         }
         catch
         {
@@ -94,7 +95,8 @@ internal sealed class WhisperSpeechModels : ISpeechModels
         processor.Process(WarmupAudio); // only the decode matters: silence yields no text worth reading
     }
 
-    private sealed class LoadedModel(WhisperFactory factory, string runtime, double loadMs, double warmupMs) : ILoadedSpeechModel
+    private sealed class LoadedModel(
+        WhisperFactory factory, VoiceDetector? detector, string runtime, double loadMs, double warmupMs) : ILoadedSpeechModel
     {
         // One processor, rebuilt only when the prompt changes: building one allocates whisper's state on the GPU.
         private WhisperProcessor? _processor;
@@ -106,22 +108,33 @@ internal sealed class WhisperSpeechModels : ISpeechModels
 
         public double WarmupMs => warmupMs;
 
-        public async Task<string> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken)
+        public async Task<HeardSpeech> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken)
         {
+            var speechMs = detector?.SpeechMs(samples);
+            if (speechMs == 0)
+            {
+                return new HeardSpeech(string.Empty, new TranscriptionQuality(Confidence: 0, speechMs));
+            }
+
             var processor = ProcessorFor(prompt);
             var text = new StringBuilder();
+            var tokens = 0;
+            var probability = 0.0;
             await foreach (var segment in processor.ProcessAsync(samples, cancellationToken).ConfigureAwait(false))
             {
                 text.Append(segment.Text);
+                tokens += segment.Tokens.Length;
+                probability += segment.Probability * segment.Tokens.Length;
             }
 
-            return text.ToString().Trim();
+            return new HeardSpeech(text.ToString().Trim(), new TranscriptionQuality(tokens == 0 ? 0 : probability / tokens, speechMs));
         }
 
         public void Dispose()
         {
             _processor?.Dispose();
             _processor = null;
+            detector?.Dispose();
             factory.Dispose();
         }
 
@@ -133,7 +146,7 @@ internal sealed class WhisperSpeechModels : ISpeechModels
             }
 
             _processor?.Dispose();
-            var builder = factory.CreateBuilder().WithLanguage("es");
+            var builder = factory.CreateBuilder().WithLanguage("es").WithProbabilities();
             if (!string.IsNullOrWhiteSpace(prompt))
             {
                 builder = builder.WithPrompt(prompt);

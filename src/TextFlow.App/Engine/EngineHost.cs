@@ -48,6 +48,8 @@ public sealed class EngineHost : IAsyncDisposable
 
     private static readonly TimeSpan DictationStopTimeout = TimeSpan.FromSeconds(2);
 
+    private string? _dictationPrompt;
+
     public EngineHost(AppSettings settings, IMenuPresenter menu, IFieldPrompt fieldPrompt, IDiagnosticSink sink, IUsageRecorder? usage = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -123,6 +125,10 @@ public sealed class EngineHost : IAsyncDisposable
     private static SecurityPolicy Policy(IEnumerable<string> processes) =>
         new([.. BuiltinExclusions.For(SelfProcess), .. UserExclusions.Rules(processes)]);
 
+    /// <summary>The user's words for dictation (H2.4), from the next phrase on; null uses the default ones.</summary>
+    public void SetDictationWords(IReadOnlyList<string>? words) =>
+        Volatile.Write(ref _dictationPrompt, DictationVocabulary.Prompt(words));
+
     /// <summary>Applies the Configuración sound choices at once (any thread).</summary>
     public void ConfigureSound(bool enabled, double volume)
     {
@@ -179,7 +185,7 @@ public sealed class EngineHost : IAsyncDisposable
         VoiceWorkerSupervisor voice, VoiceModelFiles files, DictationKeyOptions key, IDictationOffer offer, IDictationFeedback? feedback)
     {
         var session = new DictationSession(
-            new SupervisorDictationVoice(voice, files, new DictationVoiceOptions()),
+            new SupervisorDictationVoice(voice, files, new DictationVoiceOptions(() => Volatile.Read(ref _dictationPrompt))),
             _resolver,
             _insertion,
             _sink,
@@ -188,7 +194,7 @@ public sealed class EngineHost : IAsyncDisposable
         {
             if (outcome is { OfferedText: { } text, Target: { } target })
             {
-                offer.Offer(text, target);
+                offer.Offer(text, target, isDoubtful: outcome.Status == DictationStatus.Doubtful);
             }
         };
         _dictationStop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);

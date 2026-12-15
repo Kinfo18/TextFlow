@@ -361,3 +361,45 @@ pero turbo en CPU tarda **23–27 s por frase** (4 frases). Inutilizable, como y
   terminan coherentes y sin fallos en el registro.
 - Un fallo (sin espacio, descarga cortada, paquete dañado, no arranca) deja el interruptor apagado y guardado así;
   volver a activarlo reintenta y la descarga sigue donde quedó.
+
+## Detección de voz y texto dudoso (V0.2 H4.1, 2026-12-15)
+Origen: primer día de uso real (39 dictados insertados, 0 errores técnicos), con frases mal entendidas y alguna «en otro
+idioma» al hablar rápido. El registro no permitía saber cuáles.
+
+**Medido** (corpus H0.2, 55 grabaciones, mismo modelo y prompt):
+
+| Audio | Silencio | Ruido |
+|---|---|---|
+| Velocidad normal | 2,4 % | 7,8 % |
+| 1,5× | 4,0 % | 9,2 % |
+| 1,9× | 11,6 % | 38,8 % |
+
+- **Sin voz, Whisper siempre inventa:** 71 de 71 audios sin voz dieron texto («Sous-titrage…», «Gracias.», islandés) con
+  confianza alta (~0,9); su `no_speech` vale siempre 0. Ni la confianza ni el nivel de audio lo detectan.
+- **Silero VAD** (whisper.cpp, en CPU, ~10 ms): encuentra voz en las 55 grabaciones, también al 1,5 % de volumen, y solo
+  se equivoca en 1 de 83 audios sin voz (ruido de TV).
+- **Recortar silencios empeora** (2,4 → 3,8 % dejando 0,5 s de margen) y no es más rápido; 3 s de silencio sin recortar
+  no añaden texto inventado. Descartado.
+- **La confianza sí delata el habla mal entendida:** por debajo de 0,65, 9 frases de 220 y las 9 con ≥ 30 % de error.
+- **Beam search** no mejora de forma clara (2,7 / 7,8 %) y **reutilizar el procesador** no arrastra texto de una frase a
+  otra (salida idéntica a uno nuevo por frase). No se cambia nada.
+
+**Decisión**
+1. Sin voz detectada no se llama a Whisper: «No oí nada». Si el detector no carga, se dicta sin él (`SpeechMs` nulo).
+2. `DictationTextCheck` marca como dudoso: frases inventadas conocidas, otro idioma, bucles y confianza < 0,65. Lo dudoso
+   **no se escribe**: se ofrece en el portapapeles como «No te entendí bien» (`DictationStatus.Doubtful`).
+3. `DictationFinished` registra `Doubt`, `PeakLevel`, `Words`, `Confidence` y `SpeechMs`. Nunca el texto.
+4. El modelo del detector (0,9 MB, MIT) va en el instalador, en `speech\`. No entra en git: la compilación lo baja una
+   vez de una revisión fija y comprueba su SHA-256. Protocolo v5.
+
+Pendiente: la mayoría de las frases muy rápidas con errores pasan el umbral (a 1,9× solo se marcan 8 de 55).
+
+## Vocabulario del usuario (V0.2 H2.4, 2026-12-15)
+- Configuración › Dictado › «Tus palabras»: lista separada por comas (`DictationWords` en `settings.json`; nulo = las de
+  fábrica). Se aplica al siguiente dictado sin reiniciar el worker. Tope de 500 caracteres: Whisper solo lee ~224 tokens.
+- De fábrica se agregan **OneView** y **Backoffice** a la lista de H0.2. Con 10 frases de voz sintética, «Backoffice»
+  pasa de salir «back office» en 3 de 5 a salir bien siempre. El corpus real no cambia (2,4 / 7,8 %).
+- **El orden y las palabras base importan:** solo «Rider, OneView, Backoffice» sube el error a 5,4 / 9,2 %, y poner las
+  nuevas delante a 3,2 / 8,3 %. Por eso la pantalla pide agregarlas al final.
+- Si el texto no se pudo copiar al portapapeles (campos de plantilla abiertos, portapapeles bloqueado), el orbe lo dice
+  en vez de asegurar que está ahí.

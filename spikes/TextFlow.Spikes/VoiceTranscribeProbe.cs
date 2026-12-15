@@ -10,7 +10,7 @@ namespace TextFlow.Spikes;
 /// V0.2 H2.1 by hand: the worker's own Whisper code (<see cref="WhisperSpeechModels"/>, the same processor reuse and
 /// prompt as a dictation) over the H0.2 corpus recordings. Prints only per-phrase error counts and times, never the text
 /// (the recordings are the user's voice). Compare with H0.2: 2.4 % WER in silence, 0.39 s warm.
-/// Usage: <c>voice-transcribe corpus.tsv carpeta-wav modelo.bin carpeta-paquete-gpu [n]</c>.
+/// Usage: <c>voice-transcribe corpus.tsv carpeta-wav modelo.bin carpeta-paquete-gpu [n] [palabras]</c>.
 /// </summary>
 internal static class VoiceTranscribeProbe
 {
@@ -18,11 +18,12 @@ internal static class VoiceTranscribeProbe
     {
         if (args.Length < 4)
         {
-            Console.WriteLine("Uso: voice-transcribe corpus.tsv carpeta-wav modelo.bin carpeta-paquete-gpu [n]");
+            Console.WriteLine("Uso: voice-transcribe corpus.tsv carpeta-wav modelo.bin carpeta-paquete-gpu [n] [palabras]");
             return 2;
         }
 
         var limit = args.Length > 4 ? int.Parse(args[4], CultureInfo.InvariantCulture) : int.MaxValue;
+        var prompt = DictationVocabulary.Prompt(args.Length > 5 ? DictationVocabulary.Parse(args[5]) : null);
         var items = LoadCorpus(args[0], args[1]).Take(limit).ToList();
         Console.WriteLine($"Frases: {items.Count}");
 
@@ -37,14 +38,14 @@ internal static class VoiceTranscribeProbe
         {
             var samples = ReadWav(wav);
             var watch = Stopwatch.StartNew();
-            var text = await model.TranscribeAsync(samples, DictationVoiceOptions.DefaultPrompt, CancellationToken.None);
+            var (text, quality) = await model.TranscribeAsync(samples, prompt, CancellationToken.None);
             var ms = watch.Elapsed.TotalMilliseconds;
             decodeMs.Add(ms);
             var (errors, words) = WordErrors(reference, text);
             var current = errorsByCond.GetValueOrDefault(cond);
             errorsByCond[cond] = (current.Errors + errors, current.Words + words);
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"  {id} {cond,-9} audio {samples.Length / 16.0,6:F0} ms  decode {ms,5:F0} ms  errores {errors}/{words}"));
+                $"  {id} {cond,-9} audio {samples.Length / 16.0,6:F0} ms  decode {ms,5:F0} ms  errores {errors}/{words}  confianza {quality.Confidence:F2}  voz {quality.SpeechMs:F0} ms  {DictationTextCheck.Evaluate(text, quality)}"));
         }
 
         foreach (var (cond, (errors, words)) in errorsByCond)

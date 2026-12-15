@@ -45,6 +45,12 @@ public enum DictationStatus
     /// </summary>
     TargetLost,
 
+    /// <summary>
+    /// Whisper probably did not understand (<see cref="DictationOutcome.Doubt"/>): not typed, handed back in
+    /// <see cref="DictationOutcome.OfferedText"/> (H4.1).
+    /// </summary>
+    Doubtful,
+
     Failed,
 }
 
@@ -69,11 +75,13 @@ public enum DictationFailure
 
 /// <summary>How one dictation ended. Only <see cref="OfferedText"/> carries user content.</summary>
 /// <param name="Target">The field captured when the key went down; null for <see cref="DictationStatus.NoTarget"/>.</param>
-/// <param name="OfferedText">The transcribed text when it could not be inserted (<see cref="DictationStatus.TargetLost"/>);
-/// otherwise null. User content: never log it.</param>
+/// <param name="OfferedText">The transcribed text when it could not be inserted (<see cref="DictationStatus.TargetLost"/>)
+/// or should not be without a look (<see cref="DictationStatus.Doubtful"/>); otherwise null. User content: never log it.</param>
 /// <param name="AudioMs">Audio transcribed; 0 when it never got that far.</param>
 /// <param name="DecodeMs">Whisper's time, without waiting for the model.</param>
 /// <param name="TotalMs">From the key release to the end; 0 when it ended before the release.</param>
+/// <param name="Doubt">Why the text was not trusted; <see cref="DictationDoubt.None"/> otherwise.</param>
+/// <param name="Hearing">How well it was heard; null when it never got that far.</param>
 public sealed record DictationOutcome(
     DictationStatus Status,
     ActiveTarget? Target,
@@ -83,7 +91,15 @@ public sealed record DictationOutcome(
     string? OfferedText = null,
     double AudioMs = 0,
     double DecodeMs = 0,
-    double TotalMs = 0);
+    double TotalMs = 0,
+    DictationDoubt Doubt = DictationDoubt.None,
+    DictationHearing? Hearing = null);
+
+/// <summary>How well a phrase was heard (V0.2 H4.1), to tell from the log why a dictation came out wrong. Numbers only.</summary>
+/// <param name="PeakLevel">Loudest sample, 0–1: near 0 means the microphone barely heard anything.</param>
+/// <param name="Words">Words transcribed; with <paramref name="SpeechMs"/> it gives the speaking rate.</param>
+/// <param name="Confidence">See <see cref="TranscriptionQuality"/>, as <paramref name="SpeechMs"/>.</param>
+public sealed record DictationHearing(double PeakLevel, int Words, double? Confidence, double? SpeechMs);
 
 /// <summary>One dictation ended (V0.2 H2.1). Content-free: never the text.</summary>
 public sealed record DictationFinished(
@@ -95,7 +111,12 @@ public sealed record DictationFinished(
     InsertionStatus? Insertion,
     double AudioMs,
     double DecodeMs,
-    double TotalMs) : DiagnosticEvent(At);
+    double TotalMs,
+    DictationDoubt Doubt = DictationDoubt.None,
+    double? PeakLevel = null,
+    int? Words = null,
+    double? Confidence = null,
+    double? SpeechMs = null) : DiagnosticEvent(At);
 
 /// <summary>A dictation that could not be inserted was handed to the user (V0.2 H2.3). Content-free.</summary>
 /// <param name="Shown">False when the template fields window was busy and the text could not be offered.</param>

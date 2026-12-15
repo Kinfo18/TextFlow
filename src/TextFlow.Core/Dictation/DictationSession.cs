@@ -319,6 +319,8 @@ public sealed class DictationSession : IDictationPhrases
 
             await previous.WaitAsync(phrase.Token).ConfigureAwait(false);
             var text = reply.Text.Trim();
+            phrase.Hearing = new DictationHearing(
+                stopped.PeakLevel, DictationTextCheck.CountWords(text), reply.Quality?.Confidence, reply.Quality?.SpeechMs);
             if (text.Length == 0 || stopped.PeakLevel < SilencePeakLevel)
             {
                 return Finish(phrase, Outcome(phrase, DictationStatus.Empty));
@@ -333,6 +335,13 @@ public sealed class DictationSession : IDictationPhrases
                     VoiceError = VoiceErrorCode.MicrophoneLost,
                     OfferedText = text,
                 });
+            }
+
+            var doubt = DictationTextCheck.Evaluate(text, reply.Quality);
+            if (doubt != DictationDoubt.None)
+            {
+                // Probably not what was said: the user looks at it before it goes anywhere (H4.1).
+                return Finish(phrase, Outcome(phrase, DictationStatus.Doubtful) with { Doubt = doubt, OfferedText = text });
             }
 
             if (!TryStartInserting(phrase))
@@ -456,7 +465,9 @@ public sealed class DictationSession : IDictationPhrases
         {
             Record(new DictationFinished(
                 _time.GetUtcNow(), outcome.Target?.ProcessName ?? string.Empty, outcome.Status, outcome.Failure,
-                outcome.VoiceError, outcome.Insertion, outcome.AudioMs, outcome.DecodeMs, outcome.TotalMs));
+                outcome.VoiceError, outcome.Insertion, outcome.AudioMs, outcome.DecodeMs, outcome.TotalMs,
+                outcome.Doubt, outcome.Hearing?.PeakLevel, outcome.Hearing?.Words, outcome.Hearing?.Confidence,
+                outcome.Hearing?.SpeechMs));
             Raise(Finished, outcome);
             RaiseStateIfChanged();
         }
@@ -469,7 +480,7 @@ public sealed class DictationSession : IDictationPhrases
     }
 
     private static DictationOutcome Outcome(Phrase phrase, DictationStatus status) =>
-        new(status, phrase.Target, AudioMs: phrase.AudioMs, DecodeMs: phrase.DecodeMs);
+        new(status, phrase.Target, AudioMs: phrase.AudioMs, DecodeMs: phrase.DecodeMs, Hearing: phrase.Hearing);
 
     private DictationOutcome Failed(Phrase phrase, Exception ex)
     {
@@ -593,6 +604,8 @@ public sealed class DictationSession : IDictationPhrases
         public double AudioMs { get; set; }
 
         public double DecodeMs { get; set; }
+
+        public DictationHearing? Hearing { get; set; }
 
         // Guarded by the session's lock.
         public bool IsCancelled { get; set; }

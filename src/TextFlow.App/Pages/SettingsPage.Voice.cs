@@ -1,6 +1,9 @@
 using System.Globalization;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Input;
 using TextFlow.App.Dictation;
+using TextFlow.Core.Dictation;
+using Windows.System;
 
 namespace TextFlow.App.Pages;
 
@@ -11,6 +14,7 @@ public sealed partial class SettingsPage
 
     private void LoadVoice()
     {
+        ShowVoiceWords();
         var setup = App.Current.DictationSetup;
         if (setup is null)
         {
@@ -21,6 +25,39 @@ public sealed partial class SettingsPage
         ShowVoice(setup.Status);
         Loaded += OnVoiceLoaded;
         Unloaded += OnVoiceUnloaded;
+    }
+
+    private void ShowVoiceWords() => VoiceWords.Text = DictationVocabulary.Format(App.Current.DictationWords);
+
+    private void OnVoiceWordsLostFocus(object sender, RoutedEventArgs e) => SaveVoiceWords();
+
+    private void OnVoiceWordsKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            SaveVoiceWords();
+        }
+    }
+
+    /// <summary>Saved when the box is left or on Enter, then shown as it was understood (repeats gone).</summary>
+    private void SaveVoiceWords()
+    {
+        var words = DictationVocabulary.Parse(VoiceWords.Text);
+        if (!words.SequenceEqual(App.Current.DictationWords, StringComparer.Ordinal))
+        {
+            App.Current.SetDictationWords(words);
+            VoiceWordsStatus.Text = "Guardado. Se usa desde el próximo dictado.";
+        }
+
+        ShowVoiceWords();
+    }
+
+    private void OnResetVoiceWords(object sender, RoutedEventArgs e)
+    {
+        App.Current.SetDictationWords(null);
+        ShowVoiceWords();
+        VoiceWordsStatus.Text = "Palabras restablecidas.";
     }
 
     private void OnVoiceLoaded(object sender, RoutedEventArgs e)

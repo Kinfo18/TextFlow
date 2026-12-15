@@ -10,5 +10,6 @@ public interface IDictationOffer
 {
     /// <param name="text">User content: never log it.</param>
     /// <param name="target">The field captured when the key went down (its monitor places the message).</param>
-    void Offer(string text, ActiveTarget target);
+    /// <param name="isDoubtful">Not inserted because it may be misheard (H4.1), not because the field was gone.</param>
+    void Offer(string text, ActiveTarget target, bool isDoubtful);
 }

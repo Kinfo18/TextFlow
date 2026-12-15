@@ -20,6 +20,8 @@ public class VoiceFrameTests
         new StopCaptureRequest(6),
         new CaptureStoppedReply(6, 5012.5, 0.42, true),
         new CaptureStoppedReply(8, 300, 0.1, false, MicrophoneLost: true),
+        new TranscriptionReply(10, "hola", 1000, 400),
+        new TranscriptionReply(11, "hola", 1000, 400, new TranscriptionQuality(0.8, null)),
         new ErrorReply(7, VoiceErrorCode.MicrophoneAccessDenied),
     ];
 

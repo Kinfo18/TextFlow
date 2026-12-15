@@ -111,7 +111,16 @@ public sealed record TranscribeRequest(long Id, long AudioId, string? Prompt) : 
 /// <param name="Text">What was said, trimmed; empty when whisper heard nothing. User content: never log it.</param>
 /// <param name="AudioMs">Length of the audio transcribed.</param>
 /// <param name="DecodeMs">Time whisper took, without waiting for the model.</param>
-public sealed record TranscriptionReply(long Id, string Text, double AudioMs, double DecodeMs) : VoiceReply(Id);
+/// <param name="Quality">How well it was heard (V0.2 H4.1); null when the audio was too short to try.</param>
+public sealed record TranscriptionReply(long Id, string Text, double AudioMs, double DecodeMs, TranscriptionQuality? Quality = null)
+    : VoiceReply(Id);
+
+/// <summary>How well a phrase was heard (V0.2 H4.1). Numbers only: safe to log.</summary>
+/// <param name="Confidence">Whisper's mean token probability, 0–1; 0 when there is no text. High on inventions too: it
+/// tells badly understood speech, not the absence of speech.</param>
+/// <param name="SpeechMs">Speech found by the voice detector; 0 means nobody spoke (whisper is not asked then), null that
+/// the detector was not available.</param>
+public sealed record TranscriptionQuality(double Confidence, double? SpeechMs);
 
 public sealed record ErrorReply(long Id, VoiceErrorCode Code) : VoiceReply(Id);
 
@@ -145,7 +154,7 @@ public enum VoiceErrorCode
 public static class VoiceProtocol
 {
     /// <summary>Bumped on any incompatible change; app and worker ship together, so a mismatch means a broken install.</summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     public const string PipeArgument = "--pipe";
 

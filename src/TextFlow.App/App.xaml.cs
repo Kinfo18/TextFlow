@@ -10,6 +10,7 @@ using TextFlow.App.Menu;
 using TextFlow.App.Palette;
 using TextFlow.App.Updates;
 using TextFlow.Core.Diagnostics;
+using TextFlow.Core.Dictation;
 using TextFlow.Core.Input;
 using TextFlow.Core.Voice;
 using TextFlow.Infrastructure.Diagnostics;
@@ -314,6 +315,17 @@ public partial class App : Application, IDisposable
     internal string DictationKeyName =>
         DictationKeyOptions.KeyName(DictationKeyOptions.From(_settings.DictationKey, _settings.DictationHoldMs, _settings.DictationMinHoldMs).VirtualKey);
 
+    /// <summary>The words dictation is told to expect (H2.4).</summary>
+    internal IReadOnlyList<string> DictationWords => _settings.DictationWords ?? DictationVocabulary.DefaultWords;
+
+    /// <param name="words">Null goes back to the default ones.</param>
+    internal void SetDictationWords(IReadOnlyList<string>? words)
+    {
+        _settings = _settings with { DictationWords = words };
+        SaveSettings();
+        _engine?.SetDictationWords(words);
+    }
+
     private void SetVoiceEnabled(bool enabled)
     {
         if (_settings.VoiceEnabled != enabled)
@@ -346,7 +358,8 @@ public partial class App : Application, IDisposable
             orb.ApplyTheme(_settings.Theme);
             orb.Prime();
             _orb = orb;
-            var feedback = new WinUiDictationFeedback(_ui!, orb, _engine!.Sound);
+            var feedback = new WinUiDictationFeedback(_ui!, orb, _engine!.Sound, () => offer.LastShown);
+            _engine.SetDictationWords(_settings.DictationWords);
             await _engine.StartDictationAsync(_voice, files, key, offer, feedback);
         }
         catch (Exception ex)

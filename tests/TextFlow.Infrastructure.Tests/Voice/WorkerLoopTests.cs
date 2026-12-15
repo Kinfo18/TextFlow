@@ -90,6 +90,7 @@ public sealed class WorkerLoopTests : IAsyncDisposable
         var again = Assert.IsType<ErrorReply>(await RequestAsync(id => new TranscribeRequest(id, stop.Id, null)));
 
         Assert.Equal("hola mundo", reply.Text);
+        Assert.Equal(_models.Current!.Quality, reply.Quality);
         Assert.Equal(3201 * 1000.0 / 16000, reply.AudioMs);
         Assert.Equal((3201, 0.5f, "rider, Jira"), _models.Current!.LastHeard);
         Assert.All(_models.Current.LastSamples!, sample => Assert.Equal(0f, sample)); // zeroed after the decode
@@ -544,17 +545,19 @@ public sealed class WorkerLoopTests : IAsyncDisposable
 
         public string Text { get; set; } = "hola mundo";
 
+        public TranscriptionQuality Quality { get; } = new(0.9, 150);
+
         public (int Samples, float Peak, string? Prompt)? LastHeard { get; private set; }
 
         public float[]? LastSamples { get; private set; }
 
         public void Dispose() => Disposed = true;
 
-        public Task<string> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken)
+        public Task<HeardSpeech> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken)
         {
             LastHeard = (samples.Length, samples.Length == 0 ? 0 : samples.Max(Math.Abs), prompt);
             LastSamples = samples;
-            return Task.FromResult(Text);
+            return Task.FromResult(new HeardSpeech(Text, Quality));
         }
     }
 

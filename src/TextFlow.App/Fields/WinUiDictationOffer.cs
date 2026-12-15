@@ -18,7 +18,10 @@ internal sealed class WinUiDictationOffer(DispatcherQueue ui, FieldPromptWindow 
 {
     private const int GapDip = 6;
 
-    public void Offer(string text, ActiveTarget target)
+    /// <summary>UI thread only: whether the last text offered reached the clipboard.</summary>
+    public bool LastShown { get; private set; }
+
+    public void Offer(string text, ActiveTarget target, bool isDoubtful)
     {
         ArgumentNullException.ThrowIfNull(target);
         var anchor = pointer.CursorAnchor(); // the dictation target was captured without its caret
@@ -29,7 +32,7 @@ internal sealed class WinUiDictationOffer(DispatcherQueue ui, FieldPromptWindow 
             {
                 if (!window.IsBusy)
                 {
-                    window.ShowDictationNotInserted(text, Bounds(anchor, target.Monitor));
+                    window.ShowDictationNotInserted(text, isDoubtful, Bounds(anchor, target.Monitor));
                     shown = true;
                 }
             }
@@ -39,6 +42,7 @@ internal sealed class WinUiDictationOffer(DispatcherQueue ui, FieldPromptWindow 
                 window.HidePrompt();
             }
 
+            LastShown = shown;
             sink.Record(new DictationTextOffered(DateTimeOffset.UtcNow, target.ProcessName, shown));
         });
     }

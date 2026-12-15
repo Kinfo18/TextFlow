@@ -9,7 +9,9 @@ namespace TextFlow.App.Dictation;
 /// under the controller's lock: it only queues work (the cue on the thread pool, the ORB on the UI thread), so a slow
 /// audio device never delays the next key edge. The ORB stays on the monitor where the phrase started.
 /// </summary>
-internal sealed class WinUiDictationFeedback(DispatcherQueue ui, DictationOrb orb, ExpansionSound sound) : IDictationFeedback
+/// <param name="lastOfferShown">UI thread: whether the last text offered reached the clipboard. The session offers it before
+/// this hears how the phrase ended, and both queue on the same UI thread.</param>
+internal sealed class WinUiDictationFeedback(DispatcherQueue ui, DictationOrb orb, ExpansionSound sound, Func<bool> lastOfferShown) : IDictationFeedback
 {
     private OrbPlacement _placement; // UI thread only
 
@@ -23,9 +25,9 @@ internal sealed class WinUiDictationFeedback(DispatcherQueue ui, DictationOrb or
 
     public void Finished(DictationOutcome outcome)
     {
-        var message = DictationOrbMessage.For(outcome);
         ui.TryEnqueue(() =>
         {
+            var message = DictationOrbMessage.For(outcome, outcome.OfferedText is null || lastOfferShown());
             if (message is null)
             {
                 orb.Hide();

@@ -330,6 +330,48 @@ public sealed class DictationSessionTests
     }
 
     [Fact]
+    public async Task DoubtfulText_IsOffered_NotTyped_AndTheReasonIsLogged()
+    {
+        _voice.Text = "Sous-titrage Société Radio-Canada";
+
+        await _session.BeginAsync();
+        var outcome = await _session.EndAsync();
+
+        Assert.Equal((DictationStatus.Doubtful, DictationDoubt.KnownInvention), (outcome!.Status, outcome.Doubt));
+        Assert.Equal("Sous-titrage Société Radio-Canada", outcome.OfferedText);
+        Assert.Empty(_insertion.Requests);
+        var finished = Assert.Single(_sink.Events.OfType<DictationFinished>());
+        Assert.Equal((DictationStatus.Doubtful, DictationDoubt.KnownInvention), (finished.Status, finished.Doubt));
+        Assert.DoesNotContain("Radio", finished.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task LowConfidence_IsOffered_NotTyped()
+    {
+        _voice.Quality = new TranscriptionQuality(0.5, 900);
+
+        await _session.BeginAsync();
+        var outcome = await _session.EndAsync();
+
+        Assert.Equal((DictationStatus.Doubtful, DictationDoubt.LowConfidence), (outcome!.Status, outcome.Doubt));
+        Assert.Empty(_insertion.Requests);
+    }
+
+    [Fact]
+    public async Task Diagnostics_SayHowWellItWasHeard()
+    {
+        _voice.Text = "dos palabras";
+        _voice.Quality = new TranscriptionQuality(0.9, 800);
+
+        await _session.BeginAsync();
+        await _session.EndAsync();
+
+        var finished = Assert.Single(_sink.Events.OfType<DictationFinished>());
+        Assert.Equal((0.5, 2, 0.9, 800.0),
+            (finished.PeakLevel, finished.Words, finished.Confidence, finished.SpeechMs));
+    }
+
+    [Fact]
     public async Task MicrophoneLostMidPhrase_OffersThePartialText_WithoutTypingIt()
     {
         _voice.MicrophoneLost = true;
@@ -530,6 +572,8 @@ public sealed class DictationSessionTests
 
         public double PeakLevel { get; set; } = 0.5;
 
+        public TranscriptionQuality? Quality { get; set; }
+
         public bool MicrophoneLost { get; set; }
 
         /// <summary>Ids of the stops that kept their audio.</summary>
@@ -636,7 +680,7 @@ public sealed class DictationSessionTests
                 return await hold.Task.WaitAsync(cancellationToken);
             }
 
-            return new TranscriptionReply(0, Text, 1000, 400);
+            return new TranscriptionReply(0, Text, 1000, 400, Quality);
         }
 
         private void Log(string call)
