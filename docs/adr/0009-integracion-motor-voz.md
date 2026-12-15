@@ -329,3 +329,23 @@ pero turbo en CPU tarda **23–27 s por frase** (4 frases). Inutilizable, como y
 - `TextFlow.exe --preview-orb[=light|dark]` enseña los estados para revisar el diseño.
 - Pendiente de H3.2: nivel de micrófono en vivo (requiere que el worker emita niveles: cambio de protocolo). H3.3
   (texto parcial) sigue pendiente.
+
+### Rediseño: orbe + isla (V0.2 H3, 2026-12-14, a propuesta del usuario)
+- **Orbe** sin texto, abajo en el centro: esfera de puntos con enlaces tipo neurona, borde luminoso y núcleo oscuro
+  (legible en fondos claros y oscuros). El estado lo dice su movimiento y su tinte: escuchando respira (violeta),
+  escribiendo gira rápido, listo destella y se encoge (verde); aviso ámbar, error rojo.
+- **Isla** al lado del orbe solo para avisos y errores: icono por tipo, título y qué hacer
+  («No se encontró un micrófono · Conecta un micrófono y vuelve a intentarlo»). Sin botón de cerrar (decisión del
+  usuario): se oculta sola (aviso 4 s, error 6 s), así toda la ventana sigue dejando pasar los clics.
+- **Prueba técnica** (`spikes/TextFlow.WinUiSpike orb|ulw`, CPU total de 12 hilos, i5-12450H):
+  - WinUI + animaciones del compositor: transparente solo extendiendo el marco de DWM, pero cualquier animación
+    redibuja a la frecuencia de la pantalla: ~2,2 % (≈25 % de un núcleo) aunque sea un punto.
+  - WinUI con reloj propio a 30 fps: 0,5 %, pero con `WS_EX_LAYERED` (necesario para que los clics la atraviesen)
+    la ventana no se pinta sin una animación continua.
+  - **Elegido:** ventana Win32 por capas (`UpdateLayeredWindow`) pintada por `OrbRenderer` (aritmética sobre un
+    búfer BGRA premultiplicado) a 30 fps y solo mientras se ve: 0,08 % (0,9 % de un núcleo), sin GPU. Transparencia
+    por píxel, no se activa, los clics la atraviesan. La isla sigue siendo WinUI (acrílico, ya probado).
+- Con los «Efectos de animación» de Windows desactivados, el orbe muestra un fotograma fijo por estado (0 % CPU) y la
+  isla aparece sin deslizarse.
+- Con la barra de tareas en «ocultar automáticamente» el área de trabajo es toda la pantalla: el orbe sube la altura
+  de la barra para no quedar debajo cuando aparece.

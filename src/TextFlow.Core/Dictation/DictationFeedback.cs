@@ -32,8 +32,11 @@ public enum DictationOrbKind
     Error,
 }
 
-/// <summary>One state of the ORB: an icon per kind (never colour alone), a short text, and how long a result stays.</summary>
-public sealed record DictationOrbMessage(DictationOrbKind Kind, string Text, TimeSpan Visible)
+/// <summary>
+/// One state of the ORB. The orb itself has no text (its motion and tint say listening / writing / done); a notice or
+/// an error also opens the island beside it with an icon per kind (never colour alone), a title and what to do.
+/// </summary>
+public sealed record DictationOrbMessage(DictationOrbKind Kind, string Text, TimeSpan Visible, string Detail = "")
 {
     public static DictationOrbMessage Listening { get; } = new(DictationOrbKind.Listening, "Escuchando…", Timeout.InfiniteTimeSpan);
 
@@ -41,7 +44,11 @@ public sealed record DictationOrbMessage(DictationOrbKind Kind, string Text, Tim
     public static DictationOrbMessage Processing { get; } = new(DictationOrbKind.Processing, "Escribiendo…", TimeSpan.FromMinutes(2));
 
     private static readonly TimeSpan Brief = TimeSpan.FromMilliseconds(700);
-    private static readonly TimeSpan Read = TimeSpan.FromSeconds(2.5);
+    private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan ErrorTime = TimeSpan.FromSeconds(6);
+
+    /// <summary>Whether the island opens beside the orb.</summary>
+    public bool HasIsland => Kind is DictationOrbKind.Notice or DictationOrbKind.Error;
 
     /// <summary>How a finished phrase is shown; null hides the ORB at once (cancelled, a tap).</summary>
     public static DictationOrbMessage? For(DictationOutcome outcome)
@@ -49,34 +56,42 @@ public sealed record DictationOrbMessage(DictationOrbKind Kind, string Text, Tim
         ArgumentNullException.ThrowIfNull(outcome);
         if (outcome.OfferedText is not null)
         {
-            return new(DictationOrbKind.Notice, "Está en el portapapeles", Read);
+            return Notice("Lo dejé en el portapapeles", "Pégalo con Ctrl+V donde lo necesites.");
         }
 
         return outcome.Status switch
         {
             DictationStatus.Inserted => new(DictationOrbKind.Done, "Listo", Brief),
-            DictationStatus.Empty => new(DictationOrbKind.Notice, "No oí nada", Read),
-            DictationStatus.NotAllowed => new(DictationOrbKind.Notice, "Aquí no se dicta", Read),
-            DictationStatus.NoTarget => new(DictationOrbKind.Notice, "No hay dónde escribir", Read),
-            DictationStatus.TargetLost => new(DictationOrbKind.Notice, "Cambiaste de campo", Read),
-            DictationStatus.Failed => new(DictationOrbKind.Error, FailureText(outcome), Read),
+            DictationStatus.Empty => Notice("No oí nada", "Habla mientras mantienes la tecla pulsada."),
+            DictationStatus.NotAllowed => Notice("Aquí no se dicta", "Esta app o este campo están excluidos."),
+            DictationStatus.NoTarget => Notice("No hay dónde escribir", "Haz clic en un campo de texto y vuelve a intentarlo."),
+            DictationStatus.TargetLost => Notice("Cambiaste de campo", "No escribí nada para no equivocarme de sitio."),
+            DictationStatus.Failed => Failure(outcome),
             _ => null,
         };
     }
 
-    private static string FailureText(DictationOutcome outcome) => outcome.Failure switch
+    private static DictationOrbMessage Notice(string title, string detail) => new(DictationOrbKind.Notice, title, NoticeTime, detail);
+
+    private static DictationOrbMessage Error(string title, string detail) => new(DictationOrbKind.Error, title, ErrorTime, detail);
+
+    private static DictationOrbMessage Failure(DictationOutcome outcome) => outcome.Failure switch
     {
-        DictationFailure.WorkerUnavailable or DictationFailure.TimedOut => "El dictado no responde",
-        DictationFailure.Insertion => "No pude escribir ahí",
+        DictationFailure.WorkerUnavailable or DictationFailure.TimedOut =>
+            Error("El dictado no responde", "Vuelve a intentarlo en unos segundos."),
+        DictationFailure.Insertion => Error("No pude escribir ahí", "Prueba de nuevo o en otro campo."),
         DictationFailure.Voice => outcome.VoiceError switch
         {
-            VoiceErrorCode.NoMicrophone or VoiceErrorCode.MicrophoneNotFound => "No encuentro el micrófono",
-            VoiceErrorCode.MicrophoneAccessDenied => "Windows bloquea el micrófono",
-            VoiceErrorCode.MicrophoneLost => "Se perdió el micrófono",
-            VoiceErrorCode.NoGpu => "Falta una GPU NVIDIA",
-            VoiceErrorCode.ModelNotFound or VoiceErrorCode.ModelLoadFailed => "Falta el modelo de voz",
-            _ => "No se pudo dictar",
+            VoiceErrorCode.NoMicrophone or VoiceErrorCode.MicrophoneNotFound =>
+                Error("No se encontró un micrófono", "Conecta un micrófono y vuelve a intentarlo."),
+            VoiceErrorCode.MicrophoneAccessDenied =>
+                Error("Windows bloquea el micrófono", "Permítelo en Configuración › Privacidad › Micrófono."),
+            VoiceErrorCode.MicrophoneLost => Error("Se perdió el micrófono", "Comprueba que siga conectado."),
+            VoiceErrorCode.NoGpu => Error("Falta una GPU NVIDIA", "El dictado necesita una tarjeta NVIDIA compatible."),
+            VoiceErrorCode.ModelNotFound or VoiceErrorCode.ModelLoadFailed =>
+                Error("Falta el modelo de voz", "Vuelve a descargarlo para poder dictar."),
+            _ => Error("No se pudo dictar", "Vuelve a intentarlo."),
         },
-        _ => "No se pudo dictar",
+        _ => Error("No se pudo dictar", "Vuelve a intentarlo."),
     };
 }

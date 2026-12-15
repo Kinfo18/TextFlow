@@ -73,6 +73,10 @@ internal sealed partial class SpikeApp : Application, Microsoft.UI.Xaml.Markup.I
         UnhandledException += (_, e) => Console.WriteLine($"  ✗ excepción no controlada: {e.Exception}");
         Resources.MergedDictionaries.Add(new XamlControlsResources());
         _ui = DispatcherQueue.GetForCurrentThread();
+        if (OrbSpike.TryRun(Environment.GetCommandLineArgs()) || LayeredOrbSpike.TryRun(Environment.GetCommandLineArgs()))
+        {
+            return;
+        }
 
         var selfTest = Environment.GetCommandLineArgs().SkipWhile(a => a != "--selftest").Skip(1).FirstOrDefault();
         if (selfTest is not null)

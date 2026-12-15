@@ -4,7 +4,7 @@ using TextFlow.Core.Dictation;
 namespace TextFlow.App.Dictation;
 
 /// <summary>
-/// Design check (V0.2 H3): <c>TextFlow.exe --preview-orb[=light|dark]</c> shows the dictation ORB in each state for a
+/// Design check (V0.2 H3): <c>TextFlow.exe --preview-orb[=light|dark|hold]</c> (hold: listening for 20 s, to measure) shows the dictation ORB in each state for a
 /// moment on the foreground monitor and exits; its bounds go to <c>%TEMP%\textflow-orb-preview.txt</c> so a capture can
 /// be cropped to the ORB alone. No hook, no microphone, no sound.
 /// </summary>
@@ -28,10 +28,11 @@ internal static class OrbPreview
         orb.Prime();
 
         var placement = OrbPlacement.ForForeground();
-        var bounds = placement.Bounds(DictationOrb.WidthDip, DictationOrb.HeightDip, DictationOrb.BottomGapDip);
+        var bounds = placement.Bounds(OrbWindow.SizeDip, OrbWindow.SizeDip, 20);
+        var width = bounds.Width + (int)Math.Round(430 * placement.Scale); // the orb and room for the island beside it
         File.WriteAllText(
             Path.Combine(Path.GetTempPath(), "textflow-orb-preview.txt"),
-            FormattableString.Invariant($"{bounds.X},{bounds.Y},{bounds.Width},{bounds.Height}"));
+            FormattableString.Invariant($"{bounds.X},{bounds.Y},{width},{bounds.Height}"));
 
         DictationOrbMessage[] states =
         [
@@ -43,10 +44,16 @@ internal static class OrbPreview
                 with { Visible = Timeout.InfiniteTimeSpan },
         ];
 
+        if (flag.Contains("hold", StringComparison.OrdinalIgnoreCase))
+        {
+            states = [DictationOrbMessage.Listening]; // measure: keep listening for a while
+            OrbWindow.ForceAnimation = true;
+        }
+
         var index = 0;
         orb.Show(states[0], placement);
         var timer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
-        timer.Interval = Step;
+        timer.Interval = states.Length == 1 ? TimeSpan.FromSeconds(20) : Step;
         timer.Tick += (_, _) =>
         {
             if (++index < states.Length)

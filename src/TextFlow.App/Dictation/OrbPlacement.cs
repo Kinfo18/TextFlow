@@ -26,10 +26,48 @@ internal readonly partial record struct OrbPlacement(RectInt32 WorkArea, double 
             ? new RectInt32(info.Work.Left, info.Work.Top, info.Work.Right - info.Work.Left, info.Work.Bottom - info.Work.Top)
             : new RectInt32(0, 0, 1280, 720);
         var scale = GetDpiForMonitor(monitor, 0, out var dpi, out _) == 0 && dpi > 0 ? dpi / 96.0 : 1.0;
-        return new OrbPlacement(area, scale);
+        return new OrbPlacement(AboveHiddenTaskbar(area), scale);
+    }
+
+    /// <summary>
+    /// An auto-hidden taskbar leaves the whole screen as work area but slides over its bottom when the pointer gets
+    /// there: keep the orb above where it appears.
+    /// </summary>
+    private static RectInt32 AboveHiddenTaskbar(RectInt32 area)
+    {
+        var bar = new AppBarData { Size = Marshal.SizeOf<AppBarData>() };
+        if (((long)SHAppBarMessage(AbmGetState, ref bar) & AbsAutoHide) == 0 || SHAppBarMessage(AbmGetTaskbarPos, ref bar) == 0)
+        {
+            return area;
+        }
+
+        var r = bar.Rect;
+        var onThisScreen = r.Left < area.X + area.Width && r.Right > area.X && r.Bottom >= area.Y + area.Height && r.Top > area.Y;
+        var height = r.Bottom - r.Top;
+        return onThisScreen && bar.Edge == AbeBottom && height < area.Height / 3
+            ? new RectInt32(area.X, area.Y, area.Width, area.Height - height)
+            : area;
     }
 
     private const uint MonitorDefaultToPrimary = 1;
+    private const uint AbmGetState = 4;
+    private const uint AbmGetTaskbarPos = 5;
+    private const long AbsAutoHide = 1;
+    private const uint AbeBottom = 3;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AppBarData
+    {
+        public int Size;
+        public nint Window;
+        public uint CallbackMessage;
+        public uint Edge;
+        public Rect Rect;
+        public nint Param;
+    }
+
+    [LibraryImport("shell32.dll")]
+    private static partial nint SHAppBarMessage(uint message, ref AppBarData data);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect

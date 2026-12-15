@@ -36,6 +36,7 @@ public sealed class DictationOrbMessageTests
 
         Assert.Equal(DictationOrbKind.Notice, message!.Kind);
         Assert.DoesNotContain("secreto", message.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("secreto", message.Detail, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -44,7 +45,23 @@ public sealed class DictationOrbMessageTests
         var outcome = new DictationOutcome(
             DictationStatus.Failed, null, DictationFailure.Voice, VoiceErrorCode.NoMicrophone);
 
-        Assert.Equal("No encuentro el micrófono", DictationOrbMessage.For(outcome)!.Text);
+        var message = DictationOrbMessage.For(outcome)!;
+
+        Assert.Equal("No se encontró un micrófono", message.Text);
+        Assert.Equal("Conecta un micrófono y vuelve a intentarlo.", message.Detail);
+    }
+
+    /// <summary>The island opens only for what the user must read; the orb alone says listening, writing, done.</summary>
+    [Fact]
+    public void OnlyNoticesAndErrors_OpenTheIsland_WithWhatToDo()
+    {
+        var problems = new[] { DictationStatus.Empty, DictationStatus.NotAllowed, DictationStatus.NoTarget, DictationStatus.TargetLost, DictationStatus.Failed }
+            .Select(s => DictationOrbMessage.For(new DictationOutcome(s, null))!);
+
+        Assert.All(problems, m => Assert.True(m.HasIsland && !string.IsNullOrWhiteSpace(m.Detail)));
+        Assert.False(DictationOrbMessage.Listening.HasIsland);
+        Assert.False(DictationOrbMessage.Processing.HasIsland);
+        Assert.False(DictationOrbMessage.For(new DictationOutcome(DictationStatus.Inserted, null))!.HasIsland);
     }
 
     [Fact]
