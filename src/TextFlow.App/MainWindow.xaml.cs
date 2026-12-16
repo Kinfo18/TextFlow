@@ -8,7 +8,7 @@ using Windows.Graphics;
 
 namespace TextFlow.App;
 
-/// <summary>Main window shell (spec §23, H3.1): navigation between Inicio · Snippets · Configuración · Diagnóstico.</summary>
+/// <summary>Main window shell (spec §23, H3.1): navigation between Inicio · Snippets · Complementos · Configuración · Diagnóstico.</summary>
 public sealed partial class MainWindow : Window
 {
     /// <summary>
@@ -19,6 +19,7 @@ public sealed partial class MainWindow : Window
     {
         ["home"] = () => new HomePage(),
         ["snippets"] = () => new SnippetsPage(),
+        ["plugins"] = () => new PluginsPage(),
         ["settings"] = () => new SettingsPage(),
         ["diagnostics"] = () => new DiagnosticsPage(),
     };

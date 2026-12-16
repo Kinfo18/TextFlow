@@ -22,6 +22,7 @@ namespace TextFlow.App;
 /// <param name="DictationHoldMs">Held this long with nothing else pressed, recording starts (ADR-0003).</param>
 /// <param name="DictationMinHoldMs">Released sooner than this from the press, it was a tap: nothing is inserted.</param>
 /// <param name="DictationWords">The user's words for dictation (V0.2 H2.4); null uses the default ones, empty none.</param>
+/// <param name="Plugins">Plugins turned on or off by key (V0.2 H6.0); a missing one uses its default. Dictation is not here: <c>VoiceEnabled</c>.</param>
 public sealed record AppSettings(
     string? ATextBackupPath = null,
     double ChimeVolume = 1.0,
@@ -37,7 +38,8 @@ public sealed record AppSettings(
     string? DictationKey = null,
     int DictationHoldMs = 150,
     int DictationMinHoldMs = 600,
-    IReadOnlyList<string>? DictationWords = null)
+    IReadOnlyList<string>? DictationWords = null,
+    IReadOnlyDictionary<string, bool>? Plugins = null)
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 

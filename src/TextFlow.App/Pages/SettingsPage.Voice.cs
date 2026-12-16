@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using TextFlow.App.Dictation;
@@ -125,8 +124,8 @@ public sealed partial class SettingsPage
         VoiceSwitch.IsOn = status.Wanted;
         _voiceSyncing = false;
 
-        var key = App.Current.DictationKeyName == "RCtrl" ? "Ctrl derecho" : App.Current.DictationKeyName;
-        VoiceDescription.Text = $"Mantén {key} y habla; al soltar, se escribe donde estabas";
+        var key = App.Current.DictationKeyName;
+        VoiceDescription.Text = DictationStatusText.Description(key);
 
         var downloading = status.State == DictationSetupState.Downloading;
         VoiceProgressPanel.Visibility = downloading ? Visibility.Visible : Visibility.Collapsed;
@@ -134,25 +133,11 @@ public sealed partial class SettingsPage
         {
             VoiceProgress.IsIndeterminate = status.Total <= 0 || status.Unpacking;
             VoiceProgress.Value = status.Total > 0 ? (double)status.Done / status.Total : 0;
-            VoiceProgressText.Text = status.Unpacking
-                ? "Preparando el motor para tu GPU…"
-                : status.Total > 0
-                    ? string.Create(CultureInfo.CurrentCulture, $"Descargando… {status.Done / 1_000_000:N0} de {status.Total / 1_000_000:N0} MB")
-                    : "Empezando la descarga…";
+            VoiceProgressText.Text = DictationStatusText.Progress(status);
         }
 
-        var text = status.State switch
-        {
-            DictationSetupState.Off when App.Current.DictationSetup?.Installed == false => string.Create(
-                CultureInfo.CurrentCulture,
-                $"Al activarlo se descarga una sola vez el modelo de voz y el motor para tu GPU (unos {DictationSetup.DownloadMegabytes:N0} MB)."),
-            DictationSetupState.NeedsNvidia =>
-                "El dictado necesita una tarjeta NVIDIA con un driver actualizado (CUDA 12). Este equipo no la tiene o el driver es antiguo.",
-            DictationSetupState.Starting => "Iniciando…",
-            DictationSetupState.Ready => $"Listo. Mantén {key} mientras hablas; un sonido y el orbe te dicen que ya escucha.",
-            DictationSetupState.Failed => status.Error,
-            _ => null,
-        };
+        // Without a setup (startup failed) nothing is known about the files: do not announce a download.
+        var text = DictationStatusText.Message(status, App.Current.DictationSetup?.Installed ?? true, key);
         VoiceStatus.Text = text ?? string.Empty;
         VoiceStatus.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
     }

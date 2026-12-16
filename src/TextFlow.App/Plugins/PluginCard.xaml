@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="TextFlow.App.Plugins.PluginCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Border Style="{StaticResource SettingCard}">
+        <StackPanel Spacing="12">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon x:Name="PluginIcon" Style="{StaticResource SettingIcon}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="PluginTitle" Style="{StaticResource SettingTitle}" />
+                    <TextBlock x:Name="PluginDescription" Style="{StaticResource SettingDescription}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="PluginSwitch" Grid.Column="2" MinWidth="0" VerticalAlignment="Center"
+                              OnContent="Activado" OffContent="Desactivado" Toggled="OnToggled" />
+            </Grid>
+            <TextBlock x:Name="PluginMessage" Style="{StaticResource SettingDescription}" Margin="40,0,0,0"
+                       Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+    </Border>
+</UserControl>

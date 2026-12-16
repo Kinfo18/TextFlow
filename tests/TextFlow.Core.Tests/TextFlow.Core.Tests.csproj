@@ -18,6 +18,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- TextFlow.App is WinUI (x64) and cannot be referenced here; its settings file only needs the BCL. -->
+    <Compile Include="..\..\src\TextFlow.App\AppSettings.cs" Link="App\AppSettings.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\TextFlow.Core\TextFlow.Core.csproj" />
   </ItemGroup>
 

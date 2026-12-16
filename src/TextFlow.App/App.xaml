@@ -22,6 +22,25 @@
             <Style x:Key="TileLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
                 <Setter Property="Opacity" Value="0.7" />
             </Style>
+            <!-- Windows 11 Settings look (C10): one card per setting, icon + title + description, the control on the right. -->
+            <Style x:Key="SettingCard" TargetType="Border" BasedOn="{StaticResource Card}">
+                <Setter Property="Padding" Value="16,14" />
+            </Style>
+            <Style x:Key="SettingIcon" TargetType="FontIcon">
+                <Setter Property="FontSize" Value="18" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="2,0,4,0" />
+            </Style>
+            <Style x:Key="SettingTitle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="SettingDescription" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Opacity" Value="0.7" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="SectionHeader" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+                <Setter Property="Margin" Value="0,20,0,4" />
+            </Style>
             <!-- Warning text: CautionTextBrush is a fill for icons, bright yellow even in the light theme. -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
