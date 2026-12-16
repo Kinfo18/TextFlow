@@ -1,0 +1,66 @@
+tipo	texto	esperado
+dictado	Esta es una ensayo.	Este es un ensayo. || Esta es un ensayo. || Es un ensayo.
+dictado	Al rider se le fue cancelado la orden.	Al rider se le fue cancelada la orden. || Al rider le fue cancelada la orden.
+tilde	El pedido esta confirmado.	El pedido está confirmado.
+tilde	Está orden llegó tarde.	Esta orden llegó tarde.
+tilde	El cliente no esta en la dirección.	El cliente no está en la dirección.
+tilde	No se si el rider llegó.	No sé si el rider llegó.
+tilde	Dime que pasó con el pedido.	Dime qué pasó con el pedido.
+tilde	El cliente dice que el no recibió nada.	El cliente dice que él no recibió nada.
+tilde	Si, ya quedó resuelto.	Sí, ya quedó resuelto.
+tilde	El reembolso se realizo ayer.	El reembolso se realizó ayer.
+tilde	Te envie la factura.	Te envié la factura.
+tilde	¿Como puedo ayudarte?	¿Cómo puedo ayudarte?
+homofono	Haver si llega el pedido.	A ver si llega el pedido.
+homofono	Voy haber el estado de la orden.	Voy a ver el estado de la orden.
+homofono	El rider a llegado al local.	El rider ha llegado al local.
+homofono	Vamos ha revisar el caso.	Vamos a revisar el caso.
+homofono	Hay que haber que pasó.	Hay que ver qué pasó.
+homofono	Ahí tres pedidos pendientes.	Hay tres pedidos pendientes.
+concordancia	Los pedido llegaron tarde.	Los pedidos llegaron tarde.
+concordancia	La orden fue cancelado.	La orden fue cancelada.
+concordancia	El cliente están esperando.	El cliente está esperando.
+concordancia	Las órdenes quedó pendientes.	Las órdenes quedaron pendientes.
+concordancia	Necesito la código de entrega.	Necesito el código de entrega.
+concordancia	Hay muchas reclamos hoy.	Hay muchos reclamos hoy.
+concordancia	El dirección está incompleta.	La dirección está incompleta.
+concordancia	Un foto del producto.	Una foto del producto.
+ortografia	El cliente resivió el pedido.	El cliente recibió el pedido.
+ortografia	Nesecito el número de orden.	Necesito el número de orden.
+ortografia	La direccion es correcta.	La dirección es correcta.
+repeticion	El rider rider llegó a tiempo.	El rider llegó a tiempo.
+bien	Abro OneView y reviso el caso en Backoffice.	
+bien	El rider está en el pickup desde las 10:30.	
+bien	Paso el ticket de Jira al canal de Slack.	
+bien	El dropoff quedó pendiente por falta de stock.	
+bien	Actualicé el dashboard antes del standup.	
+bien	Valida el cupón en Backoffice y confirma el reembolso.	
+bien	El cliente pagó $3.500 en efectivo.	
+bien	Escribe a soporte@empresa.com con el número 48213.	
+bien	Esta orden está lista.	
+bien	Solo falta que el local acepte la orden.	
+bien	Gracias	
+bien	Orden cancelada por el local	
+bien	Le informo que su pedido ya va en camino.	
+bien	Rider sin respuesta, reasigno.	
+bien	¿Me confirmas la dirección de entrega?	
+bien	Revisa el estado de la orden.	
+bien	Contacta al cliente por chat.	
+bien	Cancela la orden y aplica el cupón.	
+bien	Valida los datos del cliente.	
+bien	Verifica la dirección antes de reasignar.	
+bien	Solicita una foto del producto.	
+bien	Publica el resumen en Slack.	
+bien	Confirma con el local si tiene stock.	
+bien	El local no acepta la orden, así que la cancelo.	
+bien	Se le informa al cliente que el reembolso está en proceso.	
+bien	El usuario indica que no recibió el pedido completo.	
+bien	Si el rider no responde, reasigna la orden.	
+bien	Aún no sé si el pago fue aprobado.	
+bien	Esta semana el equipo está de guardia.	
+bien	Le pido al rider que espere en el local.	
+bien	El cliente pide que le devuelvan el dinero.	
+bien	Quedo atento a tu respuesta.	
+bien	Ya validé el caso y todo está correcto.	
+bien	Hola, ¿cómo estás?	
+bien	El pedido fue entregado a las 10:30 en la dirección correcta.	
