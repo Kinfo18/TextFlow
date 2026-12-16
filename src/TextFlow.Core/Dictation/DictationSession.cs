@@ -43,6 +43,7 @@ public sealed class DictationSession : IDictationPhrases
     private readonly IDiagnosticSink _sink;
     private readonly TimeProvider _time;
     private readonly Func<ActiveTarget, bool> _allows;
+    private readonly Func<string, string>? _polish;
     private readonly Lock _gate = new();
     private readonly Lock _raiseGate = new();
     private readonly List<Phrase> _processing = [];
@@ -60,13 +61,15 @@ public sealed class DictationSession : IDictationPhrases
     // The phrase whose microphone is open; only touched by the operations on _micQueue, which never overlap.
     private Phrase? _micOwner;
 
+    /// <param name="polish">Last touch on a trusted text before it is typed (H6.1); if it fails, the text goes as heard.</param>
     public DictationSession(
         IDictationVoice voice,
         ITargetResolver resolver,
         ITextInsertionService insertion,
         IDiagnosticSink sink,
         TimeProvider? time = null,
-        Func<ActiveTarget, bool>? allows = null)
+        Func<ActiveTarget, bool>? allows = null,
+        Func<string, string>? polish = null)
     {
         _voice = voice ?? throw new ArgumentNullException(nameof(voice));
         _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
@@ -74,6 +77,7 @@ public sealed class DictationSession : IDictationPhrases
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
         _time = time ?? TimeProvider.System;
         _allows = allows ?? (_ => true);
+        _polish = polish;
     }
 
     /// <summary>Raised when <see cref="State"/> changes (the ORB, H3), in order; a quick flip may be coalesced.</summary>
@@ -352,6 +356,7 @@ public sealed class DictationSession : IDictationPhrases
                 return Finish(phrase, Outcome(phrase, DictationStatus.Doubtful) with { Doubt = doubt, OfferedText = text });
             }
 
+            text = Polish(text);
             await WaitForKeyReleaseAsync(phrase).ConfigureAwait(false);
             if (!TryStartInserting(phrase))
             {
@@ -377,6 +382,25 @@ public sealed class DictationSession : IDictationPhrases
         catch (Exception ex)
         {
             return Finish(phrase, Failed(phrase, ex));
+        }
+    }
+
+    private string Polish(string text)
+    {
+        if (_polish is null)
+        {
+            return text;
+        }
+
+        try
+        {
+            var polished = _polish(text);
+            return string.IsNullOrWhiteSpace(polished) ? text : polished;
+        }
+        catch (Exception ex)
+        {
+            Record(new EngineFault(_time.GetUtcNow(), ex.GetType().Name));
+            return text;
         }
     }
 

@@ -38,6 +38,15 @@ public sealed partial class PluginsPage : Page, IRefreshable
                 App.Current.RecordFault(ex); // the other cards still show
             }
         }
+
+        try
+        {
+            WordRulesHost.Children.Add(new WordRulesEditor());
+        }
+        catch (Exception ex)
+        {
+            App.Current.RecordFault(ex); // the cards still work without the editor
+        }
     }
 
     private void OnOpenDictationSettings(object sender, RoutedEventArgs e) => App.Current.ShowSection("settings");

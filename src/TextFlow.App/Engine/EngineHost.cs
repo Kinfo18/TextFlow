@@ -49,6 +49,7 @@ public sealed class EngineHost : IAsyncDisposable
     private static readonly TimeSpan DictationStopTimeout = TimeSpan.FromSeconds(2);
 
     private string? _dictationPrompt;
+    private DictationPolish? _dictationPolish;
 
     public EngineHost(AppSettings settings, IMenuPresenter menu, IFieldPrompt fieldPrompt, IDiagnosticSink sink, IUsageRecorder? usage = null)
     {
@@ -129,6 +130,9 @@ public sealed class EngineHost : IAsyncDisposable
     public void SetDictationWords(IReadOnlyList<string>? words) =>
         Volatile.Write(ref _dictationPrompt, DictationVocabulary.Prompt(words));
 
+    /// <summary>The last touch on dictated text (H6.1), from the next phrase on; null types it as heard.</summary>
+    public void SetDictationPolish(DictationPolish? polish) => Volatile.Write(ref _dictationPolish, polish);
+
     /// <summary>Applies the Configuración sound choices at once (any thread).</summary>
     public void ConfigureSound(bool enabled, double volume)
     {
@@ -189,7 +193,8 @@ public sealed class EngineHost : IAsyncDisposable
             _resolver,
             _insertion,
             _sink,
-            allows: target => Volatile.Read(ref _policy).Evaluate(target, TextFlowFeature.Dictation).IsAllowed);
+            allows: target => Volatile.Read(ref _policy).Evaluate(target, TextFlowFeature.Dictation).IsAllowed,
+            polish: text => Volatile.Read(ref _dictationPolish)?.Apply(text) ?? text);
         session.Finished += outcome =>
         {
             if (outcome is { OfferedText: { } text, Target: { } target })

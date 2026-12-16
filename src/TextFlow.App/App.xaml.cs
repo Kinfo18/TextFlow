@@ -8,12 +8,10 @@ using TextFlow.App.Engine;
 using TextFlow.App.Fields;
 using TextFlow.App.Menu;
 using TextFlow.App.Palette;
-using TextFlow.App.Plugins;
 using TextFlow.App.Updates;
 using TextFlow.Core.Diagnostics;
 using TextFlow.Core.Dictation;
 using TextFlow.Core.Input;
-using TextFlow.Core.Plugins;
 using TextFlow.Core.Voice;
 using TextFlow.Infrastructure.Diagnostics;
 using TextFlow.Infrastructure.Voice;
@@ -307,7 +305,7 @@ public partial class App : Application, IDisposable
     {
         var files = VoiceModelFiles.In(Services.GetRequiredService<AppPaths>().Root);
         _dictationSetup = new DictationSetup(files, () => StartVoiceAsync(sink, files), StopVoiceAsync, SetVoiceEnabled, sink);
-        Plugins = new PluginHost([new DictationPlugin(_dictationSetup, () => DictationKeyName)], RecordFault);
+        StartPlugins(_dictationSetup);
         if (_settings.VoiceEnabled)
         {
             _ = _dictationSetup.EnableAsync();
@@ -332,9 +330,6 @@ public partial class App : Application, IDisposable
     }
 
     internal DictationSetup? DictationSetup => _dictationSetup;
-
-    /// <summary>Null until startup finishes.</summary>
-    internal PluginHost? Plugins { get; private set; }
 
     /// <summary>The dictation key as shown to the user (e.g. "RCtrl").</summary>
     internal string DictationKeyName =>

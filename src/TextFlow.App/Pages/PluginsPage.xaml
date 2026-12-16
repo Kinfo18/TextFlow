@@ -18,6 +18,7 @@
                 <TextBlock x:Name="PluginsUnavailable" Style="{StaticResource SettingDescription}" Visibility="Collapsed"
                            Text="Los complementos estarán disponibles cuando TextFlow termine de arrancar." />
                 <StackPanel x:Name="PluginList" Spacing="4" />
+                <StackPanel x:Name="WordRulesHost" Margin="0,16,0,0" />
                 <HyperlinkButton x:Name="DictationSettingsLink" Content="Ajustes del dictado" Margin="0,8,0,0"
                                  Click="OnOpenDictationSettings" />
             </StackPanel>

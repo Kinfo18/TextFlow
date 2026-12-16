@@ -18,8 +18,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- TextFlow.App is WinUI (x64) and cannot be referenced here; its settings file only needs the BCL. -->
+    <!-- TextFlow.App is WinUI (x64) and cannot be referenced here; its settings file only needs Core. -->
     <Compile Include="..\..\src\TextFlow.App\AppSettings.cs" Link="App\AppSettings.cs" />
+    <None Include="..\..\spikes\asr\corpus.tsv" Link="Dictation\corpus.tsv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -441,6 +441,37 @@ public sealed class DictationSessionTests
     }
 
     [Fact]
+    public async Task Polish_ChangesWhatIsTyped_AndWhatIsOffered()
+    {
+        var session = new DictationSession(_voice, _resolver, _insertion, _sink, polish: text => text + " pulido");
+
+        await session.BeginAsync();
+        await session.EndAsync();
+        _insertion.NextStatus = InsertionStatus.TargetChanged;
+        await session.BeginAsync();
+        var lost = await session.EndAsync();
+
+        Assert.All(_insertion.Requests, r => Assert.Equal("hola pulido", r.Text));
+        Assert.Equal("hola pulido", lost!.OfferedText);
+    }
+
+    [Fact]
+    public async Task PolishThatFails_OrLeavesNothing_TypesTheTextAsHeard()
+    {
+        var failing = new DictationSession(_voice, _resolver, _insertion, _sink, polish: _ => throw new InvalidOperationException("x"));
+        var blank = new DictationSession(_voice, _resolver, _insertion, _sink, polish: _ => " ");
+
+        foreach (var session in new[] { failing, blank })
+        {
+            await session.BeginAsync();
+            Assert.Equal(DictationStatus.Inserted, (await session.EndAsync())!.Status);
+        }
+
+        Assert.Equal(["hola", "hola"], _insertion.Requests.Select(r => r.Text));
+        Assert.Equal(nameof(InvalidOperationException), Assert.Single(_sink.Events.OfType<EngineFault>()).ExceptionType);
+    }
+
+    [Fact]
     public async Task BrokenDiagnosticsSink_DoesNotBlockTheNextPhrase()
     {
         var session = new DictationSession(_voice, _resolver, _insertion, new ThrowingSink());

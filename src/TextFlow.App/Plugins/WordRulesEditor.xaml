@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="TextFlow.App.Plugins.WordRulesEditor"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Border Style="{StaticResource SettingCard}">
+        <StackPanel Spacing="12">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE8AC;" Style="{StaticResource SettingIcon}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Mis reglas" Style="{StaticResource SettingTitle}" />
+                    <TextBlock Style="{StaticResource SettingDescription}"
+                               Text="Escribe de otra forma lo que el dictado oye. «Cambiar siempre» se aplica al dictar, con el pulido encendido; «Sugerir» se guarda para cuando exista el corrector." />
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnSpacing="8" RowSpacing="8" Margin="40,0,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBox x:Name="FromBox" Header="Cuando oiga" PlaceholderText="one view" IsSpellCheckEnabled="False"
+                         HorizontalAlignment="Stretch" KeyDown="OnInputKeyDown" />
+                <TextBox x:Name="ToBox" Grid.Column="1" Header="Escribir" PlaceholderText="OneView" IsSpellCheckEnabled="False"
+                         HorizontalAlignment="Stretch" KeyDown="OnInputKeyDown" />
+                <ComboBox x:Name="ModeBox" Grid.Row="1" Header="Qué hacer" HorizontalAlignment="Stretch" SelectedIndex="0">
+                    <ComboBoxItem Content="Cambiar siempre" />
+                    <ComboBoxItem Content="Sugerir" />
+                </ComboBox>
+                <Button Grid.Row="1" Grid.Column="1" Content="Agregar" VerticalAlignment="Bottom" Click="OnAdd" />
+            </Grid>
+
+            <TextBlock x:Name="RuleStatus" Style="{StaticResource SettingDescription}" Margin="40,0,0,0"
+                       Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+
+            <StackPanel x:Name="RuleList" Spacing="4" Margin="40,0,0,0" />
+            <TextBlock x:Name="NoRules" Text="Todavía no tienes reglas." Style="{StaticResource SettingDescription}"
+                       Margin="40,0,0,0" Opacity="0.6" />
+        </StackPanel>
+    </Border>
+</UserControl>
