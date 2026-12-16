@@ -1,0 +1,51 @@
+tipo	texto	esperado
+sentido	Reviso la historia de la orden en el panal.	Reviso la historia de la orden en el panel.
+sentido	El cliente quiere cambiar la dilección.	El cliente quiere cambiar la dirección.
+sentido	El rider no contesta las llanadas.	El rider no contesta las llamadas.
+sentido	Te envío un cordial salido.	Te envío un cordial saludo.
+sentido	La app muestra un horror al pagar.	La app muestra un error al pagar.
+tilde	El local rechazo la orden.	El local rechazó la orden.
+tilde	Manana te confirmo.	Mañana te confirmo.
+tilde	El cliente pago con tarjeta.	El cliente pagó con tarjeta.
+tilde	Quiero saber como va mi pedido.	Quiero saber cómo va mi pedido.
+tilde	Solo se que no llegó.	Solo sé que no llegó.
+tilde	El numero de caso es correcto.	El número de caso es correcto.
+tilde	Ya esta listo el reembolso.	Ya está listo el reembolso.
+tilde	Yo se lo envio hoy.	Yo se lo envío hoy.
+tilde	A que hora llega el rider?	¿A qué hora llega el rider?
+homofono	Haber si me ayudas.	A ver si me ayudas.
+homofono	El rider a tenido un accidente.	El rider ha tenido un accidente.
+homofono	Voy a ber el caso.	Voy a ver el caso.
+homofono	Aller llegó tarde el pedido.	Ayer llegó tarde el pedido.
+homofono	El cliente quiere que valla otro rider.	El cliente quiere que vaya otro rider.
+homofono	Todavía no emos recibido el pago.	Todavía no hemos recibido el pago.
+homofono	Iva en camino cuando canceló.	Iba en camino cuando canceló.
+homofono	Tampoco ahí respuesta del local.	Tampoco hay respuesta del local.
+concordancia	Las fotos fueron enviados.	Las fotos fueron enviadas.
+concordancia	Este solicitud ya fue atendida.	Esta solicitud ya fue atendida.
+concordancia	El cliente recibieron otro producto.	El cliente recibió otro producto.
+concordancia	Un persona recibió el pedido.	Una persona recibió el pedido.
+concordancia	Estos productos está dañados.	Estos productos están dañados.
+concordancia	Los datos es incorrectos.	Los datos son incorrectos.
+concordancia	Esa es un problema conocido.	Ese es un problema conocido.
+concordancia	La pedido sigue abierto.	El pedido sigue abierto.
+ortografia	Buenos dias, en que puedo ayudarle.	Buenos días, en que puedo ayudarle.
+ortografia	El rrider ya salió.	El rider ya salió.
+ortografia	Le ofresco una disculpa.	Le ofrezco una disculpa.
+ortografia	Lamento los inconbenientes.	Lamento los inconvenientes.
+ortografia	Quedo atento a su respueta.	Quedo atento a su respuesta.
+ortografia	El pedido fue entregdo.	El pedido fue entregado.
+ortografia	Necesito una capura de pantalla.	Necesito una captura de pantalla.
+ortografia	Aqui tiene su cupón.	Aquí tiene su cupón.
+gramatica	Le dije a los clientes que esperaran.	Les dije a los clientes que esperaran.
+gramatica	Es mas mejor esperar.	Es mejor esperar.
+gramatica	Estoy seguro que llegará.	Estoy seguro de que llegará.
+gramatica	Si habría stock, lo enviamos.	Si hubiera stock, lo enviamos. || Si hubiese stock, lo enviamos.
+gramatica	El pedido llegó detrás mío.	El pedido llegó detrás de mí.
+gramatica	Han habido muchos errores.	Ha habido muchos errores.
+puntuacion	Buenos días Carlos ya revisé su caso.	Buenos días, Carlos ya revisé su caso.
+puntuacion	Llamé dos veces pero nadie contestó.	Llamé dos veces, pero nadie contestó.
+puntuacion	El pago fue rechazado así que no hay pedido.	El pago fue rechazado, así que no hay pedido.
+puntuacion	Cuando llegue el rider avísame.	Cuando llegue el rider, avísame.
+puntuacion	Gracias Ana por la información.	Gracias, Ana, por la información.
+puntuacion	Necesito nombre teléfono y dirección.	Necesito nombre, teléfono y dirección.

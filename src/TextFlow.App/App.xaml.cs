@@ -303,9 +303,10 @@ public partial class App : Application, IDisposable
     /// </summary>
     private void StartDictationSetup(IDiagnosticSink sink)
     {
-        var files = VoiceModelFiles.In(Services.GetRequiredService<AppPaths>().Root);
+        var paths = Services.GetRequiredService<AppPaths>();
+        var files = VoiceModelFiles.In(paths.Root);
         _dictationSetup = new DictationSetup(files, () => StartVoiceAsync(sink, files), StopVoiceAsync, SetVoiceEnabled, sink);
-        StartPlugins(_dictationSetup);
+        StartPlugins(_dictationSetup, paths, sink);
         if (_settings.VoiceEnabled)
         {
             _ = _dictationSetup.EnableAsync();
@@ -344,6 +345,7 @@ public partial class App : Application, IDisposable
         _settings = _settings with { DictationWords = words };
         SaveSettings();
         _engine?.SetDictationWords(words);
+        CheckerContentChanged();
     }
 
     private void SetVoiceEnabled(bool enabled)
@@ -762,6 +764,10 @@ public partial class App : Application, IDisposable
 
             _voiceLauncher?.Dispose();
             _orb?.Dispose();
+            if (_checker is not null)
+            {
+                await _checker.DisposeAsync();
+            }
 
             if (_window is { } open)
             {

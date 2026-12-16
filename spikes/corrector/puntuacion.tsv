@@ -1,0 +1,41 @@
+tipo	texto	esperado
+puntuacion	Hola esto es un saludo pero todo va bien.	Hola, esto es un saludo pero todo va bien.
+puntuacion	Hola, esto es un saludo pero todo va bien.	Hola, esto es un saludo; pero todo va bien.
+puntuacion	Hola Juan, ¿cómo estás?	Hola, Juan, ¿cómo estás?
+puntuacion	Hola, Juan cómo estás.	Hola, Juan, cómo estás.
+puntuacion	Hola buenas tardes, gracias por escribir.	Hola, buenas tardes, gracias por escribir.
+puntuacion	Buenas tardes le informo que su pedido va en camino.	Buenas tardes, le informo que su pedido va en camino.
+puntuacion	Por favor envía la foto del producto.	Por favor, envía la foto del producto.
+puntuacion	Envía la foto del producto por favor.	Envía la foto del producto, por favor.
+puntuacion	No obstante el cliente canceló el pedido.	No obstante, el cliente canceló el pedido.
+puntuacion	El rider llegó al local pero nadie respondió.	El rider llegó al local, pero nadie respondió.
+puntuacion	Revisé el caso pero no encontré el pago.	Revisé el caso, pero no encontré el pago.
+puntuacion	El rider llegó tarde sin embargo el cliente recibió el pedido.	El rider llegó tarde; sin embargo, el cliente recibió el pedido.
+puntuacion	El pago fue aprobado no obstante el pedido sigue pendiente.	El pago fue aprobado; no obstante, el pedido sigue pendiente.
+puntuacion	El local no acepta la orden así que la cancelo.	El local no acepta la orden, así que la cancelo.
+bien	Hola, esto es un saludo; pero todo va bien.	
+bien	Hola a todos, gracias por venir.	
+bien	Hola de nuevo, ya revisé el caso.	
+bien	Hola.	
+bien	Hola, Juan, ¿cómo estás?	
+bien	Hola, buenas tardes, ¿en qué puedo ayudarte?	
+bien	Buenos días a todos.	
+bien	Buenas noches y gracias por esperar.	
+bien	Le dije hola y me respondió.	
+bien	Por favor, envía la foto.	
+bien	Envía la foto, por favor.	
+bien	Te pido por favor que esperes en el local.	
+bien	Hazme el favor de esperar.	
+bien	No obstante, el cliente canceló.	
+bien	No obstante lo anterior, se aprobó el reembolso.	
+bien	El pedido llegó tarde, pero completo.	
+bien	El rider es lento pero seguro.	
+bien	Un servicio caro pero bueno.	
+bien	No hay ningún pero que ponerle.	
+bien	El pedido llegó tarde; sin embargo, el cliente lo aceptó.	
+bien	El cliente, sin embargo, no respondió.	
+bien	El cliente dice que sin embargo no respondió nadie.	
+bien	Recibió otro producto en cambio de talla.	
+bien	El local está cerrado, así que cancelo la orden.	
+bien	Es así que se hace.	
+bien	El cliente quiere uno así que le llegue hoy.	

@@ -39,3 +39,37 @@ mucho. El usuario quiere encenderlas y apagarlas por separado, sin que ninguna p
   descartaría el primer dictado por el arranque en frío.
 - Las 55 frases de referencia del corpus (H0.2) salen idénticas.
 - `AppSettings.WordRules`: máximo 200 reglas de 80 caracteres por lado. Son contenido del usuario: nunca van al registro.
+
+## Corrector (V0.2 H6.3, 2026-12-16)
+- LanguageTool 6.8 en un proceso Java aparte, atado a un Job Object. Apagado por defecto. Solo sugiere, y solo en el
+  navegador, a través de la extensión oficial (decisión del usuario, [H6.2](../../spikes/corrector/README.md)).
+- El supervisor es propio (`CheckerSupervisor`) y no el de la voz: aquel depende de su protocolo por tubería y este solo
+  pregunta por HTTP si el servidor responde. Tras 5 fallos en 10 minutos se rinde; si el puerto 8081 está ocupado, lo
+  reintenta cada 10 segundos.
+- «Sugerir» se escribe en `grammar_custom.xml`; el vocabulario y lo que escriben las reglas, en `spelling_custom.txt`.
+  El servidor solo los lee al arrancar: cambiarlos lo reinicia, 2 segundos después del último cambio.
+- **Privacidad:** lo que imprime el servidor se lee y se descarta, porque un error podría llevar el texto revisado. Sin
+  volcados de memoria. Si falta memoria, el proceso termina y arranca otro.
+- **Sin `--allow-origin`:** así ninguna página web puede leer las respuestas, que revelarían palabras y reglas del usuario
+  (comprobado: sin la opción, el servidor no envía la cabecera CORS).
+- **Riesgos aceptados:** otro programa o cuenta de Windows del mismo equipo puede preguntar al servidor, y una página
+  maliciosa con DNS rebinding también. Podrían deducir el vocabulario, no leer lo que se escribe.
+- Si la extensión no está en «servidor local», envía el texto a internet. TextFlow no puede verlo: la tarjeta lo avisa.
+- El paquete se compila desde la etiqueta oficial (`corrector.yml`), porque ya no se publican ZIP estables, y se prueba
+  con las frases de H6.2 antes de publicarlo.
+- **Puntuación propia** (`PunctuationRules.xml`, pedida por el usuario): saludos, «por favor», «no obstante», y coma o punto
+  y coma antes de «pero», «sin embargo», «en cambio» y «así que». Arregla 14 de 14 frases de prueba y avisa en 3 de 2764
+  ejemplos correctos de LanguageTool (`spikes/corrector/puntuacion.py`). Las reglas se ajustaron con esas 14 frases: en uso
+  real fallará alguna. No cubre listas ni comas que exijan entender la frase, ni el punto final.
+- **La tarjeta dice si el servidor ha recibido texto**: es la única forma de notar que la extensión no lo usa. Solo mira
+  que llegó una petición, nunca el texto, y no distingue qué navegador la envió.
+- **Gramática propia** (`GrammarRules.xml`) y dos exámenes (`spikes/corrector/examen.py`), con las reglas ya puestas:
+
+  | Examen | Avisa en errores de lengua | Avisa en errores de sentido |
+  |---|---|---|
+  | `examen.tsv`, usado para escribir las reglas | 54 de 55 | 4 de 6 |
+  | `examen2.tsv`, frases nuevas que no se usaron para ajustar | 37 de 45 (82 %) | 0 de 5 |
+
+  La cifra que vale es la segunda. Un error de sentido es una palabra correcta en el lugar equivocado («test de
+  dictadura», «un cordial salido»): las reglas solo lo ven si se escribe una para ese caso. Avisos propios en ejemplos
+  correctos de LanguageTool: 4 de 2764. No ajustar reglas con `examen2.tsv`, o deja de medir.

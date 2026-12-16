@@ -15,7 +15,7 @@
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="Mis reglas" Style="{StaticResource SettingTitle}" />
                     <TextBlock Style="{StaticResource SettingDescription}"
-                               Text="Escribe de otra forma lo que el dictado oye. «Cambiar siempre» se aplica al dictar, con el pulido encendido; «Sugerir» se guarda para cuando exista el corrector." />
+                               Text="«Cambiar siempre» se aplica al dictar, con el pulido encendido. «Sugerir» lo propone el corrector mientras escribes en el navegador." />
                 </StackPanel>
             </Grid>
 

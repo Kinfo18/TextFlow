@@ -1,13 +1,18 @@
+using TextFlow.App.Checker;
 using TextFlow.App.Dictation;
 using TextFlow.App.Plugins;
 using TextFlow.Core.Dictation;
+using TextFlow.Core.Diagnostics;
 using TextFlow.Core.Plugins;
+using TextFlow.Infrastructure.Checker;
 
 namespace TextFlow.App;
 
 /// <summary>The plugins and what they save (V0.2 H6, ADR-0010).</summary>
 public partial class App
 {
+    private CheckerSetup? _checker;
+
     /// <summary>Null until startup finishes.</summary>
     internal PluginHost? Plugins { get; private set; }
 
@@ -16,29 +21,48 @@ public partial class App
 
     private bool IsPolishOn => PluginSettings.IsEnabled(_settings.Plugins, DictationPolishPlugin.PluginKey, byDefault: true);
 
-    /// <summary>Saves the rules and uses them from the next dictation on.</summary>
+    /// <summary>Saves the rules; the next dictation uses them, and so does the checker after a restart of its server.</summary>
     internal void SetWordRules(IReadOnlyList<WordRule> rules)
     {
         _settings = _settings with { WordRules = WordRules.Clean(rules) };
         SaveSettings();
         ApplyDictationPolish();
+        CheckerContentChanged();
     }
 
-    private void StartPlugins(DictationSetup dictation)
+    private void StartPlugins(DictationSetup dictation, AppPaths paths, IDiagnosticSink sink)
     {
+        _checker = new CheckerSetup(
+            CheckerFiles.In(paths.Root),
+            () => (DictationWords, WordRuleList),
+            enabled => SetPluginOn(CheckerPlugin.PluginKey, enabled),
+            action => _ui!.TryEnqueue(() => action()),
+            sink);
         Plugins = new PluginHost(
             [
                 new DictationPlugin(dictation, () => DictationKeyName),
                 new DictationPolishPlugin(() => IsPolishOn, SetPolishOn),
+                new CheckerPlugin(_checker),
             ],
             RecordFault);
         ApplyDictationPolish();
+        if (PluginSettings.IsEnabled(_settings.Plugins, CheckerPlugin.PluginKey, byDefault: false))
+        {
+            _ = _checker.EnableAsync(); // never blocks startup
+        }
     }
+
+    private void SetPluginOn(string key, bool enabled)
+    {
+        _settings = _settings with { Plugins = PluginSettings.With(_settings.Plugins, key, enabled) };
+        SaveSettings();
+    }
+
+    private void CheckerContentChanged() => _ = _checker?.RulesChangedAsync();
 
     private void SetPolishOn(bool enabled)
     {
-        _settings = _settings with { Plugins = PluginSettings.With(_settings.Plugins, DictationPolishPlugin.PluginKey, enabled) };
-        SaveSettings();
+        SetPluginOn(DictationPolishPlugin.PluginKey, enabled);
         ApplyDictationPolish();
     }
 

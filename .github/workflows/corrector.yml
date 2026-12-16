@@ -1,0 +1,106 @@
+# Builds the checker's pack (docs/plugins-plan.md, H6.3): LanguageTool from its tagged source, trimmed to four languages,
+# plus a small Java. Pushing a corrector-N tag publishes it as a prerelease of its own, like voz-gpu.yml; running it by
+# hand only builds and tests it. The zip's size and SHA-256 then go into the app (CheckerDownloads).
+name: Checker pack
+
+on:
+  push:
+    tags:
+      - 'corrector-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LT_COMMIT: e807fcde6a6506191e1470744d2345da28c26be6 # v6.8
+  JDK_URL: https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip
+  JDK_SHA256: bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2
+
+jobs:
+  pack:
+    runs-on: windows-latest # the pack is tested with its own Windows Java
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Get the pinned JDK
+        run: |
+          set -euo pipefail
+          mkdir -p work/out
+          curl -fsSL --retry 5 -o work/jdk.zip "$JDK_URL"
+          echo "$JDK_SHA256  work/jdk.zip" | sha256sum -c -
+          unzip -q work/jdk.zip -d work/jdk
+          echo "JAVA_HOME=$(cygpath -w "$(ls -d "$PWD"/work/jdk/*/)")" >> "$GITHUB_ENV"
+
+      - name: Build LanguageTool
+        run: |
+          set -euo pipefail
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+          git init -q work/lt
+          cd work/lt
+          git fetch -q --depth 1 https://github.com/languagetool-org/languagetool.git "$LT_COMMIT"
+          git checkout -q FETCH_HEAD
+          mvn -B -q --strict-checksums -DskipTests -pl languagetool-standalone -am package
+
+      - name: Assemble the pack
+        run: |
+          set -euo pipefail
+          jar=$(find work/lt/languagetool-standalone/target -name languagetool-server.jar -not -path '*/libs/*' | head -1)
+          test -n "$jar"
+          python build/corrector/recortar.py "$(dirname "$jar")" work/pack
+          jdk=$(cygpath "$JAVA_HOME")
+          "$jdk/bin/jlink" --module-path "$JAVA_HOME/jmods" --add-modules "$(tr -d '\r\n' < build/corrector/java-modulos.txt)" \
+            --strip-java-debug-attributes --no-header-files --no-man-pages --compress zip-9 --output work/pack/java
+          cp build/corrector/THIRD-PARTY-NOTICES.txt work/pack/
+          test -s work/pack/COPYING.txt
+          test -d work/pack/third-party-licenses
+          test -d work/pack/java/legal
+
+      - name: Test the pack
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          set -euo pipefail
+          python -B build/corrector/probar.py work/pack work/log
+          python -B spikes/corrector/puntuacion.py work/pack/java/bin/java.exe work/pack work/log
+
+      - name: Zip it
+        run: |
+          set -euo pipefail
+          pack=textflow-corrector-lt-dev.zip
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then pack="textflow-corrector-lt-${GITHUB_REF_NAME#corrector-}.zip"; fi
+          python build/corrector/empaquetar.py work/pack "work/out/$pack"
+          cd work/out
+          sha256sum "$pack" | tee "$pack.sha256"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: corrector
+          path: work/out
+          compression-level: 0
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only this job, which runs no third-party build
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: corrector
+          path: out
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum -c ./*.sha256)
+          gh release create "$GITHUB_REF_NAME" out/* --prerelease \
+            --title "Paquete del corrector ($GITHUB_REF_NAME)" \
+            --notes "No es una versión de TextFlow. TextFlow lo descarga solo al activar el corrector. Contiene LanguageTool 6.8 (LGPL 2.1) en español, inglés, catalán y portugués, y Eclipse Temurin 21 (GPL 2 con excepción Classpath)."

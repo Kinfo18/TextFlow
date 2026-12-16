@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using TextFlow.Core.Voice;
 
 namespace TextFlow.Infrastructure.Voice;
@@ -70,14 +69,6 @@ public sealed class VoiceFilesInstaller
         "cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll",
     ];
 
-    /// <summary>Room left over on top of the files themselves.</summary>
-    private const long SpaceMargin = 200L * 1024 * 1024;
-
-    /// <summary>Right after unpacking ~1.1 GB, Defender or the indexer may still hold the files for a moment.</summary>
-    private const int FolderAttempts = 10;
-
-    private static readonly TimeSpan FolderRetryDelay = TimeSpan.FromMilliseconds(300);
-
     private readonly ResumableDownloader _downloader;
     private readonly VoiceModelFiles _files;
     private readonly VoiceSources _sources;
@@ -95,7 +86,7 @@ public sealed class VoiceFilesInstaller
         }
 
         _sources = sources ?? VoiceSources.Default;
-        _freeSpace = freeSpace ?? FreeSpace;
+        _freeSpace = freeSpace ?? PackFolder.FreeSpace;
     }
 
     public bool ModelInstalled => File.Exists(_files.ModelPath);
@@ -137,7 +128,9 @@ public sealed class VoiceFilesInstaller
         var needPack = !GpuPackInstalled;
         var modelLeft = ModelInstalled ? 0 : Math.Max(0, model.Size - PartLength(model));
         var packLeft = needPack && !File.Exists(PackZip) ? Math.Max(0, pack.Size - PartLength(pack)) : 0;
-        CheckSpace(modelLeft + packLeft + (needPack ? _sources.GpuPackUnpackedSize : 0));
+        PackFolder.CheckSpace(
+            modelLeft + packLeft + (needPack ? _sources.GpuPackUnpackedSize : 0),
+            () => _freeSpace(Path.GetDirectoryName(Path.GetFullPath(_files.ModelPath))!));
 
         var total = modelLeft + packLeft;
         long modelDone = 0;
@@ -161,7 +154,7 @@ public sealed class VoiceFilesInstaller
                 cancellationToken).ConfigureAwait(false);
 
             progress?.Report(new VoiceInstallProgress(VoiceInstallStep.Unpacking, total, total));
-            await UnpackAsync(cancellationToken).ConfigureAwait(false);
+            await PackFolder.UnpackAsync(PackZip, PackPath, IsCompletePack, cancellationToken).ConfigureAwait(false);
         }
 
         progress?.Report(new VoiceInstallProgress(VoiceInstallStep.Done, total, total));
@@ -175,20 +168,11 @@ public sealed class VoiceFilesInstaller
     /// <exception cref="IOException">A file stayed in use; calling it again finishes the job.</exception>
     public async Task DeleteAsync()
     {
-        foreach (var folder in new[] { PackPath, PackPath + ".partial" })
-        {
-            await RetryAsync(() =>
-            {
-                if (Directory.Exists(folder))
-                {
-                    Directory.Delete(folder, recursive: true);
-                }
-            }).ConfigureAwait(false);
-        }
-
+        await PackFolder.DeleteAsync(PackPath).ConfigureAwait(false);
+        await PackFolder.DeleteAsync(PackPath + ".partial").ConfigureAwait(false);
         foreach (var file in new[] { _files.ModelPath, _files.ModelPath + ".part", PackZip, PackZip + ".part" })
         {
-            await RetryAsync(() => File.Delete(file)).ConfigureAwait(false);
+            await PackFolder.RetryAsync(() => File.Delete(file)).ConfigureAwait(false);
         }
     }
 
@@ -199,76 +183,6 @@ public sealed class VoiceFilesInstaller
     {
         var part = ResumableDownloader.PartPath(item);
         return File.Exists(part) ? new FileInfo(part).Length : 0;
-    }
-
-    private static long FreeSpace(string path) => new DriveInfo(Path.GetPathRoot(Path.GetFullPath(path))!).AvailableFreeSpace;
-
-    private void CheckSpace(long needed)
-    {
-        if (needed <= 0)
-        {
-            return;
-        }
-
-        var free = _freeSpace(Path.GetDirectoryName(Path.GetFullPath(_files.ModelPath))!);
-        if (free < needed + SpaceMargin)
-        {
-            throw new NotEnoughDiskSpaceException(needed + SpaceMargin, free);
-        }
-    }
-
-    /// <summary>Into <c>.partial</c> first: a folder named like the pack is always complete.</summary>
-    private async Task UnpackAsync(CancellationToken cancellationToken)
-    {
-        var partial = PackPath + ".partial";
-        await RetryAsync(() =>
-        {
-            if (Directory.Exists(partial))
-            {
-                Directory.Delete(partial, recursive: true);
-            }
-        }).ConfigureAwait(false);
-
-        // Refuses entries that point outside the folder; the zip's hash is pinned anyway.
-        await Task.Run(() => ZipFile.ExtractToDirectory(PackZip, partial), cancellationToken).ConfigureAwait(false);
-        if (!IsCompletePack(partial))
-        {
-            await RetryAsync(() => Directory.Delete(partial, recursive: true)).ConfigureAwait(false);
-            File.Delete(PackZip);
-            throw new InvalidDataException("The GPU pack lacks some DLL.");
-        }
-
-        await RetryAsync(() =>
-        {
-            if (Directory.Exists(PackPath))
-            {
-                Directory.Delete(PackPath, recursive: true); // an incomplete one
-            }
-
-            Directory.Move(partial, PackPath);
-        }).ConfigureAwait(false);
-        File.Delete(PackZip);
-    }
-
-    /// <summary>Runs a file-system step, retrying while something else briefly holds the files.</summary>
-    private static async Task RetryAsync(Action step)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                step();
-                return;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < FolderAttempts)
-            {
-                await Task.Delay(FolderRetryDelay).ConfigureAwait(false);
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                throw new IOException("Voice files are in use.", ex);
-            }
-        }
     }
 
     /// <summary>Reports on the calling thread: <see cref="Progress{T}"/> would post every 1 MB chunk to the UI.</summary>

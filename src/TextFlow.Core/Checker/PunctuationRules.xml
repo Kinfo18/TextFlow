@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TextFlow's own punctuation rules for LanguageTool (V0.2 H6.3): what its Spanish rules leave out. Measured with
+     spikes/corrector/puntuacion.py; every rule prefers silence to a wrong suggestion. -->
+<!DOCTYPE category [
+  <!-- LanguageTool never goes back when it searches, so the words between a verb and the connector are written out:
+       one rule for each number of them (w). "verbo" is the verb itself right before the connector. -->
+  <!ENTITY antes '<token postag="V.[ISM].*" postag_regexp="yes"/>'>
+  <!ENTITY verbo '<token postag="V.[ISM].*" postag_regexp="yes"><exception regexp="yes">es|son|era|fue|sea|está|no|nada|cosa|un[oa]s?</exception></token>'>
+  <!ENTITY w '<token regexp="yes">[\p{L}\p{N}]+<exception regexp="yes">que|pero|porque|aunque|si</exception></token>'>
+  <!ENTITY palabra '<token regexp="yes">[\p{L}\p{N}]+<exception regexp="yes">y|e|o|u|ni|no|si|que|pero|porque|aunque|como|cuando|donde|aún|aun|tan|más|siendo|algo|un[oa]s?|alguien|nadie|nada|cosas?|gente</exception></token>'>
+  <!ENTITY frase '<exception scope="next" regexp="yes">[.,;:()«»"“”—–-]|que</exception>'>
+  <!ENTITY conjugado '<token postag="V.[IS].*" postag_regexp="yes"/>'>
+]>
+<category id="TEXTFLOW_PUNTUACION" name="Puntuación (TextFlow)">
+  <rule id="TF_HOLA" name="coma después de «hola»">
+    <pattern>
+      <token postag="SENT_START"/>
+      <token min="0" regexp="yes">[¡¿"«“]</token>
+      <marker><token>hola</token></marker>
+      <token regexp="yes">\p{L}+<exception regexp="yes">a|al|de|desde|y|e|o|en|con|para|por|otra|es|era|fue|no|mundo|hola</exception></token>
+    </pattern>
+    <message>El saludo se separa con coma.</message>
+    <suggestion>\3,</suggestion>
+    <example correction="Hola,"><marker>Hola</marker> Juan.</example>
+  </rule>
+  <rule id="TF_BUENOS_DIAS" name="coma después del saludo">
+    <pattern>
+      <or><token postag="SENT_START"/><token>,</token></or>
+      <token min="0" regexp="yes">[¡¿"«“]</token>
+      <marker>
+        <token regexp="yes">buenos|buenas</token>
+        <token regexp="yes">días|tardes|noches</token>
+      </marker>
+      <token regexp="yes">\p{L}+<exception regexp="yes">a|al|de|desde|y|e|o|u|en|con|para|por|que|son|no|pasamos|tengan?|tengas|nos</exception></token>
+    </pattern>
+    <message>El saludo se separa con coma.</message>
+    <suggestion>\3 \4,</suggestion>
+    <example correction="Buenas tardes,"><marker>Buenas tardes</marker> Juan.</example>
+  </rule>
+  <rule id="TF_HOLA_NOMBRE" name="coma después del nombre en un saludo">
+    <pattern>
+      <token>hola</token>
+      <token min="0">,</token>
+      <marker><token postag="NP.*" postag_regexp="yes"/></marker>
+      <token min="0" regexp="yes">¿</token>
+      <token regexp="yes">cómo|qué|cuándo|dónde|cuál|quién|gracias|buenos|buenas</token>
+    </pattern>
+    <message>El nombre de la persona a la que te diriges va entre comas.</message>
+    <suggestion>\3,</suggestion>
+    <example correction="Juan,">Hola, <marker>Juan</marker> cómo estás.</example>
+  </rule>
+  <rule id="TF_POR_FAVOR_INICIO" name="coma después de «por favor»">
+    <pattern>
+      <token postag="SENT_START"/>
+      <marker>
+        <token>por</token>
+        <token>favor</token>
+      </marker>
+      <token regexp="yes">\p{L}+<exception regexp="yes">de|del|y|o|que</exception></token>
+    </pattern>
+    <message>«Por favor» se separa con coma.</message>
+    <suggestion>\2 \3,</suggestion>
+    <example correction="Por favor,"><marker>Por favor</marker> envía la foto.</example>
+  </rule>
+  <rule id="TF_POR_FAVOR_FINAL" name="coma antes de «por favor»">
+    <pattern>
+      <marker><token regexp="yes">[\p{L}\p{N}]+<exception regexp="yes">y|o|un|el|al|del|de|pero|que|no|sí</exception></token></marker>
+      <token>por</token>
+      <token>favor</token>
+      <token regexp="yes">[.!?]</token>
+    </pattern>
+    <message>«Por favor» se separa con coma.</message>
+    <suggestion>\1,</suggestion>
+    <example correction="foto,">Envía la <marker>foto</marker> por favor.</example>
+  </rule>
+  <rule id="TF_NO_OBSTANTE" name="coma después de «no obstante»">
+    <pattern>
+      <token postag="SENT_START"/>
+      <marker>
+        <token>no</token>
+        <token>obstante</token>
+      </marker>
+      <token regexp="yes">\p{L}+<exception regexp="yes">lo|su|sus|esto|eso|ello|est[aeo]s?|es[ao]s?|dichos?|dichas?|que</exception></token>
+    </pattern>
+    <message>«No obstante» se separa con coma.</message>
+    <suggestion>\2 \3,</suggestion>
+    <example correction="No obstante,"><marker>No obstante</marker> seguimos esperando.</example>
+  </rule>
+  <rulegroup id="TF_PERO" name="puntuación antes de «pero»">
+    <rule><pattern><marker>&verbo;<token skip="6">pero&frase;</token></marker>&conjugado;</pattern><message>Antes de «pero» va una coma, o punto y coma si las frases son largas o ya llevan comas.</message><suggestion>\1, \2</suggestion><suggestion>\1; \2</suggestion></rule>
+    <rule><pattern>&antes;<marker>&palabra;<token skip="6">pero&frase;</token></marker>&conjugado;</pattern><message>Antes de «pero» va una coma, o punto y coma si las frases son largas o ya llevan comas.</message><suggestion>\2, \3</suggestion><suggestion>\2; \3</suggestion></rule>
+    <rule><pattern>&antes;&w;<marker>&palabra;<token skip="6">pero&frase;</token></marker>&conjugado;</pattern><message>Antes de «pero» va una coma, o punto y coma si las frases son largas o ya llevan comas.</message><suggestion>\3, \4</suggestion><suggestion>\3; \4</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;<marker>&palabra;<token skip="6">pero&frase;</token></marker>&conjugado;</pattern><message>Antes de «pero» va una coma, o punto y coma si las frases son largas o ya llevan comas.</message><suggestion>\4, \5</suggestion><suggestion>\4; \5</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;<marker>&palabra;<token skip="6">pero&frase;</token></marker>&conjugado;</pattern><message>Antes de «pero» va una coma, o punto y coma si las frases son largas o ya llevan comas.</message><suggestion>\5, \6</suggestion><suggestion>\5; \6</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;&w;<marker>&palabra;<token skip="6">pero&frase;</token></marker>&conjugado;</pattern><message>Antes de «pero» va una coma, o punto y coma si las frases son largas o ya llevan comas.</message><suggestion>\6, \7</suggestion><suggestion>\6; \7</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;&w;&w;<marker>&palabra;<token skip="6">pero&frase;</token></marker>&conjugado;</pattern><message>Antes de «pero» va una coma, o punto y coma si las frases son largas o ya llevan comas.</message><suggestion>\7, \8</suggestion><suggestion>\7; \8</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;&w;&w;&w;<marker>&palabra;<token skip="6">pero&frase;</token></marker>&conjugado;</pattern><message>Antes de «pero» va una coma, o punto y coma si las frases son largas o ya llevan comas.</message><suggestion>\8, \9</suggestion><suggestion>\8; \9</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_CONECTOR" name="punto y coma antes de un conector">
+    <rule><pattern><marker>&verbo;<or><token>sin</token><token>no</token><token>en</token></or><or><token>embargo</token><token>obstante</token><token>cambio</token></or></marker><token skip="6" regexp="yes">\p{L}+<exception regexp="yes">de|del|lo|su|sus|que|y|o|al|para|por|a</exception>&frase;</token>&conjugado;</pattern><message>Este conector une dos frases: va entre punto y coma, o punto, y coma.</message><suggestion>\1; \2 \3,</suggestion></rule>
+    <rule><pattern>&antes;<marker>&palabra;<or><token>sin</token><token>no</token><token>en</token></or><or><token>embargo</token><token>obstante</token><token>cambio</token></or></marker><token skip="6" regexp="yes">\p{L}+<exception regexp="yes">de|del|lo|su|sus|que|y|o|al|para|por|a</exception>&frase;</token>&conjugado;</pattern><message>Este conector une dos frases: va entre punto y coma, o punto, y coma.</message><suggestion>\2; \3 \4,</suggestion></rule>
+    <rule><pattern>&antes;&w;<marker>&palabra;<or><token>sin</token><token>no</token><token>en</token></or><or><token>embargo</token><token>obstante</token><token>cambio</token></or></marker><token skip="6" regexp="yes">\p{L}+<exception regexp="yes">de|del|lo|su|sus|que|y|o|al|para|por|a</exception>&frase;</token>&conjugado;</pattern><message>Este conector une dos frases: va entre punto y coma, o punto, y coma.</message><suggestion>\3; \4 \5,</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;<marker>&palabra;<or><token>sin</token><token>no</token><token>en</token></or><or><token>embargo</token><token>obstante</token><token>cambio</token></or></marker><token skip="6" regexp="yes">\p{L}+<exception regexp="yes">de|del|lo|su|sus|que|y|o|al|para|por|a</exception>&frase;</token>&conjugado;</pattern><message>Este conector une dos frases: va entre punto y coma, o punto, y coma.</message><suggestion>\4; \5 \6,</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;<marker>&palabra;<or><token>sin</token><token>no</token><token>en</token></or><or><token>embargo</token><token>obstante</token><token>cambio</token></or></marker><token skip="6" regexp="yes">\p{L}+<exception regexp="yes">de|del|lo|su|sus|que|y|o|al|para|por|a</exception>&frase;</token>&conjugado;</pattern><message>Este conector une dos frases: va entre punto y coma, o punto, y coma.</message><suggestion>\5; \6 \7,</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;&w;<marker>&palabra;<or><token>sin</token><token>no</token><token>en</token></or><or><token>embargo</token><token>obstante</token><token>cambio</token></or></marker><token skip="6" regexp="yes">\p{L}+<exception regexp="yes">de|del|lo|su|sus|que|y|o|al|para|por|a</exception>&frase;</token>&conjugado;</pattern><message>Este conector une dos frases: va entre punto y coma, o punto, y coma.</message><suggestion>\6; \7 \8,</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;&w;&w;<marker>&palabra;<or><token>sin</token><token>no</token><token>en</token></or><or><token>embargo</token><token>obstante</token><token>cambio</token></or></marker><token skip="6" regexp="yes">\p{L}+<exception regexp="yes">de|del|lo|su|sus|que|y|o|al|para|por|a</exception>&frase;</token>&conjugado;</pattern><message>Este conector une dos frases: va entre punto y coma, o punto, y coma.</message><suggestion>\7; \8 \9,</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;&w;&w;&w;<marker>&palabra;<or><token>sin</token><token>no</token><token>en</token></or><or><token>embargo</token><token>obstante</token><token>cambio</token></or></marker><token skip="6" regexp="yes">\p{L}+<exception regexp="yes">de|del|lo|su|sus|que|y|o|al|para|por|a</exception>&frase;</token>&conjugado;</pattern><message>Este conector une dos frases: va entre punto y coma, o punto, y coma.</message><suggestion>\8; \9 \10,</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_ASI_QUE" name="coma antes de «así que»">
+    <rule><pattern><marker>&verbo;<token>así</token><token>que</token></marker><token regexp="yes">\p{L}+</token></pattern><message>Antes de «así que» va una coma.</message><suggestion>\1, \2 \3</suggestion></rule>
+    <rule><pattern>&antes;<marker>&palabra;<token>así</token><token>que</token></marker><token regexp="yes">\p{L}+</token></pattern><message>Antes de «así que» va una coma.</message><suggestion>\2, \3 \4</suggestion></rule>
+    <rule><pattern>&antes;&w;<marker>&palabra;<token>así</token><token>que</token></marker><token regexp="yes">\p{L}+</token></pattern><message>Antes de «así que» va una coma.</message><suggestion>\3, \4 \5</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;<marker>&palabra;<token>así</token><token>que</token></marker><token regexp="yes">\p{L}+</token></pattern><message>Antes de «así que» va una coma.</message><suggestion>\4, \5 \6</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;<marker>&palabra;<token>así</token><token>que</token></marker><token regexp="yes">\p{L}+</token></pattern><message>Antes de «así que» va una coma.</message><suggestion>\5, \6 \7</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;&w;<marker>&palabra;<token>así</token><token>que</token></marker><token regexp="yes">\p{L}+</token></pattern><message>Antes de «así que» va una coma.</message><suggestion>\6, \7 \8</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;&w;&w;<marker>&palabra;<token>así</token><token>que</token></marker><token regexp="yes">\p{L}+</token></pattern><message>Antes de «así que» va una coma.</message><suggestion>\7, \8 \9</suggestion></rule>
+    <rule><pattern>&antes;&w;&w;&w;&w;&w;&w;<marker>&palabra;<token>así</token><token>que</token></marker><token regexp="yes">\p{L}+</token></pattern><message>Antes de «así que» va una coma.</message><suggestion>\8, \9 \10</suggestion></rule>
+  </rulegroup>
+</category>

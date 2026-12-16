@@ -1,0 +1,62 @@
+tipo	texto	esperado
+sentido	Esta es un test de dictadura.	Este es un test de dictado.
+sentido	Esto es un test de dictadura.	Esto es un test de dictado.
+sentido	El rider entregó el perdido.	El rider entregó el pedido.
+sentido	El cliente pide el rembolso de la orden, pero el local lo rechazo.	El cliente pide el reembolso de la orden, pero el local lo rechazó.
+sentido	Voy a cerrar el casa.	Voy a cerrar el caso.
+sentido	El cliente no recibió la comisa.	El cliente no recibió la comida.
+tilde	El cliente confirmo la dirección.	El cliente confirmó la dirección.
+tilde	Ayer cancele la orden.	Ayer cancelé la orden.
+tilde	El rider aun no llega.	El rider aún no llega.
+tilde	Necesito saber cuando llega el pedido.	Necesito saber cuándo llega el pedido.
+tilde	Dime donde está el rider.	Dime dónde está el rider.
+tilde	No se que hacer con el caso.	No sé qué hacer con el caso.
+tilde	Mas tarde reviso el caso.	Más tarde reviso el caso.
+tilde	Para mi está bien.	Para mí está bien.
+tilde	Tu pedido llegará pronto y tu lo recibirás.	Tu pedido llegará pronto y tú lo recibirás.
+tilde	Se lo envió a el.	Se lo envió a él.
+tilde	Esta en camino.	Está en camino.
+tilde	El cliente quiere que le de una solución.	El cliente quiere que le dé una solución.
+homofono	El pedido ya a sido entregado.	El pedido ya ha sido entregado.
+homofono	No ay stock en el local.	No hay stock en el local.
+homofono	El rider va ha llegar tarde.	El rider va a llegar tarde.
+homofono	Espero que halla llegado el pedido.	Espero que haya llegado el pedido.
+homofono	Hecho de menos la confirmación.	Echo de menos la confirmación.
+homofono	El cliente tubo un problema.	El cliente tuvo un problema.
+homofono	A echo el pago dos veces.	Ha hecho el pago dos veces.
+homofono	Valla a la sección de ayuda.	Vaya a la sección de ayuda.
+homofono	Asique cerré el caso.	Así que cerré el caso.
+homofono	No quiere pedido sino llega hoy.	No quiere pedido si no llega hoy.
+homofono	Por que no llegó el pedido?	¿Por qué no llegó el pedido?
+homofono	No llegó por que el rider canceló.	No llegó porque el rider canceló.
+concordancia	Los clientes está molestos.	Los clientes están molestos.
+concordancia	El pedidos llegaron tarde.	Los pedidos llegaron tarde. || El pedido llegaron tarde.
+concordancia	La reembolso fue aprobado.	El reembolso fue aprobado.
+concordancia	Las dirección es incorrecta.	La dirección es incorrecta.
+concordancia	Un orden pendiente.	Una orden pendiente.
+concordancia	El cupón está vencida.	El cupón está vencido.
+concordancia	Nosotros revisó el caso.	Nosotros revisamos el caso.
+concordancia	Esta ensayo es mía.	Este ensayo es mía. || Este ensayo es mío.
+concordancia	Esta es un caso nuevo.	Este es un caso nuevo. || Es un caso nuevo.
+concordancia	Esta es una informe.	Este es un informe. || Esta es un informe.
+concordancia	Hubieron varios errores.	Hubo varios errores.
+concordancia	Habían tres pedidos.	Había tres pedidos.
+ortografia	El cliente esta enbiando la foto.	El cliente esta enviando la foto.
+ortografia	Porfavor revise el caso.	Por favor revise el caso.
+ortografia	Se a cansela la orden.	Se a cancela la orden.
+ortografia	Ahi está el pedido.	Ahí está el pedido.
+ortografia	Tambien llamé al local.	También llamé al local.
+ortografia	El telefono no funciona.	El teléfono no funciona.
+ortografia	Grasias por esperar.	Gracias por esperar.
+ortografia	Te ayudo con mucho gusto, dejame revisar.	Te ayudo con mucho gusto, déjame revisar.
+ortografia	Osea que no llegó.	O sea que no llegó.
+ortografia	Haz click en el enlace.	Haz clic en el enlace.
+ortografia	El pedido se demoró aprosimadamente una hora.	El pedido se demoró aproximadamente una hora.
+ortografia	Enseguida lo reviso, graciaas.	Enseguida lo reviso, gracias.
+gramatica	Se le fue cancelado la orden.	Le fue cancelada la orden. || Se le canceló la orden.
+gramatica	Pienso de que llegará tarde.	Pienso que llegará tarde.
+gramatica	Me di cuenta que faltaba un producto.	Me di cuenta de que faltaba un producto.
+gramatica	En base a lo anterior, se aprueba.	Con base en lo anterior, se aprueba. || Sobre la base de lo anterior, se aprueba.
+gramatica	El cliente la dijo que no.	El cliente le dijo que no.
+gramatica	Si tendría stock, lo enviaría.	Si tuviera stock, lo enviaría.
+gramatica	Voy a volver a llamar de nuevo al cliente.	Voy a volver a llamar al cliente.

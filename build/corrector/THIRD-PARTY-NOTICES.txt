@@ -1,0 +1,19 @@
+TextFlow checker pack
+=====================
+
+This pack is not part of TextFlow's own code. TextFlow downloads it when the checker is turned on and runs it as a
+separate process.
+
+LanguageTool 6.8 (https://languagetool.org)
+  Licence: GNU Lesser General Public License 2.1 or later. Text: COPYING.txt.
+  Source: https://github.com/languagetool-org/languagetool, tag v6.8, commit e807fcde6a6506191e1470744d2345da28c26be6.
+  Change: built from that source, then every language except Spanish, English, Catalan and Portuguese was removed
+  (build/corrector/recortar.py in https://github.com/Kinfo18/TextFlow). Its code was not modified.
+  On the user's PC, TextFlow writes the user's own words and rules into spelling_custom.txt and grammar_custom.xml.
+  You may replace any file of LanguageTool in this folder with your own build.
+  Dictionaries and libraries it includes have their own licences: see the third-party-licenses folder.
+
+Eclipse Temurin 21.0.13.1+2 (https://adoptium.net)
+  Licence: GNU General Public License 2 with the Classpath Exception. Texts: java/legal.
+  Source: https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2
+  Change: reduced with jlink to the modules in build/corrector/java-modulos.txt.

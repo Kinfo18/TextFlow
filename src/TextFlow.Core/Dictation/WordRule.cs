@@ -2,7 +2,7 @@ namespace TextFlow.Core.Dictation;
 
 public enum WordRuleMode
 {
-    /// <summary>Only proposed, once the checker exists (H6.3): the user decides each time.</summary>
+    /// <summary>Only proposed by the checker (H6.3): the user decides each time.</summary>
     Suggest,
 
     /// <summary>Changed in every dictation, without asking.</summary>

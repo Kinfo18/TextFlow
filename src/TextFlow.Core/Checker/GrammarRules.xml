@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TextFlow's own grammar rules for LanguageTool (V0.2 H6.3): common mistakes its Spanish rules let through. Measured with
+     spikes/corrector/puntuacion.py and examen.py; every rule prefers silence to a wrong suggestion. -->
+<category id="TEXTFLOW_GRAMATICA" name="Gramática (TextFlow)">
+  <rule id="TF_ESTA_ES_UN" name="«esta es un»">
+    <pattern>
+      <marker><token regexp="yes">esta|esa</token></marker>
+      <token regexp="yes">es|era|fue|sería</token>
+      <token>un</token>
+      <token postag="[NA].*" postag_regexp="yes"><exception regexp="yes">h?[aá].*</exception><exception postag="NCF.*" postag_regexp="yes"/></token>
+    </pattern>
+    <message>No concuerda con «un».</message>
+    <suggestion><match no="1" regexp_match="(?iu)(e)(s)(t?)a" regexp_replace="$1$2$3e"/></suggestion>
+  </rule>
+  <rule id="TF_ESTE_ES_UNA" name="«este es una»">
+    <pattern>
+      <marker><token regexp="yes">este|ese</token></marker>
+      <token regexp="yes">es|era|fue|sería</token>
+      <token>una</token>
+      <token postag="NCF.*" postag_regexp="yes"><exception postag="NCM.*" postag_regexp="yes"/></token>
+    </pattern>
+    <message>No concuerda con «una».</message>
+    <suggestion><match no="1" regexp_match="(?iu)(e)(s)(t?)e" regexp_replace="$1$2$3a"/></suggestion>
+  </rule>
+  <rule id="TF_ES_UNA_MASCULINO" name="«es una informe»">
+    <pattern>
+      <token regexp="yes">es|era|fue|será|hay|había|tengo|tiene|necesito|necesita|envío|envié|hice|adjunto</token>
+      <marker><token>una</token></marker>
+      <token postag="NCMS.*" postag_regexp="yes"><exception postag="NCF.*|NCC.*|A.*" postag_regexp="yes"/></token>
+    </pattern>
+    <message>«\3» es masculino.</message>
+    <suggestion>un</suggestion>
+  </rule>
+  <rule id="TF_ES_UNA_COMUN" name="«es una ensayo»">
+    <pattern>
+      <token regexp="yes">es|era|fue|será|hay|había|tengo|tiene|necesito|necesita|hice|adjunto</token>
+      <marker><token>una</token></marker>
+      <!-- LanguageTool takes these for verbs after «una» -->
+      <token regexp="yes">informe|ensayo|pago|caso|envío|cambio|retraso|cobro|cargo|registro|correo|reclamo|aviso|error|pedido|reembolso|resumen|reporte|comentario|saludo</token>
+    </pattern>
+    <message>«\3» es masculino.</message>
+    <suggestion>un</suggestion>
+  </rule>
+  <rule id="TF_TUBO" name="«tubo» por «tuvo»">
+    <pattern>
+      <token><exception postag="D.*|A.*|SP.*|SENT_START|_PUNCT.*" postag_regexp="yes"/><exception regexp="yes">el|un|del|al|de|con|por|y|o</exception></token>
+      <marker><token>tubo</token></marker>
+      <token regexp="yes">un|una|unos|unas|que|problemas?|errores|error|dificultades</token>
+    </pattern>
+    <message>De «tener» se escribe «tuvo».</message>
+    <suggestion>tuvo</suggestion>
+  </rule>
+  <rule id="TF_VALLA" name="«valla» por «vaya»">
+    <pattern>
+      <token postag="SENT_START"/>
+      <marker><token>valla</token></marker>
+      <token regexp="yes">a|al|con|por|que|y|directamente|primero</token>
+    </pattern>
+    <message>De «ir» se escribe «vaya».</message>
+    <suggestion>vaya</suggestion>
+  </rule>
+  <rule id="TF_ASIQUE" name="«asique»">
+    <pattern><token regexp="yes">as[ií]que</token></pattern>
+    <message>Se escribe en dos palabras.</message>
+    <suggestion><match no="1" regexp_match="(?iu)(a)s[ií]que" regexp_replace="$1sí que"/></suggestion>
+  </rule>
+  <rulegroup id="TF_INTERROGATIVO" name="tilde en preguntas indirectas">
+    <rule>
+      <pattern>
+        <token regexp="yes">saber|dime|dígame|díganos|dinos|sé|sabe|sabes|sabemos|sabía|indícame|indíqueme|averiguar|averigua|pregunta|preguntó|preguntar|confirmar|verificar|explícame|explíqueme</token>
+        <marker><token>cuando</token></marker>
+        <token min="0" regexp="yes">se|le|les|lo|la|te|me|nos</token>
+        <token postag="V.I[PIS].*" postag_regexp="yes"/>
+      </pattern>
+      <message>En una pregunta indirecta lleva tilde.</message>
+      <suggestion>cuándo</suggestion>
+    </rule>
+    <rule>
+      <pattern>
+        <token regexp="yes">saber|dime|dígame|díganos|dinos|sé|sabe|sabes|sabemos|sabía|indícame|indíqueme|averiguar|averigua|pregunta|preguntó|preguntar|confirmar|verificar|explícame|explíqueme</token>
+        <marker><token>donde</token></marker>
+        <token min="0" regexp="yes">se|le|les|lo|la|te|me|nos</token>
+        <token postag="V.I[PIS].*" postag_regexp="yes"/>
+      </pattern>
+      <message>En una pregunta indirecta lleva tilde.</message>
+      <suggestion>dónde</suggestion>
+    </rule>
+    <rule>
+      <pattern>
+        <token regexp="yes">saber|dime|dígame|díganos|dinos|sé|sabe|sabes|sabemos|sabía|indícame|indíqueme|averiguar|averigua|pregunta|preguntó|preguntar|confirmar|verificar|explícame|explíqueme</token>
+        <marker><token>como</token></marker>
+        <token min="0" regexp="yes">se|le|les|lo|la|te|me|nos</token>
+        <token postag="V.I[PIS].*" postag_regexp="yes"/>
+      </pattern>
+      <message>En una pregunta indirecta lleva tilde.</message>
+      <suggestion>cómo</suggestion>
+    </rule>
+    <rule>
+      <pattern>
+        <token regexp="yes">saber|dime|dígame|díganos|dinos|sé|sabe|sabes|sabemos|sabía|indícame|indíqueme|averiguar|averigua|pregunta|preguntó|preguntar|confirmar|verificar|explícame|explíqueme</token>
+        <marker><token>quien</token></marker>
+        <token min="0" regexp="yes">se|le|les|lo|la|te|me|nos</token>
+        <token postag="V.I[PIS].*" postag_regexp="yes"/>
+      </pattern>
+      <message>En una pregunta indirecta lleva tilde.</message>
+      <suggestion>quién</suggestion>
+    </rule>
+    <rule>
+      <pattern>
+        <token regexp="yes">saber|dime|dígame|díganos|dinos|sé|sabe|sabes|sabemos|sabía|indícame|indíqueme|averiguar|averigua|pregunta|preguntó|preguntar|confirmar|verificar|explícame|explíqueme</token>
+        <marker><token>cuanto</token></marker>
+        <token min="0" regexp="yes">se|le|les|lo|la|te|me|nos</token>
+        <token postag="V.I[PIS].*" postag_regexp="yes"/>
+      </pattern>
+      <message>En una pregunta indirecta lleva tilde.</message>
+      <suggestion>cuánto</suggestion>
+    </rule>
+    <rule>
+      <pattern>
+        <token>no</token>
+        <token regexp="yes">se|sé|sabe|sabes|sabemos|sabía</token>
+        <marker><token>que</token></marker>
+        <token postag="V.N.*" postag_regexp="yes"/>
+        <token regexp="yes">con|al?|en|para|ahora|[.,;?!]</token>
+      </pattern>
+      <message>En una pregunta indirecta lleva tilde.</message>
+      <suggestion>qué</suggestion>
+    </rule>
+  </rulegroup>
+  <rule id="TF_A_ECHO" name="«a echo» por «ha hecho»">
+    <pattern>
+      <token regexp="yes">a|ha</token>
+      <token>echo</token>
+    </pattern>
+    <message>De «haber hecho» se escribe «ha hecho».</message>
+    <suggestion>ha hecho</suggestion>
+  </rule>
+  <rule id="TF_SE_LE_FUE" name="«se le fue cancelado»">
+    <pattern>
+      <marker>
+        <token>se</token>
+        <token regexp="yes">les?</token>
+      </marker>
+      <token regexp="yes">fue|fueron</token>
+      <token postag="V.P.*" postag_regexp="yes"/>
+    </pattern>
+    <message>Sobra «se»: «le fue cancelada» o «se le canceló».</message>
+    <suggestion>\2</suggestion>
+  </rule>
+  <rule id="TF_LA_DIJO_QUE" name="«la dijo que»">
+    <pattern>
+      <marker><token regexp="yes">las?</token></marker>
+      <token regexp="yes">dije|dijo|dijeron|dijimos|diga|digo|dice|dicen|informo|informó|expliqué|explicó</token>
+      <token>que</token>
+    </pattern>
+    <message>A quien se le dice algo: «le».</message>
+    <suggestion><match no="1" regexp_match="(?iu)(l)a(s?)" regexp_replace="$1e$2"/></suggestion>
+  </rule>
+  <rule id="TF_SI_CONDICIONAL" name="«si tendría»">
+    <pattern>
+      <token postag="SENT_START"/>
+      <token>si</token>
+      <token min="0" regexp="yes">no|se|me|te|le|les|lo|la|los|las|nos</token>
+      <marker><token postag="V.IC.*" postag_regexp="yes"/></marker>
+    </pattern>
+    <message>Después de «si» va «tuviera», no «tendría».</message>
+    <suggestion><match no="4" postag="(V.)IC(..).*" postag_regexp="yes" postag_replace="$1SI$2.*"/></suggestion>
+  </rule>
+  <rule id="TF_VOLVER_DE_NUEVO" name="«volver a … de nuevo»">
+    <pattern>
+      <token inflected="yes">volver</token>
+      <token>a</token>
+      <marker>
+        <token postag="V.N.*" postag_regexp="yes"/>
+        <token regexp="yes">de|otra</token>
+        <token regexp="yes">nuevo|vez</token>
+      </marker>
+    </pattern>
+    <message>«Volver a» ya significa «de nuevo».</message>
+    <suggestion>\3</suggestion>
+  </rule>
+  <rule id="TF_DICTADURA" name="«dictadura» por «dictado»">
+    <pattern>
+      <token regexp="yes">test|tests|prueba|pruebas|texto|frase|ejemplo|función|error|errores|modo</token>
+      <token>de</token>
+      <marker><token>dictadura</token></marker>
+    </pattern>
+    <message>¿Querías decir «dictado»?</message>
+    <suggestion>dictado</suggestion>
+  </rule>
+  <rule id="TF_EL_PERDIDO" name="«perdido» por «pedido»">
+    <pattern>
+      <token regexp="yes">entregar|entregó|entregue|recibir|recibió|recibí|canceló|cancelar|cancelé|pagó|confirmó|confirmar|revisar|revisé|llevar|recoger|recogió</token>
+      <token regexp="yes">el|un|su|tu|mi</token>
+      <marker><token>perdido</token></marker>
+    </pattern>
+    <message>¿Querías decir «pedido»?</message>
+    <suggestion>pedido</suggestion>
+  </rule>
+</category>
