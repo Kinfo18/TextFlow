@@ -10,7 +10,7 @@ public enum VoiceWorkerState
     Ready,
     /// <summary>The worker ended unexpectedly; waiting before the next start.</summary>
     Restarting,
-    /// <summary>Too many crashes in a row: no more restarts until <see cref="VoiceWorkerSupervisor.Start"/> is called again.</summary>
+    /// <summary>Too many crashes in a row: no more restarts until <see cref="VoiceWorkerSupervisor.Start"/>, a new dictation or a resume.</summary>
     Faulted,
 }
 
@@ -30,6 +30,10 @@ public enum VoiceWorkerExitReason
     ProtocolError,
     /// <summary>TextFlow replaced it to free the speech model after <see cref="VoiceWorkerOptions.ModelIdleTimeout"/>.</summary>
     ModelIdle,
+    /// <summary>A transcription failed: the GPU or the model may be gone, so TextFlow replaced it (H5.1).</summary>
+    ModelFailed,
+    /// <summary>The PC came back from sleep with the model loaded: TextFlow replaced it, the GPU may have been reset (H5.1).</summary>
+    Resumed,
 }
 
 /// <summary>The voice worker is up and answered the handshake.</summary>

@@ -411,3 +411,17 @@ Pendiente: la mayoría de las frases muy rápidas con errores pasan el umbral (a
 - Si la tecla sigue pulsada a los 70 s (antes 65) el dictado termina solo, por si el hook perdió la tecla soltada. Con Ctrl
   pulsado no se puede pegar: en la prueba del usuario la inserción falló a los 3 s y el texto acabó en el portapapeles.
   Ahora el texto **espera a que se suelte la tecla** (30 s como máximo) y entonces se escribe.
+
+## Recuperación tras suspender o perder la GPU (V0.2 H5.1, 2026-12-16)
+- **Problema:** si la GPU se pierde, el worker sigue respondiendo a los pings y reutiliza el modelo roto. Cada dictado
+  fallaba hasta la liberación por inactividad (15 min). Tras 5 caídas, la única salida era apagar y encender el dictado.
+- **Al reanudar** (`ResumeNotifier`, `PowerRegisterSuspendResumeNotification` con callback, sin ventana): si el modelo estaba
+  cargado se cambia el worker por uno nuevo (`Resumed`). Si hay un dictado en curso, se espera a que termine. El modelo
+  no se precarga: el primer dictado paga la carga en frío.
+- **Transcripción fallida** (`Unknown`, `ModelNotLoaded`): worker nuevo (`ModelFailed`), o al terminar la
+  frase siguiente si ya se estaba dictando. La frase que falló se pierde. No cuenta como caída, porque solo ocurre cuando el usuario dicta.
+- **Rendido (`Faulted`):** un dictado nuevo o una reanudación vuelve a intentarlo.
+- **Registro:** `SystemResumed` y `VoiceWorkerExited` con `Resumed` o `ModelFailed`.
+
+Prueba real (2026-12-16, S3, 2 h 44 min suspendido con el modelo cargado): worker nuevo listo 1,5 s después del aviso de
+reanudación, modelo cargado en 2,6 s y el primer dictado insertado bien. La pérdida de GPU solo está probada con tests.

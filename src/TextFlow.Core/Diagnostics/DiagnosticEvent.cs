@@ -59,6 +59,9 @@ public sealed record HookReinstalled(
 
 public sealed record EngineStateChanged(DateTimeOffset At, EngineState State) : DiagnosticEvent(At);
 
+/// <summary>The PC came back from sleep or hibernation (V0.2 H5.1).</summary>
+public sealed record SystemResumed(DateTimeOffset At) : DiagnosticEvent(At);
+
 /// <summary>A library was installed in the engine (startup, file changed, user picked another backup).</summary>
 public sealed record LibraryLoaded(DateTimeOffset At, int Menus, int Commands, int DirectTriggers, int Issues) : DiagnosticEvent(At);
 

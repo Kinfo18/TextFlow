@@ -9,6 +9,8 @@ namespace TextFlow.Core.Voice;
 /// after <see cref="VoiceWorkerOptions.MaxCrashes"/> crashes in <see cref="VoiceWorkerOptions.CrashWindow"/>.
 /// The speech model loads on demand (<see cref="EnsureModelAsync"/>) and, unused for
 /// <see cref="VoiceWorkerOptions.ModelIdleTimeout"/>, is freed by replacing the worker with a fresh one (H1.3).
+/// The same replacement recovers a model that stopped working: after a failed transcription, and after the PC resumes
+/// from sleep (<see cref="NotifyResumed"/>, H5.1).
 /// Everything runs on the thread pool, in another process: expansions never wait for it.
 /// </summary>
 public sealed class VoiceWorkerSupervisor : IAsyncDisposable
@@ -35,6 +37,12 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
     private long _lastUse;
     private bool _modelLoaded;
 
+    // A dictation holds the worker between its requests too: while the microphone is open and until the kept phrases
+    // are transcribed. Replacing the worker then would lose what the user said.
+    private bool _capturing;
+    private int _keptPhrases;
+    private VoiceWorkerExitReason? _replaceWhenQuiet;
+
     public VoiceWorkerSupervisor(
         IVoiceWorkerLauncher launcher, IDiagnosticSink sink, TimeProvider? time = null, VoiceWorkerOptions? options = null)
     {
@@ -59,11 +67,32 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
     }
 
     /// <summary>Starts the worker; also the way out of <see cref="VoiceWorkerState.Faulted"/>. No-op while running.</summary>
-    public void Start()
+    public void Start() => Start(onlyIfFaulted: false);
+
+    /// <summary>
+    /// The PC came back from sleep (H5.1). The GPU may have been reset, and a model loaded before it fails or hangs on the
+    /// next phrase while the worker still answers pings: replace that worker, once no dictation is using it.
+    /// </summary>
+    public void NotifyResumed()
     {
         lock (_gate)
         {
-            if (!StartLocked())
+            _crashes.Clear(); // what failed around the suspend says nothing about now
+            if (_session is not null && _modelLoaded)
+            {
+                _replaceWhenQuiet = VoiceWorkerExitReason.Resumed;
+                ReplaceIfQuiet();
+            }
+        }
+
+        Start(onlyIfFaulted: true);
+    }
+
+    private void Start(bool onlyIfFaulted)
+    {
+        lock (_gate)
+        {
+            if ((onlyIfFaulted && !IsWaitingForRetry) || !StartLocked())
             {
                 return;
             }
@@ -82,13 +111,21 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
         }
     }
 
-    /// <summary>The body of <see cref="Start"/>, inside the lock; true when it moved the state to Starting.</summary>
+    /// <summary>
+    /// The loop gave up and waits for <see cref="_retry"/>; read inside the lock. A loop that is being stopped can leave
+    /// a retry nobody waits for: completing that one would announce a start that never comes.
+    /// </summary>
+    private bool IsWaitingForRetry => _retry is not null && _run is { IsCancellationRequested: false };
+
+    /// <summary>The body of <see cref="Start()"/>, inside the lock; true when it moved the state to Starting.</summary>
     private bool StartLocked()
     {
-        if (_retry is { } retry)
+        var retry = _retry;
+        var waiting = IsWaitingForRetry;
+        _retry = null;
+        if (waiting)
         {
-            _retry = null;
-            retry.TrySetResult();
+            retry!.TrySetResult();
             _state = VoiceWorkerState.Starting;
             SignalChanged();
             return true;
@@ -177,9 +214,18 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
     /// <exception cref="VoiceRequestException">No microphone, access denied, already capturing…</exception>
     public async Task<string> StartCaptureAsync(string? microphoneId, CancellationToken cancellationToken)
     {
-        var reply = await RequestAsync<CaptureStartedReply>(
-            id => new StartCaptureRequest(id, microphoneId), _options.RequestTimeout, cancellationToken).ConfigureAwait(false);
-        return reply.MicrophoneName;
+        var session = await AcquireSessionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var reply = await session.RequestAsync<CaptureStartedReply>(
+                id => new StartCaptureRequest(id, microphoneId), _options.RequestTimeout, cancellationToken).ConfigureAwait(false);
+            UpdateIfCurrent(session, () => _capturing = true);
+            return reply.MicrophoneName;
+        }
+        finally
+        {
+            ReleaseSession();
+        }
     }
 
     /// <summary>
@@ -187,14 +233,33 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
     /// <see cref="TranscribeAsync"/>; without it the audio is zeroed (a cancelled or discarded hold).
     /// </summary>
     /// <exception cref="VoiceRequestException">Not capturing.</exception>
-    public Task<CaptureStoppedReply> StopCaptureAsync(bool keepAudio, CancellationToken cancellationToken) =>
-        RequestAsync<CaptureStoppedReply>(id => new StopCaptureRequest(id, keepAudio), _options.RequestTimeout, cancellationToken);
+    public async Task<CaptureStoppedReply> StopCaptureAsync(bool keepAudio, CancellationToken cancellationToken)
+    {
+        var session = await AcquireSessionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var reply = await session.RequestAsync<CaptureStoppedReply>(
+                id => new StopCaptureRequest(id, keepAudio), _options.RequestTimeout, cancellationToken).ConfigureAwait(false);
+            if (keepAudio)
+            {
+                UpdateIfCurrent(session, () => _keptPhrases++);
+            }
+
+            return reply;
+        }
+        finally
+        {
+            UpdateIfCurrent(session, () => _capturing = false); // even if it failed: nobody will ask again
+            ReleaseSession();
+        }
+    }
 
     /// <summary>
     /// Transcribes the phrase kept by the <see cref="StopCaptureAsync"/> whose reply had id <paramref name="audioId"/>
     /// (V0.2 H2.1). No need to wait for <see cref="EnsureModelAsync"/> first: the worker waits for a load still running.
     /// Every kept phrase must be transcribed, even one no longer wanted, so the worker zeroes it. A decode that hangs past
-    /// <see cref="VoiceWorkerOptions.TranscribeTimeout"/> gets the worker killed and restarted, as a hung one.
+    /// <see cref="VoiceWorkerOptions.TranscribeTimeout"/> gets the worker killed and restarted, as a hung one. One that
+    /// fails gets the worker replaced as soon as no other phrase is using it: it would go on using the same broken model (a GPU lost in a suspend).
     /// </summary>
     /// <exception cref="VoiceRequestException">No kept audio, or no model loaded.</exception>
     /// <exception cref="VoiceWorkerUnavailableException">Not running, or it went away while transcribing.</exception>
@@ -212,8 +277,15 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
             Abort(session, VoiceWorkerExitReason.Hung);
             throw;
         }
+        catch (VoiceRequestException ex) when (ex.Code is VoiceErrorCode.Unknown or VoiceErrorCode.ModelNotLoaded)
+        {
+            // ModelNotLoaded too: the worker picks its CUDA runtime once, so only a new process can retry a failed load.
+            UpdateIfCurrent(session, () => _replaceWhenQuiet = VoiceWorkerExitReason.ModelFailed); // by ReleaseSession
+            throw;
+        }
         finally
         {
+            UpdateIfCurrent(session, () => _keptPhrases = Math.Max(0, _keptPhrases - 1));
             ReleaseSession();
         }
     }
@@ -266,15 +338,39 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
 
     public async ValueTask DisposeAsync() => await StopAsync().ConfigureAwait(false);
 
-    private void SetModelLoaded(VoiceWorkerSession session, bool loaded)
+    private void SetModelLoaded(VoiceWorkerSession session, bool loaded) =>
+        UpdateIfCurrent(session, () => _modelLoaded = loaded);
+
+    /// <summary>Runs <paramref name="update"/> inside the lock, unless another worker took over from that one.</summary>
+    private void UpdateIfCurrent(VoiceWorkerSession session, Action update)
     {
         lock (_gate)
         {
             if (_session == session)
             {
-                _modelLoaded = loaded;
+                update();
             }
         }
+    }
+
+    /// <summary>Does the replacement left pending, if no dictation is using the worker; call inside the lock.</summary>
+    private void ReplaceIfQuiet()
+    {
+        if (_replaceWhenQuiet is { } reason && _session is not null && _requestsInFlight == 0 && !_capturing && _keptPhrases == 0)
+        {
+            Replace(reason);
+        }
+    }
+
+    /// <summary>
+    /// Ends the current worker for a fresh one, not counted as a crash; call inside the lock. The session stops being
+    /// handed out in the same step, so the next request waits for the fresh worker instead of failing with this one.
+    /// </summary>
+    private void Replace(VoiceWorkerExitReason reason)
+    {
+        _session = null;
+        _abort.TrySetResult(reason);
+        SignalChanged();
     }
 
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -299,6 +395,7 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
     /// </summary>
     private async Task<VoiceWorkerSession> AcquireSessionAsync(CancellationToken cancellationToken)
     {
+        Start(onlyIfFaulted: true); // the user asking again is worth another try (H5.1)
         var since = _time.GetTimestamp();
         while (true)
         {
@@ -344,6 +441,7 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
         {
             _requestsInFlight--;
             _lastUse = _time.GetTimestamp();
+            ReplaceIfQuiet();
         }
     }
 
@@ -356,6 +454,9 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
             if (session is not null)
             {
                 _modelLoaded = false;
+                _capturing = false;
+                _keptPhrases = 0;
+                _replaceWhenQuiet = null;
                 _lastUse = _time.GetTimestamp();
                 _abort = new TaskCompletionSource<VoiceWorkerExitReason>(TaskCreationOptions.RunContinuationsAsynchronously);
             }
@@ -396,7 +497,7 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
                     return;
                 }
 
-                if (reason == VoiceWorkerExitReason.ModelIdle)
+                if (reason is VoiceWorkerExitReason.ModelIdle or VoiceWorkerExitReason.ModelFailed or VoiceWorkerExitReason.Resumed)
                 {
                     continue; // a planned replacement, not a crash: the fresh worker starts right away
                 }

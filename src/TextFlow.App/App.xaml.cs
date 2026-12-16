@@ -50,6 +50,7 @@ public partial class App : Application, IDisposable
     private DictationOrb? _orb;
     private DictationSetup? _dictationSetup;
     private VoiceWorkerSupervisor? _voice;
+    private ResumeNotifier? _resume;
     private MainWindow? _window;
     private bool _exiting;
 
@@ -281,6 +282,7 @@ public partial class App : Application, IDisposable
         StartPauseHotkey(ui, tray);
         StartPalette();
         StartDictationSetup(sink);
+        StartResumeNotifier(sink);
 
         var updater = new AppUpdater(RecordFault);
         updater.UpdateReady += () => ui.TryEnqueue(() =>
@@ -306,6 +308,23 @@ public partial class App : Application, IDisposable
         if (_settings.VoiceEnabled)
         {
             _ = _dictationSetup.EnableAsync();
+        }
+    }
+
+    /// <summary>V0.2 H5.1: a suspend can take the GPU away from the voice worker; the next dictation must work anyway.</summary>
+    private void StartResumeNotifier(IDiagnosticSink sink)
+    {
+        try
+        {
+            _resume = new ResumeNotifier(() =>
+            {
+                sink.Record(new SystemResumed(DateTimeOffset.UtcNow));
+                _voice?.NotifyResumed();
+            });
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            RecordFault(ex); // a failed transcription still replaces the worker
         }
     }
 
@@ -720,6 +739,7 @@ public partial class App : Application, IDisposable
         try
         {
             _updater?.Dispose();
+            _resume?.Dispose();
             _dictationSetup?.Dispose();
             _pauseHotkey?.Dispose();
             _paletteHotkey?.Dispose();

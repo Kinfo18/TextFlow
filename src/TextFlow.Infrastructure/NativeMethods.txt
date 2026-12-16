@@ -113,3 +113,8 @@ CreateJobObject
 SetInformationJobObject
 AssignProcessToJobObject
 JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+// Resume from sleep
+PowerRegisterSuspendResumeNotification
+PowerUnregisterSuspendResumeNotification
+DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS
+PBT_APMRESUMEAUTOMATIC
