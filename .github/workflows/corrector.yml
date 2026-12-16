@@ -33,8 +33,8 @@ jobs:
           mkdir -p work/out
           curl -fsSL --retry 5 -o work/jdk.zip "$JDK_URL"
           echo "$JDK_SHA256  work/jdk.zip" | sha256sum -c -
-          unzip -q work/jdk.zip -d work/jdk
-          echo "JAVA_HOME=$(cygpath -w "$(ls -d "$PWD"/work/jdk/*/)")" >> "$GITHUB_ENV"
+          python -m zipfile -e work/jdk.zip work/jdk
+          echo "JAVA_HOME=$(cygpath -w "$(ls -d "$PWD"/work/jdk/*/ | sed "s:/$::")")" >> "$GITHUB_ENV"
 
       - name: Build LanguageTool
         run: |
