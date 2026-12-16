@@ -16,8 +16,23 @@ Windows. Equipo de casa; falta el del trabajo. Para publicar habrá que fijar un
 | Arranque | 1,6 s, más 1,8–2 s en la primera revisión | — |
 | Disco sin recortar | 405 MB + 146 MB de Java | — |
 
-Con 256 MB basta para una petición a la vez. Escucha solo en `127.0.0.1` y su registro no contiene el texto revisado
-(sin `--verbose`). No se midió un paquete recortado a español.
+Estas cifras son solo con español. Con detección automática hacen falta 512 MB (ver «Paquete recortado»). Escucha solo en `127.0.0.1` y su registro no contiene el texto revisado
+(sin `--verbose`).
+
+## Paquete recortado (`recorte.py`, 2026-12-16)
+| Idiomas | Disco | ZIP | Avisos distintos del completo | Texto en inglés con `language=auto` |
+|---|---|---|---|---|
+| Todos | 420 MB | 262 MB | — | Lo detecta: 0 avisos si está bien |
+| es, ca, pt | 129 MB | 99 MB | 0/100 | Lo toma por catalán o español: 9 y 13 avisos |
+| **es, en, ca, pt** | 157 MB | 115 MB | 0/100 | Lo detecta, igual que el completo |
+
+- **Solo español no arranca:** el detector de idioma (`CommonWordsDetector`) exige también catalán y portugués.
+- **Conviene dejar el inglés** (16 MB más de descarga): sin él, los textos en inglés salen llenos de avisos falsos.
+- Recortar no cambió ningún aviso en las 100 frases: ni mejora ni empeora el acierto en español.
+- **Con 256 MB no basta:** tras español e inglés, un texto en portugués agotó la memoria y la petición quedó sin respuesta, también
+  en el paquete completo. Con 512 MB respondió siempre, con 542–654 MB en uso (umbral: 800 MB).
+- Las peticiones `auto` imitan a la extensión; sus parámetros exactos no se capturaron.
+- Java no se recortó: hace falta un JDK (`jlink`). Sin recortarlo, la descarga sería de unos 164 MB.
 
 ## Acierto (`ajuste.py`, `frases.tsv` y corpus del dictado)
 | | De fábrica | Con vocabulario | Y sin `DIACRITICS_OTHERS` |
@@ -55,4 +70,4 @@ en modo exigente (`level=picky`). Recomendación: no hacerlo automático; inclui
 - El corrector solo sugiere, y basta con que funcione en el navegador.
 
 ## Pendiente para H6.3
-- Medir en el PC del trabajo, fijar versión y recortar el paquete a español.
+- Medir en el PC del trabajo, fijar versión, construir el paquete con es, en, ca y pt, recortar Java y arrancar con `-Xmx512m`.

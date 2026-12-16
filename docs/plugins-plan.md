@@ -75,7 +75,7 @@ En `spikes/`, sin tocar la app. Medir:
 El subrayado propio **no** se aprueba aquí: exige leer el campo de otras apps, dibujar encima y seguir el scroll. Ya vimos páginas del trabajo que no respondían en 150 ms.
 
 ### H6.3 — Corrector (solo si H6.2 lo aprueba)
-- TextFlow descarga (con `ResumableDownloader` y hash fijo), arranca, vigila y apaga el servidor. Paquete construido por GitHub Actions, como `voz-gpu-1`, con las licencias.
+- TextFlow descarga (con `ResumableDownloader` y hash fijo), arranca, vigila y apaga el servidor. Paquete construido por GitHub Actions, como `voz-gpu-1`, con las licencias. Lleva español, inglés, catalán y portugués y arranca con `-Xmx512m` ([por qué](../spikes/corrector/README.md#paquete-recortado-recortepy-2026-12-16)).
 - Proceso aparte atado a un Job Object, como el worker de voz; escucha solo en `localhost`. Apagado por defecto; si el puerto 8081 está ocupado, avisa.
 - «Mis reglas» `Suggest` y las palabras de `DictationVocabulary` se convierten en reglas del servidor; al cambiarlas se reinicia.
 - La tarjeta muestra estado, memoria y cómo configurar la extensión.
