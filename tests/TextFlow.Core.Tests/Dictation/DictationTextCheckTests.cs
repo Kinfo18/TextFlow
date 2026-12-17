@@ -66,6 +66,15 @@ public sealed class DictationTextCheckTests
     }
 
     [Fact]
+    public void EngineWithoutConfidence_IsNotDoubted()
+    {
+        var parakeet = Clear with { Confidence = null };
+
+        Assert.Equal(DictationDoubt.None, DictationTextCheck.Evaluate("Solicito al rider", parakeet));
+        Assert.Equal(DictationDoubt.KnownInvention, DictationTextCheck.Evaluate("Gracias por ver el video", parakeet));
+    }
+
+    [Fact]
     public void WithoutQuality_OnlyTheTextIsJudged()
     {
         Assert.Equal(DictationDoubt.None, DictationTextCheck.Evaluate("Solicito al rider", null));

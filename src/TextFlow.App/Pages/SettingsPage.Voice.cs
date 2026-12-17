@@ -1,7 +1,10 @@
+using System.Globalization;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using TextFlow.App.Dictation;
 using TextFlow.Core.Dictation;
+using TextFlow.Core.Voice;
 using Windows.System;
 
 namespace TextFlow.App.Pages;
@@ -136,9 +139,46 @@ public sealed partial class SettingsPage
             VoiceProgressText.Text = DictationStatusText.Progress(status);
         }
 
-        // Without a setup (startup failed) nothing is known about the files: do not announce a download.
-        var text = DictationStatusText.Message(status, App.Current.DictationSetup?.Installed ?? true, key);
+        var setup = App.Current.DictationSetup;
+        var text = DictationStatusText.Message(status, setup, key);
         VoiceStatus.Text = text ?? string.Empty;
         VoiceStatus.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+        ShowVoiceEngine(setup);
+    }
+
+    /// <summary>V0.2 H4.2: only with NVIDIA; without it the CPU is the engine anyway.</summary>
+    private void ShowVoiceEngine(DictationSetup? setup)
+    {
+        VoiceEnginePanel.Visibility = setup is { NoNvidia: false } ? Visibility.Visible : Visibility.Collapsed;
+        var engine = App.Current.DictationEngine;
+        _voiceSyncing = true;
+        VoiceEngineBox.SelectedIndex = (int)engine;
+        _voiceSyncing = false;
+        VoiceEngineDescription.Text = engine switch
+        {
+            DictationEngine.GpuWithCpuFallback => string.Create(
+                CultureInfo.CurrentCulture,
+                $"Si la tarjeta está ocupada (un juego) o falla, dicta con el procesador, más lento y algo menos preciso. Descarga unos {DictationStatusText.CpuModelMegabytes:N0} MB más."),
+            DictationEngine.Cpu => "Siempre con el procesador: no ocupa la tarjeta, pero es más lento y algo menos preciso.",
+            _ => "La tarjeta NVIDIA: lo más rápido y preciso.",
+        };
+    }
+
+    private async void OnVoiceEngineChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || _voiceSyncing || VoiceEngineBox.SelectedIndex < 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await App.Current.SetDictationEngineAsync((DictationEngine)VoiceEngineBox.SelectedIndex);
+            ShowVoiceEngine(App.Current.DictationSetup);
+        }
+        catch (Exception ex)
+        {
+            App.Current.RecordFault(ex); // async void: never let it escape
+        }
     }
 }

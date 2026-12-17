@@ -29,7 +29,7 @@ internal sealed class WorkerLoop : IDisposable
     // Only touched on the pipe loop.
     private readonly List<(long Id, short[] Audio)> _kept = [];
     private Task<ILoadedSpeechModel>? _model;
-    private string? _modelPath;
+    private LoadModelRequest? _modelFiles; // the files of _model; its Id is not compared
 
     public WorkerLoop(Stream pipe, IMicrophones microphones, ISpeechModels models, CaptureBuffer? buffer = null)
     {
@@ -304,7 +304,7 @@ internal sealed class WorkerLoop : IDisposable
             var model = await load.ConfigureAwait(false);
             reply = joined
                 ? new ModelLoadedReply(request.Id, model.Runtime, 0, 0, WasLoaded: true)
-                : new ModelLoadedReply(request.Id, model.Runtime, model.LoadMs, model.WarmupMs, WasLoaded: false);
+                : new ModelLoadedReply(request.Id, model.Runtime, model.LoadMs, model.WarmupMs, WasLoaded: false, model.GpuFailure);
         }
         catch (SpeechModelException ex)
         {
@@ -330,13 +330,13 @@ internal sealed class WorkerLoop : IDisposable
     {
         lock (_modelGate)
         {
-            if (_model is { IsFaulted: false, IsCanceled: false } current && _modelPath == request.ModelPath)
+            if (_model is { IsFaulted: false, IsCanceled: false } current && SameFiles(_modelFiles, request))
             {
                 return (current, true);
             }
 
             var previous = _model;
-            _modelPath = request.ModelPath;
+            _modelFiles = request;
             _model = Task.Run(async () =>
             {
                 if (previous is not null)
@@ -357,11 +357,15 @@ internal sealed class WorkerLoop : IDisposable
                     }
                 }
 
-                return _models.Load(request.ModelPath, request.GpuPackPath);
+                return _models.Load(request);
             });
             return (_model, false);
         }
     }
+
+    private static bool SameFiles(LoadModelRequest? loaded, LoadModelRequest request) =>
+        loaded is not null && loaded.ModelPath == request.ModelPath && loaded.GpuPackPath == request.GpuPackPath
+        && loaded.CpuModelPath == request.CpuModelPath;
 
     /// <summary>Whole frames only, one at a time: the loop and a finished model load both answer on this pipe.</summary>
     private async Task SendAsync(VoiceMessage message, CancellationToken cancellationToken)

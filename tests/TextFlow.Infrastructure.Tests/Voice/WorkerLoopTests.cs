@@ -376,6 +376,21 @@ public sealed class WorkerLoopTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task TurningTheCpuFallbackOn_LoadsAgain()
+    {
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "turbo.bin", @"C:\pack"));
+        var old = _models.Current!;
+
+        var reply = Assert.IsType<ModelLoadedReply>(
+            await RequestAsync(id => new LoadModelRequest(id, "turbo.bin", @"C:\pack", @"C:\parakeet")));
+
+        Assert.False(reply.WasLoaded);
+        Assert.True(old.Disposed);
+        Assert.Equal(2, _models.Loads);
+    }
+
+    [Fact]
     public async Task Dispose_FreesTheLoadedModel()
     {
         await HelloAsync();
@@ -513,10 +528,10 @@ public sealed class WorkerLoopTests : IAsyncDisposable
 
         public void Dispose() => _open.Dispose();
 
-        public ILoadedSpeechModel Load(string modelPath, string? gpuPackPath)
+        public ILoadedSpeechModel Load(LoadModelRequest request)
         {
             _open.Wait(TimeSpan.FromSeconds(5));
-            LastRequest = (modelPath, gpuPackPath);
+            LastRequest = (request.ModelPath, request.GpuPackPath);
             if (FailWith is { } code)
             {
                 throw new SpeechModelException(code);

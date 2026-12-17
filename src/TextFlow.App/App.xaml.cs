@@ -304,8 +304,8 @@ public partial class App : Application, IDisposable
     private void StartDictationSetup(IDiagnosticSink sink)
     {
         var paths = Services.GetRequiredService<AppPaths>();
-        var files = VoiceModelFiles.In(paths.Root);
-        _dictationSetup = new DictationSetup(files, () => StartVoiceAsync(sink, files), StopVoiceAsync, SetVoiceEnabled, sink);
+        _dictationSetup = new DictationSetup(
+            paths.Root, () => _settings.DictationEngine, files => StartVoiceAsync(sink, files), StopVoiceAsync, SetVoiceEnabled, sink);
         StartPlugins(_dictationSetup, paths, sink);
         if (_settings.VoiceEnabled)
         {
@@ -346,6 +346,21 @@ public partial class App : Application, IDisposable
         SaveSettings();
         _engine?.SetDictationWords(words);
         CheckerContentChanged();
+    }
+
+    /// <summary>V0.2 H4.2: the engine chosen for a PC with NVIDIA (GPU, GPU with CPU fallback, CPU).</summary>
+    internal DictationEngine DictationEngine => _settings.DictationEngine;
+
+    internal Task SetDictationEngineAsync(DictationEngine engine)
+    {
+        if (_settings.DictationEngine == engine)
+        {
+            return Task.CompletedTask;
+        }
+
+        _settings = _settings with { DictationEngine = engine };
+        SaveSettings();
+        return _dictationSetup?.EngineChangedAsync() ?? Task.CompletedTask;
     }
 
     private void SetVoiceEnabled(bool enabled)

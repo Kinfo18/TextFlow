@@ -425,3 +425,35 @@ Pendiente: la mayoría de las frases muy rápidas con errores pasan el umbral (a
 
 Prueba real (2026-12-16, S3, 2 h 44 min suspendido con el modelo cargado): worker nuevo listo 1,5 s después del aviso de
 reanudación, modelo cargado en 2,6 s y el primer dictado insertado bien. La pérdida de GPU solo está probada con tests.
+
+## Respaldo en CPU (V0.2 H4.2, 2026-12-17)
+- **Motor:** Parakeet TDT 0.6b v3 int8 (NVIDIA, CC-BY-4.0, atribuido en Configuración › Acerca de), exportación de
+  sherpa-onnx en la revisión `47ae16f`, con sherpa-onnx 1.13.8 dentro del worker (`ParakeetSpeechModels`). Las palabras
+  del usuario van como hotwords (`modified_beam_search`, `bpe.vocab` oficial, peso 2,0). Se preparan al cargar: la
+  petición de carga lleva el vocabulario (`LoadModelRequest.Prompt`). Si cambian, se crea otro reconocedor (~2 s, una
+  vez). El detector de voz (Silero) también va delante. No da probabilidades: `Confidence` es null y no hay aviso
+  `LowConfidence`.
+- **Elección** (`SpeechEngines`): con paquete GPU, Whisper CUDA primero. Si falla cualquier cosa (sin NVIDIA, VRAM
+  ocupada por un juego, driver roto) y la petición trae `CpuModelPath`, pasa a Parakeet. Sin paquete GPU, Parakeet
+  directo. La siguiente carga, tras la liberación por inactividad, vuelve a probar la GPU.
+- **Modos** (`VoiceModelFiles.For`, `DictationSetup`): sin NVIDIA, solo Parakeet (~671 MB; ya no hay estado
+  «necesita NVIDIA»). Con NVIDIA, el selector «Motor de dictado» de Configuración (settings.json `DictationEngine`,
+  decisión del usuario del 2026-12-17): «Tarjeta gráfica» (por defecto, Whisper y el paquete GPU), «Tarjeta gráfica, y
+  procesador si falla» (además Parakeet) o «Procesador» (solo Parakeet, no ocupa VRAM). Cambiarlo con el dictado
+  encendido lo reinicia y descarga lo que falte; los archivos del otro modo se quedan en disco. `VoiceFilesInstaller` descarga lo que nombran los archivos;
+  cada archivo de Parakeet tiene su hash fijado y solo recibe su nombre final cuando el hash cuadra.
+- **Nativos aislados:** los DLL de sherpa-onnx van en `sherpa\` junto al worker y se cargan por ruta (`SherpaNative`):
+  el Windows App SDK trae otro `onnxruntime.dll` que acababa con el mismo nombre junto a TextFlow.exe.
+- **Registro:** `DictationFinished.Runtime` y `VoiceModelLoaded.Runtime` valen `Cuda12` o `ParakeetCpu`;
+  `VoiceModelLoaded.GpuFailure` dice por qué se dejó la GPU (código, sin contenido). Protocolo v6.
+- **Revisión (csharp-reviewer):** el decode de Parakeet es síncrono y corría en el bucle del pipe con el modelo ya
+  cargado: ahora va en `Task.Run`. Si `hotwords.txt` no se puede escribir, la frase se decodifica sin vocabulario en
+  vez de perderse; una reconstrucción fallida no se reintenta en cada frase. Un fallo al comprobar NVIDIA cuenta como
+  «sin NVIDIA». Cambiar el motor con el dictado en error ya no lo enciende.
+
+Medido con el código del worker (`TextFlow.Spikes voice-transcribe … carpeta-parakeet -`, 55 grabaciones, i5-12450H):
+WER 4,3 % en silencio y 12,6 % con ruido, igual que el banco de pruebas. Decodificación 0,96 s p50 y 1,18 s p95 por frase
+(el banco daba 0,47 s de media sobre el lote). Carga 2,0 s y calentamiento 0,2 s, sin VRAM. Proceso real
+(`voice-model … - carpeta-parakeet`): solo CPU y GPU que falla → CPU, ambos con carga, liberación y recarga correctas.
+La GPU sigue igual (Cuda12, 621 MiB, vuelve a 0).
+

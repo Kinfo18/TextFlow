@@ -26,6 +26,16 @@
     <!-- ADR-0009: only the CPU runtime ships with the app; the CUDA 12 one comes in the GPU pack (H0.5, H1.4). -->
     <PackageReference Include="Whisper.net" Version="1.9.1" />
     <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <!-- V0.2 H4.2: the CPU fallback (Parakeet v3 int8). 1.13.8 is the version measured; its win-x64 runtime is ~9 MB and
+         ships with the app, the model is downloaded on demand. Private, so it never flows into TextFlow.exe, and its
+         native DLL go to a folder of their own (sherpa\, loaded by SherpaNative): the Windows App SDK brings another
+         onnxruntime.dll that would land on the same name next to TextFlow.exe. -->
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="1.13.8" PrivateAssets="all" />
+    <PackageReference Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="1.13.8" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(Pkgorg_k2fsa_sherpa_onnx_runtime_win-x64)\runtimes\win-x64\native\*.dll" Link="sherpa\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
   <!-- V0.2 H4.1: the voice detector's model (Silero VAD, MIT, 0.9 MB). Model files never go into git, so the build

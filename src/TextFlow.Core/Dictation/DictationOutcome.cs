@@ -119,7 +119,8 @@ public sealed record DictationFinished(
     int? Words = null,
     double? Confidence = null,
     double? SpeechMs = null,
-    bool Truncated = false) : DiagnosticEvent(At);
+    bool Truncated = false,
+    [property: SafeToLog] string? Runtime = null) : DiagnosticEvent(At);
 
 /// <summary>A dictation that could not be inserted was handed to the user (V0.2 H2.3). Content-free.</summary>
 /// <param name="Shown">False when the template fields window was busy and the text could not be offered.</param>

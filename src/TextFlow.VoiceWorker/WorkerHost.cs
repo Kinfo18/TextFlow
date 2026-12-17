@@ -55,7 +55,7 @@ internal static class WorkerHost
             return WorkerExitCode.ParentGone;
         }
 
-        using var loop = new WorkerLoop(pipe, new WasapiMicrophones(), new WhisperSpeechModels());
+        using var loop = new WorkerLoop(pipe, new WasapiMicrophones(), new SpeechEngines());
         return await loop.RunAsync(parentGone.Token).ConfigureAwait(false);
     }
 

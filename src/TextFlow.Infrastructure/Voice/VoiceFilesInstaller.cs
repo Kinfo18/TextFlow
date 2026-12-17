@@ -7,7 +7,13 @@ public sealed record VoiceSources(Uri Model, long ModelSize, string ModelSha256,
 {
     public static VoiceSources Default { get; } = new(
         VoiceDownloads.ModelSource, VoiceDownloads.ModelSize, VoiceDownloads.ModelSha256,
-        VoiceDownloads.GpuPackSource, VoiceDownloads.GpuPackSize, VoiceDownloads.GpuPackSha256, VoiceDownloads.GpuPackUnpackedSize);
+        VoiceDownloads.GpuPackSource, VoiceDownloads.GpuPackSize, VoiceDownloads.GpuPackSha256, VoiceDownloads.GpuPackUnpackedSize)
+    {
+        CpuModel = VoiceDownloads.CpuModel,
+    };
+
+    /// <summary>The CPU model's files (V0.2 H4.2), downloaded into <see cref="VoiceModelFiles.CpuModelPath"/>.</summary>
+    public IReadOnlyList<PinnedFile> CpuModel { get; init; } = [];
 }
 
 public enum VoiceInstallStep
@@ -15,11 +21,13 @@ public enum VoiceInstallStep
     Model,
     GpuPack,
     Unpacking,
+    /// <summary>The CPU model (V0.2 H4.2).</summary>
+    CpuModel,
     Done,
 }
 
-/// <param name="Done">Bytes downloaded so far, both files together.</param>
-/// <param name="Total">Bytes of both downloads (only what was still missing when the install started).</param>
+/// <param name="Done">Bytes downloaded so far, all files together.</param>
+/// <param name="Total">Bytes of all downloads (only what was still missing when the install started).</param>
 public readonly record struct VoiceInstallProgress(VoiceInstallStep Step, long Done, long Total);
 
 public sealed class NotEnoughDiskSpaceException : IOException
@@ -51,12 +59,13 @@ public sealed class NotEnoughDiskSpaceException : IOException
 }
 
 /// <summary>
-/// Gets the model and the GPU pack into the data folder (V0.2 H1.4, ADR-0009 §H0.5): checks the free space first,
-/// downloads what is missing (resumable, hash-checked), unpacks the pack into a temporary folder and renames it into
-/// place only when every DLL is there. Run again after any failure: it continues where it stopped.
-/// Whisper.net picks its runtime once per worker, so a worker already running must be replaced after installing.
-/// A new pack version goes to a folder of its own (<see cref="VoiceModelFiles.GpuPackFolder"/>), so it is never
-/// mistaken for the old one.
+/// Gets the voice files of <see cref="VoiceModelFiles"/> into the data folder (V0.2 H1.4, ADR-0009 §H0.5): the whisper
+/// model and the GPU pack when it names a GPU pack, the CPU model (V0.2 H4.2) when it names one. Checks the free space
+/// first, downloads what is missing (resumable, hash-checked; a file only gets its final name once its hash is right),
+/// unpacks the pack into a temporary folder and renames it into place only when every DLL is there. Run again after any
+/// failure: it continues where it stopped. Whisper.net picks its runtime once per worker, so a worker already running
+/// must be replaced after installing. A new pack version goes to a folder of its own
+/// (<see cref="VoiceModelFiles.GpuPackFolder"/>), so it is never mistaken for the old one.
 /// </summary>
 public sealed class VoiceFilesInstaller
 {
@@ -80,24 +89,34 @@ public sealed class VoiceFilesInstaller
     {
         _downloader = downloader ?? throw new ArgumentNullException(nameof(downloader));
         _files = files ?? throw new ArgumentNullException(nameof(files));
-        if (_files.GpuPackPath is null)
+        if (_files.GpuPackPath is null && _files.CpuModelPath is null)
         {
-            throw new ArgumentException("The voice files need a GPU pack folder.", nameof(files));
+            throw new ArgumentException("The voice files need a GPU pack or a CPU model folder.", nameof(files));
         }
 
         _sources = sources ?? VoiceSources.Default;
         _freeSpace = freeSpace ?? PackFolder.FreeSpace;
     }
 
-    public bool ModelInstalled => File.Exists(_files.ModelPath);
+    /// <summary>The whisper model; not needed (true) without GPU pack.</summary>
+    public bool ModelInstalled => _files.GpuPackPath is null || File.Exists(_files.ModelPath);
 
-    public bool GpuPackInstalled => IsCompletePack(PackPath);
+    public bool GpuPackInstalled => _files.GpuPackPath is not { } pack || IsCompletePack(pack);
 
-    public bool Installed => ModelInstalled && GpuPackInstalled;
+    /// <summary>Every CPU model file is there; true when no CPU model is wanted.</summary>
+    public bool CpuModelInstalled => _files.CpuModelPath is null || CpuModelFiles().All(item => File.Exists(item.Destination));
 
-    private string PackPath => _files.GpuPackPath!;
+    public bool Installed => ModelInstalled && GpuPackInstalled && CpuModelInstalled;
 
-    private string PackZip => PackPath + ".zip";
+    /// <summary>Bytes to download for these files from nothing, in megabytes (for Configuración's text).</summary>
+    public static long DownloadMegabytes(VoiceModelFiles files, VoiceSources? sources = null)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        var from = sources ?? VoiceSources.Default;
+        var bytes = (files.GpuPackPath is null ? 0 : from.ModelSize + from.GpuPackSize)
+            + (files.CpuModelPath is null ? 0 : from.CpuModel.Sum(file => file.Size));
+        return bytes / 1_000_000;
+    }
 
     /// <exception cref="NotEnoughDiskSpaceException">Checked before downloading anything.</exception>
     /// <exception cref="DownloadException">A download failed (network, hash, disk); the next call resumes it.</exception>
@@ -123,58 +142,78 @@ public sealed class VoiceFilesInstaller
 
     private async Task InstallOnceAsync(IProgress<VoiceInstallProgress>? progress, CancellationToken cancellationToken)
     {
-        var model = new DownloadItem(_sources.Model, _sources.ModelSize, _sources.ModelSha256, _files.ModelPath);
-        var pack = new DownloadItem(_sources.GpuPack, _sources.GpuPackSize, _sources.GpuPackSha256, PackZip);
+        var downloads = new List<(VoiceInstallStep Step, DownloadItem Item)>();
+        if (!ModelInstalled)
+        {
+            downloads.Add((VoiceInstallStep.Model, new DownloadItem(_sources.Model, _sources.ModelSize, _sources.ModelSha256, _files.ModelPath)));
+        }
+
         var needPack = !GpuPackInstalled;
-        var modelLeft = ModelInstalled ? 0 : Math.Max(0, model.Size - PartLength(model));
-        var packLeft = needPack && !File.Exists(PackZip) ? Math.Max(0, pack.Size - PartLength(pack)) : 0;
+        if (needPack && !File.Exists(PackZip))
+        {
+            downloads.Add((VoiceInstallStep.GpuPack, new DownloadItem(_sources.GpuPack, _sources.GpuPackSize, _sources.GpuPackSha256, PackZip)));
+        }
+
+        downloads.AddRange(CpuModelFiles().Where(item => !File.Exists(item.Destination)).Select(item => (VoiceInstallStep.CpuModel, item)));
+
+        var left = downloads.Select(d => Math.Max(0, d.Item.Size - PartLength(d.Item))).ToList();
         PackFolder.CheckSpace(
-            modelLeft + packLeft + (needPack ? _sources.GpuPackUnpackedSize : 0),
+            left.Sum() + (needPack ? _sources.GpuPackUnpackedSize : 0),
             () => _freeSpace(Path.GetDirectoryName(Path.GetFullPath(_files.ModelPath))!));
 
-        var total = modelLeft + packLeft;
-        long modelDone = 0;
-        var modelStart = model.Size - modelLeft;
-        await _downloader.DownloadAsync(
-            model,
-            progress is null ? null : new Inline<long>(bytes =>
-            {
-                modelDone = Math.Max(0, bytes - modelStart);
-                progress.Report(new VoiceInstallProgress(VoiceInstallStep.Model, modelDone, total));
-            }),
-            cancellationToken).ConfigureAwait(false);
+        var total = left.Sum();
+        long done = 0;
+        for (var i = 0; i < downloads.Count; i++)
+        {
+            var (step, item) = downloads[i];
+            var start = item.Size - left[i];
+            var before = done;
+            await _downloader.DownloadAsync(
+                item,
+                progress is null ? null : new Inline<long>(bytes =>
+                    progress.Report(new VoiceInstallProgress(step, before + Math.Max(0, bytes - start), total))),
+                cancellationToken).ConfigureAwait(false);
+            done = before + left[i];
+        }
 
         if (needPack)
         {
-            var packStart = pack.Size - packLeft;
-            await _downloader.DownloadAsync(
-                pack,
-                progress is null ? null : new Inline<long>(bytes =>
-                    progress.Report(new VoiceInstallProgress(VoiceInstallStep.GpuPack, modelDone + Math.Max(0, bytes - packStart), total))),
-                cancellationToken).ConfigureAwait(false);
-
             progress?.Report(new VoiceInstallProgress(VoiceInstallStep.Unpacking, total, total));
-            await PackFolder.UnpackAsync(PackZip, PackPath, IsCompletePack, cancellationToken).ConfigureAwait(false);
+            await PackFolder.UnpackAsync(PackZip, _files.GpuPackPath!, IsCompletePack, cancellationToken).ConfigureAwait(false);
         }
 
         progress?.Report(new VoiceInstallProgress(VoiceInstallStep.Done, total, total));
     }
 
     /// <summary>
-    /// Removes everything voice put in the data folder (Diagnóstico → "Borrar archivos de voz"). Stop the voice worker
-    /// first: it holds the model and the DLL open. The pack folder goes first, so a half-done delete never leaves
-    /// something that looks installed.
+    /// Removes everything voice put in the data folder (Diagnóstico → "Borrar archivos de voz") of these files. Stop the
+    /// voice worker first: it holds the model and the DLL open. The pack folder goes first, so a half-done delete never
+    /// leaves something that looks installed.
     /// </summary>
     /// <exception cref="IOException">A file stayed in use; calling it again finishes the job.</exception>
     public async Task DeleteAsync()
     {
-        await PackFolder.DeleteAsync(PackPath).ConfigureAwait(false);
-        await PackFolder.DeleteAsync(PackPath + ".partial").ConfigureAwait(false);
-        foreach (var file in new[] { _files.ModelPath, _files.ModelPath + ".part", PackZip, PackZip + ".part" })
+        if (_files.GpuPackPath is { } pack)
         {
-            await PackFolder.RetryAsync(() => File.Delete(file)).ConfigureAwait(false);
+            await PackFolder.DeleteAsync(pack).ConfigureAwait(false);
+            await PackFolder.DeleteAsync(pack + ".partial").ConfigureAwait(false);
+            foreach (var file in new[] { _files.ModelPath, _files.ModelPath + ".part", PackZip, PackZip + ".part" })
+            {
+                await PackFolder.RetryAsync(() => File.Delete(file)).ConfigureAwait(false);
+            }
+        }
+
+        if (_files.CpuModelPath is { } cpu)
+        {
+            await PackFolder.DeleteAsync(cpu).ConfigureAwait(false);
         }
     }
+
+    private string PackZip => _files.GpuPackPath + ".zip";
+
+    private IEnumerable<DownloadItem> CpuModelFiles() => _files.CpuModelPath is not { } folder
+        ? []
+        : _sources.CpuModel.Select(file => new DownloadItem(file.Source, file.Size, file.Sha256, Path.Combine(folder, file.Name)));
 
     private static bool IsCompletePack(string folder) =>
         RequiredFiles.All(name => File.Exists(Path.Combine(folder, RuntimeFolder, name)));

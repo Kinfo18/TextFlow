@@ -118,6 +118,23 @@
                     </StackPanel>
                     <TextBlock x:Name="VoiceStatus" Style="{StaticResource SettingDescription}" Margin="40,0,0,0" TextWrapping="Wrap"
                                Visibility="Collapsed" />
+                    <Grid x:Name="VoiceEnginePanel" Margin="40,4,0,0" ColumnSpacing="16" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Motor de dictado" Style="{StaticResource SettingTitle}" />
+                            <TextBlock x:Name="VoiceEngineDescription" Style="{StaticResource SettingDescription}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <!-- Items in the order of DictationEngine: Gpu, GpuWithCpuFallback, Cpu. -->
+                        <ComboBox x:Name="VoiceEngineBox" Grid.Column="1" MinWidth="240" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Motor de dictado" SelectionChanged="OnVoiceEngineChanged">
+                            <ComboBoxItem Content="Tarjeta gráfica" />
+                            <ComboBoxItem Content="Tarjeta gráfica, y procesador si falla" />
+                            <ComboBoxItem Content="Procesador" />
+                        </ComboBox>
+                    </Grid>
                     <StackPanel Margin="40,4,0,0" Spacing="6">
                         <TextBlock Text="Tus palabras" Style="{StaticResource SettingTitle}" />
                         <TextBlock Text="Nombres y términos que usas al hablar, separados por comas, escritos como quieres verlos. Agrega los tuyos al final; quitar los demás puede empeorar el dictado."
@@ -276,6 +293,12 @@
                     <TextBlock x:Name="UpdateStatus" Margin="40,0,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
                     <HyperlinkButton Content="Ver todas las versiones en GitHub" Padding="0" Margin="40,0,0,0"
                                      NavigateUri="https://github.com/Kinfo18/TextFlow/releases" />
+                    <!-- V0.2 H4.2: CC BY 4.0 asks to credit the model's author. -->
+                    <TextBlock Margin="40,0,0,0" Style="{StaticResource SettingDescription}" TextWrapping="Wrap">
+                        <Run Text="El dictado por procesador usa el modelo Parakeet TDT 0.6B v3 de NVIDIA, con licencia" />
+                        <Hyperlink NavigateUri="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Hyperlink><Run Text=", en la versión para" />
+                        <Hyperlink NavigateUri="https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8">sherpa-onnx</Hyperlink><Run Text="." />
+                    </TextBlock>
                 </StackPanel>
             </Border>
         </StackPanel>

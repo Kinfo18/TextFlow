@@ -89,14 +89,21 @@ public sealed record CaptureStoppedReply(long Id, double DurationMs, double Peak
 /// </summary>
 /// <param name="ModelPath">The ggml model file.</param>
 /// <param name="GpuPackPath">Folder of the GPU pack (ADR-0009 §H0.5, holds <c>runtimes\cuda12\win-x64</c>), or null
-/// to use only what ships next to the worker.</param>
-public sealed record LoadModelRequest(long Id, string ModelPath, string? GpuPackPath) : VoiceRequest(Id);
+/// to use only what ships next to the worker. Without it whisper is not tried when <paramref name="CpuModelPath"/> is set.</param>
+/// <param name="CpuModelPath">Folder of the CPU fallback model (V0.2 H4.2: Parakeet v3 int8 through sherpa-onnx), used
+/// when there is no GPU pack or whisper fails on the GPU (no NVIDIA, VRAM busy); null for no fallback.</param>
+/// <param name="Prompt">The vocabulary hint the next phrases will bring (<see cref="TranscribeRequest.Prompt"/>): the CPU
+/// model builds its hotwords with it at load time, not on the first phrase (~2.5 s). Whisper ignores it here.</param>
+public sealed record LoadModelRequest(long Id, string ModelPath, string? GpuPackPath, string? CpuModelPath = null, string? Prompt = null)
+    : VoiceRequest(Id);
 
-/// <param name="Runtime">The native runtime Whisper.net loaded (<c>Cuda12</c>).</param>
+/// <param name="Runtime">The engine that loaded: <see cref="VoiceRuntimes.Cuda12"/> or <see cref="VoiceRuntimes.ParakeetCpu"/>.</param>
 /// <param name="LoadMs">Reading the model into the GPU; 0 when <paramref name="WasLoaded"/>.</param>
 /// <param name="WarmupMs">The silent warm-up decode; 0 when <paramref name="WasLoaded"/>.</param>
 /// <param name="WasLoaded">The model was already loaded: nothing was done.</param>
-public sealed record ModelLoadedReply(long Id, string Runtime, double LoadMs, double WarmupMs, bool WasLoaded) : VoiceReply(Id);
+/// <param name="GpuFailure">Why the GPU was given up for the CPU model (V0.2 H4.2); null when it was not tried or worked.</param>
+public sealed record ModelLoadedReply(long Id, string Runtime, double LoadMs, double WarmupMs, bool WasLoaded, VoiceErrorCode? GpuFailure = null)
+    : VoiceReply(Id);
 
 /// <summary>
 /// Transcribes the audio kept by the <see cref="StopCaptureRequest"/> with id <paramref name="AudioId"/> (V0.2 H2.1),
@@ -117,10 +124,20 @@ public sealed record TranscriptionReply(long Id, string Text, double AudioMs, do
 
 /// <summary>How well a phrase was heard (V0.2 H4.1). Numbers only: safe to log.</summary>
 /// <param name="Confidence">Whisper's mean token probability, 0–1; 0 when there is no text. High on inventions too: it
-/// tells badly understood speech, not the absence of speech.</param>
+/// tells badly understood speech, not the absence of speech. Null when the engine gives none (Parakeet, V0.2 H4.2).</param>
 /// <param name="SpeechMs">Speech found by the voice detector; 0 means nobody spoke (whisper is not asked then), null that
 /// the detector was not available.</param>
-public sealed record TranscriptionQuality(double Confidence, double? SpeechMs);
+public sealed record TranscriptionQuality(double? Confidence, double? SpeechMs);
+
+/// <summary>The values of <see cref="ModelLoadedReply.Runtime"/>.</summary>
+public static class VoiceRuntimes
+{
+    /// <summary>Whisper turbo on an NVIDIA GPU (ADR-0009).</summary>
+    public const string Cuda12 = "Cuda12";
+
+    /// <summary>Parakeet v3 int8 on the CPU (V0.2 H4.2): slower and somewhat less accurate.</summary>
+    public const string ParakeetCpu = "ParakeetCpu";
+}
 
 public sealed record ErrorReply(long Id, VoiceErrorCode Code) : VoiceReply(Id);
 
@@ -154,7 +171,7 @@ public enum VoiceErrorCode
 public static class VoiceProtocol
 {
     /// <summary>Bumped on any incompatible change; app and worker ship together, so a mismatch means a broken install.</summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     public const string PipeArgument = "--pipe";
 

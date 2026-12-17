@@ -36,7 +36,7 @@ internal sealed class DictationPlugin : IPlugin
             var status = _setup.Status;
             var message = status.State == DictationSetupState.Downloading
                 ? DictationStatusText.Progress(status)
-                : DictationStatusText.Message(status, _setup.Installed, _keyName());
+                : DictationStatusText.Message(status, _setup, _keyName());
             return new PluginState(status.Wanted, Message: message);
         }
     }

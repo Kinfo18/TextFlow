@@ -298,7 +298,11 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
     /// <exception cref="VoiceRequestException">No model file, unreadable model, no GPU.</exception>
     /// <exception cref="VoiceWorkerUnavailableException">Not running, or it went away while loading.</exception>
     /// <exception cref="TimeoutException">The load did not finish in time.</exception>
-    public async Task<ModelLoadedReply> EnsureModelAsync(VoiceModelFiles files, CancellationToken cancellationToken)
+    public Task<ModelLoadedReply> EnsureModelAsync(VoiceModelFiles files, CancellationToken cancellationToken) =>
+        EnsureModelAsync(files, prompt: null, cancellationToken);
+
+    /// <param name="prompt">The vocabulary hint of the coming phrases (V0.2 H4.2: the CPU model prepares it while loading).</param>
+    public async Task<ModelLoadedReply> EnsureModelAsync(VoiceModelFiles files, string? prompt, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(files);
         var session = await AcquireSessionAsync(cancellationToken).ConfigureAwait(false);
@@ -309,11 +313,11 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
         try
         {
             var reply = await session.RequestAsync<ModelLoadedReply>(
-                id => new LoadModelRequest(id, files.ModelPath, files.GpuPackPath), _options.ModelLoadTimeout, cancellationToken)
+                id => new LoadModelRequest(id, files.ModelPath, files.GpuPackPath, files.CpuModelPath, prompt), _options.ModelLoadTimeout, cancellationToken)
                 .ConfigureAwait(false);
             if (!reply.WasLoaded)
             {
-                _sink.Record(new VoiceModelLoaded(_time.GetUtcNow(), reply.Runtime, reply.LoadMs, reply.WarmupMs));
+                _sink.Record(new VoiceModelLoaded(_time.GetUtcNow(), reply.Runtime, reply.LoadMs, reply.WarmupMs, reply.GpuFailure));
             }
 
             return reply;

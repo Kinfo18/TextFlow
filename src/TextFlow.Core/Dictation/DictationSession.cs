@@ -324,7 +324,7 @@ public sealed class DictationSession : IDictationPhrases
             }
 
             // A failed load explains a missing transcription better than the worker's "no model".
-            await phrase.Prepare!.WaitAsync(phrase.Token).ConfigureAwait(false);
+            phrase.Runtime = await phrase.Prepare!.WaitAsync(phrase.Token).ConfigureAwait(false);
             var reply = await transcription.WaitAsync(phrase.Token).ConfigureAwait(false);
             phrase.AudioMs = reply.AudioMs;
             phrase.DecodeMs = reply.DecodeMs;
@@ -517,7 +517,7 @@ public sealed class DictationSession : IDictationPhrases
                 _time.GetUtcNow(), outcome.Target?.ProcessName ?? string.Empty, outcome.Status, outcome.Failure,
                 outcome.VoiceError, outcome.Insertion, outcome.AudioMs, outcome.DecodeMs, outcome.TotalMs,
                 outcome.Doubt, outcome.Hearing?.PeakLevel, outcome.Hearing?.Words, outcome.Hearing?.Confidence,
-                outcome.Hearing?.SpeechMs, outcome.Truncated));
+                outcome.Hearing?.SpeechMs, outcome.Truncated, phrase.Runtime));
             Raise(Finished, outcome);
             RaiseStateIfChanged();
         }
@@ -639,7 +639,10 @@ public sealed class DictationSession : IDictationPhrases
         // Written by the microphone operations, read by ProcessAsync after awaiting them.
         public ActiveTarget? Target { get; set; }
 
-        public Task? Prepare { get; set; }
+        public Task<string>? Prepare { get; set; }
+
+        /// <summary>The engine that heard the phrase (V0.2 H4.2); null until the model answered.</summary>
+        public string? Runtime { get; set; }
 
         /// <summary>A second, patient capture of the target when the first had no UI Automation element.</summary>
         public Task<ActiveTarget?>? Refined { get; set; }

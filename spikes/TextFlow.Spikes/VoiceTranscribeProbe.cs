@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using TextFlow.Contracts.Voice;
 using TextFlow.Core.Dictation;
 using TextFlow.VoiceWorker.Speech;
 
@@ -10,7 +11,7 @@ namespace TextFlow.Spikes;
 /// V0.2 H2.1 by hand: the worker's own Whisper code (<see cref="WhisperSpeechModels"/>, the same processor reuse and
 /// prompt as a dictation) over the H0.2 corpus recordings. Prints only per-phrase error counts and times, never the text
 /// (the recordings are the user's voice). Compare with H0.2: 2.4 % WER in silence, 0.39 s warm.
-/// Usage: <c>voice-transcribe corpus.tsv carpeta-wav modelo.bin carpeta-paquete-gpu [n] [palabras]</c>.
+/// Usage: <c>voice-transcribe corpus.tsv carpeta-wav modelo.bin|carpeta-parakeet carpeta-paquete-gpu|- [n] [palabras]</c>.
 /// </summary>
 internal static class VoiceTranscribeProbe
 {
@@ -28,7 +29,11 @@ internal static class VoiceTranscribeProbe
         Console.WriteLine($"Frases: {items.Count}");
 
         var load = Stopwatch.StartNew();
-        using var model = new WhisperSpeechModels().Load(args[2], args[3]);
+        // V0.2 H4.2: a folder instead of the .bin is the CPU model (Parakeet), loaded as the worker would without GPU pack.
+        var request = Directory.Exists(args[2])
+            ? new LoadModelRequest(0, string.Empty, GpuPackPath: null, CpuModelPath: args[2], Prompt: prompt)
+            : new LoadModelRequest(0, args[2], args[3]);
+        using var model = new SpeechEngines().Load(request);
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"Modelo: {model.Runtime}, carga {model.LoadMs:F0} ms, calentamiento {model.WarmupMs:F0} ms (total {load.ElapsedMilliseconds} ms)"));
 

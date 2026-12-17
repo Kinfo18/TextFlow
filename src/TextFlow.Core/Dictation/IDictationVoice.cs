@@ -11,7 +11,8 @@ namespace TextFlow.Core.Dictation;
 public interface IDictationVoice
 {
     /// <summary>Loads the speech model unless it is already loaded (1–3 s cold, a few ms warm).</summary>
-    Task PrepareAsync(CancellationToken cancellationToken);
+    /// <returns>The engine that loaded, one of <see cref="VoiceRuntimes"/> (V0.2 H4.2).</returns>
+    Task<string> PrepareAsync(CancellationToken cancellationToken);
 
     /// <summary>Opens the microphone.</summary>
     Task StartListeningAsync(CancellationToken cancellationToken);
@@ -35,7 +36,8 @@ public sealed record DictationVoiceOptions(Func<string?> Prompt, string? Microph
 public sealed class SupervisorDictationVoice(VoiceWorkerSupervisor supervisor, VoiceModelFiles files, DictationVoiceOptions options)
     : IDictationVoice
 {
-    public Task PrepareAsync(CancellationToken cancellationToken) => supervisor.EnsureModelAsync(files, cancellationToken);
+    public async Task<string> PrepareAsync(CancellationToken cancellationToken) =>
+        (await supervisor.EnsureModelAsync(files, options.Prompt(), cancellationToken).ConfigureAwait(false)).Runtime;
 
     public Task StartListeningAsync(CancellationToken cancellationToken) =>
         supervisor.StartCaptureAsync(options.MicrophoneId, cancellationToken);

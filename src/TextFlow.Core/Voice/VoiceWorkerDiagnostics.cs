@@ -48,7 +48,7 @@ public sealed record VoiceWorkerFaulted(DateTimeOffset At, int Crashes) : Diagno
 
 /// <summary>The worker loaded the speech model (not logged when it was already loaded).</summary>
 /// <param name="Runtime">The native runtime name (<c>Cuda12</c>).</param>
-public sealed record VoiceModelLoaded(DateTimeOffset At, [property: SafeToLog] string Runtime, double LoadMs, double WarmupMs)
+public sealed record VoiceModelLoaded(DateTimeOffset At, [property: SafeToLog] string Runtime, double LoadMs, double WarmupMs, VoiceErrorCode? GpuFailure = null)
     : DiagnosticEvent(At);
 
 /// <param name="Code">Why the worker refused (NoGpu, ModelNotFound…); <c>Unknown</c> when <paramref name="TimedOut"/>.</param>

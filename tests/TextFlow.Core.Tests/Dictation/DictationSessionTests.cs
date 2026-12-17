@@ -346,6 +346,17 @@ public sealed class DictationSessionTests
     }
 
     [Fact]
+    public async Task TheLogSaysWhichEngineHeardThePhrase()
+    {
+        _voice.Runtime = VoiceRuntimes.ParakeetCpu;
+
+        await _session.BeginAsync();
+        await _session.EndAsync();
+
+        Assert.Equal(VoiceRuntimes.ParakeetCpu, Assert.Single(_sink.Events.OfType<DictationFinished>()).Runtime);
+    }
+
+    [Fact]
     public async Task LowConfidence_IsOffered_NotTyped()
     {
         _voice.Quality = new TranscriptionQuality(0.5, 900);
@@ -692,6 +703,8 @@ public sealed class DictationSessionTests
 
         public Exception? PrepareError { get; set; }
 
+        public string Runtime { get; set; } = VoiceRuntimes.Cuda12;
+
         public Exception? TranscribeError { get; set; }
 
         public IReadOnlyList<string> Calls
@@ -716,10 +729,10 @@ public sealed class DictationSessionTests
             return hold;
         }
 
-        public Task PrepareAsync(CancellationToken cancellationToken)
+        public Task<string> PrepareAsync(CancellationToken cancellationToken)
         {
             Log("prepare");
-            return PrepareError is { } error ? Task.FromException(error) : Task.CompletedTask;
+            return PrepareError is { } error ? Task.FromException<string>(error) : Task.FromResult(Runtime);
         }
 
         public async Task StartListeningAsync(CancellationToken cancellationToken)

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using TextFlow.Core.Diagnostics;
 using TextFlow.Core.Voice;
 using TextFlow.Infrastructure.Voice;
@@ -9,10 +10,7 @@ internal enum DictationSetupState
     /// <summary>Dictation is off.</summary>
     Off,
 
-    /// <summary>No NVIDIA driver with CUDA 12: dictation cannot run on this PC (ADR-0009).</summary>
-    NeedsNvidia,
-
-    /// <summary>Getting the model and the GPU pack (once; resumable).</summary>
+    /// <summary>Getting the voice files (once; resumable).</summary>
     Downloading,
 
     /// <summary>Starting the voice worker and the dictation key.</summary>
@@ -38,46 +36,90 @@ internal sealed record DictationSetupStatus(
 }
 
 /// <summary>
-/// Turning dictation on from Configuración (V0.2 H4.4, activation): checks the NVIDIA driver, downloads the model and
-/// the GPU pack with progress (hash-checked, resumable after a cut or a restart, ADR-0009 §H1.4), then starts the voice
+/// Turning dictation on from Configuración (V0.2 H4.4, activation): checks the NVIDIA driver and picks the files
+/// (V0.2 H4.2: with NVIDIA, whisper's model and the GPU pack, plus the CPU model when the fallback is on; without it, the
+/// CPU model alone), downloads them with progress (hash-checked, resumable after a cut or a restart, ADR-0009 §H1.4), then starts the voice
 /// worker and the dictation key; off stops them at once. One operation at a time: turning it off cancels an attempt in
 /// progress and waits for it before stopping, so nothing is left running or shown as ready after "off". Lives as long
 /// as the app, so a download keeps going when the page closes. UI thread only.
 /// </summary>
 internal sealed class DictationSetup : IDisposable
 {
-    private readonly VoiceModelFiles _files;
-    private readonly Func<Task> _start;
+    private readonly string _dataDirectory;
+    private readonly Func<DictationEngine> _engine;
+    private readonly Task<bool> _nvidia;
+    private readonly Func<VoiceModelFiles, Task> _start;
     private readonly Func<Task> _stop;
     private readonly Action<bool> _remember;
     private readonly IDiagnosticSink _sink;
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan }; // the downloader has its own timeouts
-    private readonly VoiceFilesInstaller _installer;
     private readonly SemaphoreSlim _turn = new(1, 1);
     private CancellationTokenSource _attempt = new();
+    private bool _disposed;
 
-    /// <param name="start">Starts the voice worker and the dictation key (files installed).</param>
+    /// <param name="dataDirectory">Where the voice files go (<see cref="VoiceModelFiles.In"/>).</param>
+    /// <param name="engine">The engine chosen for a PC with NVIDIA (settings.json <c>DictationEngine</c>).</param>
+    /// <param name="start">Starts the voice worker and the dictation key with these files (installed).</param>
     /// <param name="stop">Stops them; safe to call when nothing runs.</param>
     /// <param name="remember">Saves whether dictation is on (settings.json <c>VoiceEnabled</c>).</param>
-    public DictationSetup(VoiceModelFiles files, Func<Task> start, Func<Task> stop, Action<bool> remember, IDiagnosticSink sink)
+    public DictationSetup(
+        string dataDirectory, Func<DictationEngine> engine, Func<VoiceModelFiles, Task> start, Func<Task> stop, Action<bool> remember,
+        IDiagnosticSink sink)
     {
-        _files = files ?? throw new ArgumentNullException(nameof(files));
+        ArgumentException.ThrowIfNullOrEmpty(dataDirectory);
+        _dataDirectory = dataDirectory;
+        _engine = engine ?? throw new ArgumentNullException(nameof(engine));
         _start = start ?? throw new ArgumentNullException(nameof(start));
         _stop = stop ?? throw new ArgumentNullException(nameof(stop));
         _remember = remember ?? throw new ArgumentNullException(nameof(remember));
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
-        _installer = new VoiceFilesInstaller(new ResumableDownloader(_http), _files);
+
+        // Loads nvcuda.dll: off the UI thread, once. Until it answers the texts assume the GPU (the usual case).
+        // A check that fails counts as no NVIDIA: the CPU still dictates.
+        _nvidia = Task.Run(() =>
+        {
+            try
+            {
+                return NvidiaDriver.SupportsCuda12();
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException
+                or SEHException)
+            {
+                return false;
+            }
+        });
+        if (SynchronizationContext.Current is not null)
+        {
+            _ = _nvidia.ContinueWith(
+                _ =>
+                {
+                    if (!_disposed)
+                    {
+                        Changed?.Invoke(Status);
+                    }
+                },
+                CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());
+        }
     }
 
     public event Action<DictationSetupStatus>? Changed;
 
     public DictationSetupStatus Status { get; private set; } = DictationSetupStatus.Off;
 
-    /// <summary>Whether the model and the GPU pack are on disk (nothing left to download).</summary>
-    public bool Installed => _installer.Installed;
+    /// <summary>No NVIDIA GPU with CUDA 12 here (V0.2 H4.2): dictation runs on the CPU, slower and somewhat less accurate.</summary>
+    public bool NoNvidia => _nvidia is { IsCompletedSuccessfully: true, Result: false };
 
-    /// <summary>Megabytes still to download, roughly (for the hint before turning it on).</summary>
-    public static long DownloadMegabytes => (VoiceDownloads.ModelSize + VoiceDownloads.GpuPackSize) / 1_000_000;
+    /// <summary>Dictation runs on the CPU only: no NVIDIA, or the user chose the CPU.</summary>
+    public bool RunsOnCpu => Files.CpuOnly;
+
+    /// <summary>The files dictation uses on this PC with the current settings.</summary>
+    public VoiceModelFiles Files => VoiceModelFiles.For(_dataDirectory, hasNvidia: !NoNvidia, _engine());
+
+    /// <summary>Whether all of <see cref="Files"/> are on disk (nothing left to download).</summary>
+    public bool Installed => Installer(Files).Installed;
+
+    /// <summary>Megabytes to download from nothing for <see cref="Files"/> (for the hint before turning it on).</summary>
+    public long DownloadMegabytes => VoiceFilesInstaller.DownloadMegabytes(Files);
 
     /// <summary>Turns dictation on: downloads what is missing, then starts it. Safe to call again after a failure.</summary>
     public async Task EnableAsync()
@@ -133,33 +175,44 @@ internal sealed class DictationSetup : IDisposable
         }
     }
 
+    /// <summary>
+    /// Another engine was chosen (V0.2 H4.2). With dictation on, it starts again with the new files (downloading what
+    /// is missing); off, only the texts change.
+    /// </summary>
+    public async Task EngineChangedAsync()
+    {
+        if (!Status.Wanted)
+        {
+            Set(Status); // off or failed (saved as off): only the download size in the text changes
+            return;
+        }
+
+        await DisableAsync().ConfigureAwait(true);
+        await EnableAsync().ConfigureAwait(true);
+    }
+
     /// <summary>At exit: stops a download in progress (the app disposes the worker itself).</summary>
     public void Dispose()
     {
+        _disposed = true;
         _attempt.Cancel();
         _http.Dispose();
     }
 
     private async Task RunAttemptAsync(CancellationToken cancel)
     {
-        // Loads nvcuda.dll: off the UI thread.
-        if (!await Task.Run(NvidiaDriver.SupportsCuda12, cancel).ConfigureAwait(true))
-        {
-            _remember(false);
-            SetUnless(new DictationSetupStatus(DictationSetupState.NeedsNvidia), cancel);
-            return;
-        }
-
-        cancel.ThrowIfCancellationRequested();
+        await _nvidia.WaitAsync(cancel).ConfigureAwait(true);
+        var files = Files;
+        var installer = Installer(files);
         _remember(true);
-        if (!_installer.Installed && !await DownloadAsync(cancel).ConfigureAwait(true))
+        if (!installer.Installed && !await DownloadAsync(installer, cancel).ConfigureAwait(true))
         {
             return;
         }
 
         cancel.ThrowIfCancellationRequested();
         SetUnless(new DictationSetupStatus(DictationSetupState.Starting), cancel);
-        await _start().ConfigureAwait(true);
+        await _start(files).ConfigureAwait(true);
         if (cancel.IsCancellationRequested)
         {
             await StopQuietlyAsync().ConfigureAwait(true); // turned off while it started
@@ -169,15 +222,17 @@ internal sealed class DictationSetup : IDisposable
         Set(new DictationSetupStatus(DictationSetupState.Ready));
     }
 
-    /// <returns>True once both files are in place; false after a failure it already showed.</returns>
-    private async Task<bool> DownloadAsync(CancellationToken cancel)
+    private VoiceFilesInstaller Installer(VoiceModelFiles files) => new(new ResumableDownloader(_http), files);
+
+    /// <returns>True once every file is in place; false after a failure it already showed.</returns>
+    private async Task<bool> DownloadAsync(VoiceFilesInstaller installer, CancellationToken cancel)
     {
         SetUnless(new DictationSetupStatus(DictationSetupState.Downloading), cancel);
         var progress = new Progress<VoiceInstallProgress>(p => SetUnless(
             new DictationSetupStatus(DictationSetupState.Downloading, p.Done, p.Total, p.Step == VoiceInstallStep.Unpacking), cancel));
         try
         {
-            await _installer.InstallAsync(progress, cancel).ConfigureAwait(true);
+            await installer.InstallAsync(progress, cancel).ConfigureAwait(true);
             return true;
         }
         catch (NotEnoughDiskSpaceException ex)

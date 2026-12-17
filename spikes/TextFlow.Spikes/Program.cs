@@ -53,7 +53,7 @@ static int Help()
           voice-worker [rondas]         Arranca el worker de voz, lo mata n veces y comprueba que vuelve (V0.2 H1.1)
           voice-capture [s] [mic] [veces]Graba s segundos en el worker (no se guarda) y da duración y nivel (V0.2 H1.2)
           voice-download dir [solo-modelo] Descarga modelo y paquete GPU (reanudable, SHA-256) (V0.2 H1.4)
-          voice-model [s] [bin] [gpu]   Carga el modelo, espera la liberación por inactividad y mide la VRAM (V0.2 H1.3)
+          voice-model [s] [bin] [gpu] [cpu] Carga el modelo, espera la liberación por inactividad y mide la VRAM (V0.2 H1.3)
           voice-transcribe tsv dir bin gpu [n] Transcribe el corpus con el Whisper del worker: WER y latencias (V0.2 H2.1)
         """);
     return 0;

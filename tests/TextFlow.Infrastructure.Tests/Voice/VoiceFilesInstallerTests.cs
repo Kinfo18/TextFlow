@@ -10,6 +10,8 @@ namespace TextFlow.Infrastructure.Tests.Voice;
 public sealed class VoiceFilesInstallerTests : IDisposable
 {
     private static readonly byte[] Model = RandomNumberGenerator.GetBytes(2000);
+    private static readonly byte[] Encoder = RandomNumberGenerator.GetBytes(3000);
+    private static readonly byte[] Tokens = RandomNumberGenerator.GetBytes(300);
 
     private readonly string _data = Path.Combine(Path.GetTempPath(), "textflow-voice-" + Guid.NewGuid().ToString("N"));
     private readonly FakeFileServer _server = new();
@@ -125,6 +127,93 @@ public sealed class VoiceFilesInstallerTests : IDisposable
     }
 
     [Fact]
+    public async Task CpuOnly_GetsTheCpuModel_AndNeitherTheWhisperModelNorThePack()
+    {
+        var files = VoiceModelFiles.In(_data, gpu: false, cpu: true);
+        var installer = new VoiceFilesInstaller(_downloader, files, WithCpuModel(), _ => long.MaxValue);
+        var seen = new List<VoiceInstallProgress>();
+
+        await installer.InstallAsync(new Sync(seen.Add), CancellationToken.None);
+
+        Assert.True(installer.Installed);
+        Assert.Equal(Encoder, await File.ReadAllBytesAsync(Path.Combine(files.CpuModelPath!, "encoder.int8.onnx")));
+        Assert.Equal(Tokens, await File.ReadAllBytesAsync(Path.Combine(files.CpuModelPath!, "tokens.txt")));
+        Assert.False(File.Exists(files.ModelPath));
+        Assert.False(Directory.Exists(Path.Combine(_data, "voz")));
+        Assert.Equal(Encoder.Length + Tokens.Length, seen[^1].Total);
+        Assert.Contains(seen, p => p.Step == VoiceInstallStep.CpuModel);
+    }
+
+    [Fact]
+    public async Task GpuWithFallback_GetsEverything_AndCountsItAll()
+    {
+        var files = VoiceModelFiles.In(_data, gpu: true, cpu: true);
+        var installer = new VoiceFilesInstaller(_downloader, files, WithCpuModel(), _ => long.MaxValue);
+        var seen = new List<VoiceInstallProgress>();
+
+        await installer.InstallAsync(new Sync(seen.Add), CancellationToken.None);
+
+        Assert.True((installer.ModelInstalled, installer.GpuPackInstalled, installer.CpuModelInstalled) is (true, true, true));
+        Assert.Equal(Model.Length + _sources.GpuPackSize + Encoder.Length + Tokens.Length, seen[^1].Total);
+    }
+
+    [Fact]
+    public async Task TurningTheFallbackOnLater_DownloadsOnlyTheCpuModel()
+    {
+        await Installer().InstallAsync(null, CancellationToken.None);
+        var before = _server.Requests.Count;
+        var installer = new VoiceFilesInstaller(_downloader, VoiceModelFiles.In(_data, gpu: true, cpu: true), WithCpuModel(), _ => long.MaxValue);
+
+        Assert.False(installer.Installed);
+        await installer.InstallAsync(null, CancellationToken.None);
+
+        Assert.True(installer.Installed);
+        Assert.Equal(2, _server.Requests.Count - before);
+    }
+
+    [Fact]
+    public async Task CpuModel_WithoutSpace_FailsBeforeDownloading()
+    {
+        var installer = new VoiceFilesInstaller(_downloader, VoiceModelFiles.In(_data, gpu: false, cpu: true), WithCpuModel(), _ => 1000);
+
+        await Assert.ThrowsAsync<NotEnoughDiskSpaceException>(() => installer.InstallAsync(null, CancellationToken.None));
+
+        Assert.Empty(_server.Requests);
+    }
+
+    [Fact]
+    public async Task Delete_RemovesTheCpuModelToo()
+    {
+        var files = VoiceModelFiles.In(_data, gpu: false, cpu: true);
+        var installer = new VoiceFilesInstaller(_downloader, files, WithCpuModel(), _ => long.MaxValue);
+        await installer.InstallAsync(null, CancellationToken.None);
+
+        await installer.DeleteAsync();
+
+        Assert.False(Directory.Exists(files.CpuModelPath));
+        Assert.False(installer.CpuModelInstalled);
+    }
+
+    [Fact]
+    public void NoGpuPackAndNoCpuModel_IsRefused()
+    {
+        var nothing = new VoiceModelFiles(Path.Combine(_data, "m.bin"), GpuPackPath: null);
+
+        Assert.Throws<ArgumentException>(() => new VoiceFilesInstaller(_downloader, nothing, _sources));
+    }
+
+    [Fact]
+    public void DownloadSize_DependsOnTheMode()
+    {
+        var gpu = VoiceFilesInstaller.DownloadMegabytes(VoiceModelFiles.In(_data));
+        var cpu = VoiceFilesInstaller.DownloadMegabytes(VoiceModelFiles.In(_data, gpu: false, cpu: true));
+        var both = VoiceFilesInstaller.DownloadMegabytes(VoiceModelFiles.In(_data, gpu: true, cpu: true));
+
+        Assert.Equal((1218, 671), (gpu, cpu));
+        Assert.InRange(both, gpu + cpu, gpu + cpu + 1);
+    }
+
+    [Fact]
     public async Task SecondInstallAtTheSameTime_IsRefused()
     {
         _server.CutAfterBytes = 100;
@@ -145,6 +234,15 @@ public sealed class VoiceFilesInstallerTests : IDisposable
     private VoiceSources Sources(byte[] pack) => new(
         _server.Add("model.bin", Model), Model.Length, ResumableDownloaderTests.Sha(Model),
         _server.Add("pack.zip", pack), pack.Length, ResumableDownloaderTests.Sha(pack), GpuPackUnpackedSize: 10_000);
+
+    private VoiceSources WithCpuModel() => _sources with
+    {
+        CpuModel =
+        [
+            new PinnedFile("encoder.int8.onnx", _server.Add("encoder.int8.onnx", Encoder), Encoder.Length, ResumableDownloaderTests.Sha(Encoder)),
+            new PinnedFile("tokens.txt", _server.Add("tokens.txt", Tokens), Tokens.Length, ResumableDownloaderTests.Sha(Tokens)),
+        ],
+    };
 
     private static byte[] PackZip(IEnumerable<string> dlls)
     {

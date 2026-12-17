@@ -9,7 +9,7 @@ namespace TextFlow.Spikes;
 /// <summary>
 /// V0.2 H1.3 by hand: loads the speech model in the worker, asks again (already loaded), waits for the idle release
 /// (short timeout here) and checks with nvidia-smi that the VRAM is back to where it started, then loads it again.
-/// Usage: <c>voice-model [segundos de inactividad] [modelo.bin] [carpeta del paquete GPU]</c>; without paths, the data
+/// Usage: <c>voice-model [segundos de inactividad] [modelo.bin] [carpeta del paquete GPU|-] [carpeta CPU]</c>; without paths, the data
 /// folder ones (<c>%LOCALAPPDATA%\TextFlow</c>).
 /// </summary>
 internal static class VoiceModelProbe
@@ -20,7 +20,10 @@ internal static class VoiceModelProbe
     public static async Task<int> RunAsync(string[] args)
     {
         var idleSeconds = args.Length > 0 && double.TryParse(args[0], CultureInfo.InvariantCulture, out var s) ? s : 20;
-        var files = args.Length > 2
+        // V0.2 H4.2: a 4th argument is the CPU model folder; "-" as the GPU pack leaves it out (a PC without NVIDIA).
+        var files = args.Length > 3
+            ? new VoiceModelFiles(args[1], args[2] == "-" ? null : args[2], args[3])
+            : args.Length > 2
             ? new VoiceModelFiles(args[1], args[2])
             : VoiceModelFiles.In(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TextFlow"));
 

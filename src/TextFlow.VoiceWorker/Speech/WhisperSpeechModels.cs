@@ -11,7 +11,7 @@ namespace TextFlow.VoiceWorker.Speech;
 /// whisper.cpp through Whisper.net 1.9.1 (ADR-0009): CUDA 12 runtime from the GPU pack, flash attention on, refused when
 /// only the CPU runtime loads. Whisper.net picks its native runtime once per process, at the first load.
 /// </summary>
-internal sealed class WhisperSpeechModels : ISpeechModels
+internal sealed class WhisperSpeechModels
 {
     /// <summary>One second of silence: enough for the first decode to start the CUDA kernels.</summary>
     private static readonly float[] WarmupAudio = new float[VoiceProtocol.SampleRate];
@@ -51,7 +51,7 @@ internal sealed class WhisperSpeechModels : ISpeechModels
             watch.Restart();
             Warmup(factory);
             var warmupMs = watch.Elapsed.TotalMilliseconds;
-            return new LoadedModel(factory, VoiceDetector.TryCreate(), RuntimeLibrary.Cuda12.ToString(), loadMs, warmupMs);
+            return new LoadedModel(factory, VoiceDetector.TryCreate(), VoiceRuntimes.Cuda12, loadMs, warmupMs);
         }
         catch
         {

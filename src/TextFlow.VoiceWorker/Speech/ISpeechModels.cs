@@ -2,23 +2,26 @@ using TextFlow.Contracts.Voice;
 
 namespace TextFlow.VoiceWorker.Speech;
 
-/// <summary>Loads the speech model (Whisper.net in the worker, fakes in tests).</summary>
+/// <summary>Loads the speech model (<see cref="SpeechEngines"/> in the worker, fakes in tests).</summary>
 internal interface ISpeechModels
 {
     /// <summary>Reads the model into memory and warms it up. Slow (0.5–3 s): never called on the pipe loop.</summary>
     /// <exception cref="SpeechModelException">Missing file, unreadable model, no GPU.</exception>
-    ILoadedSpeechModel Load(string modelPath, string? gpuPackPath);
+    ILoadedSpeechModel Load(LoadModelRequest request);
 }
 
 /// <summary>A model ready to transcribe.</summary>
 internal interface ILoadedSpeechModel : IDisposable
 {
-    /// <summary>The native runtime in use (<c>Cuda12</c>).</summary>
+    /// <summary>The engine in use, one of <see cref="VoiceRuntimes"/>.</summary>
     string Runtime { get; }
 
     double LoadMs { get; }
 
     double WarmupMs { get; }
+
+    /// <summary>Why the GPU was given up before loading this model on the CPU (V0.2 H4.2); null otherwise.</summary>
+    VoiceErrorCode? GpuFailure => null;
 
     /// <summary>
     /// Spanish speech to text (V0.2 H2.1). One call at a time: the worker serializes them. Slow (~0.4 s warm): never

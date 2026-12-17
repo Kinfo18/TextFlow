@@ -80,7 +80,8 @@ public static class DictationTextCheck
             return DictationDoubt.Repetition;
         }
 
-        return quality is { } q && q.Confidence < MinConfidence ? DictationDoubt.LowConfidence : DictationDoubt.None;
+        // Null: the engine gives no confidence (Parakeet on the CPU, V0.2 H4.2), which is not a doubt.
+        return quality?.Confidence is { } confidence && confidence < MinConfidence ? DictationDoubt.LowConfidence : DictationDoubt.None;
     }
 
     public static int CountWords(string text)
