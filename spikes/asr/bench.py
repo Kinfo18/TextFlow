@@ -48,17 +48,38 @@ def whisper(exe, model, gpu=True):
     return command, parse
 
 
-def parakeet():
+PARAKEET_NEW = MODELS / "parakeet-v3-int8-47ae16f"  # H4.2: revision 47ae16f (2026-12-14), ships its own bpe.vocab
+
+
+def hotword_files(score, model=None):
+    """V0.2 H4.2: Parakeet has no prompt; sherpa's hotwords need a bpe.vocab, made here from tokens.txt (longer = likelier)."""
+    folder = MODELS / "hotwords"
+    folder.mkdir(exist_ok=True)
+    vocab, words = folder / "bpe.vocab", folder / "hotwords.txt"
+    tokens = [line.split()[0] for line in (PARAKEET / "tokens.txt").read_text(encoding="utf-8").splitlines() if line.strip()]
+    vocab.write_text("".join(f"{t}\t{len(t) - 10.0}\n" for t in tokens), encoding="utf-8")
+    if model is not None:
+        vocab = model / "bpe.vocab"
+    vocabulary = re.findall(r"[^\W\d_]+", PROMPT.split(":", 1)[1])
+    words.write_text("".join(f"{w}\n" for w in vocabulary), encoding="utf-8")
+    return ["--decoding-method=modified_beam_search", "--modeling-unit=bpe", f"--bpe-vocab={vocab}",
+            f"--hotwords-file={words}", f"--hotwords-score={score}"]
+
+
+def parakeet(hotwords=None, model=None):
+    folder = model or PARAKEET
+
     def command(wavs):
+        extra = hotword_files(hotwords, model) if hotwords is not None else []
         return [
             str(SHERPA),
-            f"--encoder={PARAKEET / 'encoder.int8.onnx'}",
-            f"--decoder={PARAKEET / 'decoder.int8.onnx'}",
-            f"--joiner={PARAKEET / 'joiner.int8.onnx'}",
-            f"--tokens={PARAKEET / 'tokens.txt'}",
+            f"--encoder={folder / 'encoder.int8.onnx'}",
+            f"--decoder={folder / 'decoder.int8.onnx'}",
+            f"--joiner={folder / 'joiner.int8.onnx'}",
+            f"--tokens={folder / 'tokens.txt'}",
             "--model-type=nemo_transducer",
             "--num-threads=6",
-        ] + [str(w) for w in wavs]
+        ] + extra + [str(w) for w in wavs]
 
     def parse(stdout, stderr, count):
         output = stdout + "\n" + stderr
@@ -72,7 +93,13 @@ ENGINES = {
     "whisper-turbo-q5-cuda": whisper(WHISPER_CUDA, "ggml-large-v3-turbo-q5_0.bin"),
     "whisper-small-q5-cuda": whisper(WHISPER_CUDA, "ggml-small-q5_1.bin"),
     "whisper-small-q5-cpu": whisper(WHISPER_CPU, "ggml-small-q5_1.bin", gpu=False),
+    # V0.2 H4.2: the GPU model on the CPU, as the fallback for a busy or missing GPU.
+    "whisper-turbo-q5-cpu": whisper(WHISPER_CPU, "ggml-large-v3-turbo-q5_0.bin", gpu=False),
     "parakeet-v3-int8-cpu": parakeet(),
+    "parakeet-hot2-cpu": parakeet(hotwords=2.0),
+    "parakeet-hot4-cpu": parakeet(hotwords=4.0),
+    "parakeet-new-cpu": parakeet(model=PARAKEET_NEW),
+    "parakeet-new-hot2-cpu": parakeet(hotwords=2.0, model=PARAKEET_NEW),
 }
 
 
