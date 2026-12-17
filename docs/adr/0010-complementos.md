@@ -89,3 +89,13 @@ mucho. El usuario quiere encenderlas y apagarlas por separado, sin que ninguna p
 
   Solo MrBERT-es sirve y se puede distribuir. Integrarlo pide un intermediario delante de LanguageTool (ONNX Runtime en
   .NET), una descarga opcional de ~600 MB y ~700 MB más de RAM: queda como complemento opcional para más adelante.
+
+### Paquete publicado (2026-12-17)
+Etiqueta `corrector-1` (run 50155838978, 59 min): `textflow-corrector-lt-1.zip`, 159 387 117 B, SHA-256
+`0807c4d2…63417b1044`, 216 MB y 1105 archivos al descomprimir. Fijado en `CheckerDownloads.Pack`. Prueba real en el PC
+de desarrollo, quitando antes el paquete hecho a mano: descarga, descompresión y arranque en 150 s; el servidor local
+marcó la coma tras «Hola» (`TF_HOLA`), «pruba» y la regla del usuario «orden» → «pedido» (`TEXTFLOW_1`). Las reglas
+propias y las del usuario no viajan en el paquete: la app las escribe en él cada vez que arranca el servidor, así que
+cambiarlas solo pide una versión nueva de la app (o, las del usuario, guardarlas). Otro paquete (`corrector-2`) solo
+hace falta para otra versión de LanguageTool o de Java.
+
