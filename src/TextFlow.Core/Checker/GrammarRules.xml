@@ -197,4 +197,82 @@
     <message>¿Querías decir «pedido»?</message>
     <suggestion>pedido</suggestion>
   </rule>
+  <rulegroup id="TF_HAYA" name="«halla», «allá» o «aya» por «haya»">
+    <rule>
+      <pattern>
+        <token regexp="yes">que|ojalá|quizás?|cuando|aunque|vez</token>
+        <token min="0">no</token>
+        <marker><token regexp="yes">halla|aya|allá</token></marker>
+        <token postag="V.P..SM" postag_regexp="yes"/>
+      </pattern>
+      <message>De «haber» se escribe «haya».</message>
+      <suggestion>haya</suggestion>
+    </rule>
+    <rule>
+      <pattern>
+        <token regexp="yes">no|ojalá|quizás?</token>
+        <token regexp="yes">creo|creemos|cree|parece|pienso</token>
+        <token regexp="yes">que</token>
+        <marker><token regexp="yes">halla|aya|allá</token></marker>
+        <token regexp="yes">un|una|unos|unas|algún|alguna|algo|alguien|ningún|ninguna|nadie|nada|más|otro|otra|stock|problemas?|errores|error|pedidos?|respuesta|solución|forma|manera|disponibilidad|productos?|que</token>
+      </pattern>
+      <message>De «haber» se escribe «haya».</message>
+      <suggestion>haya</suggestion>
+    </rule>
+    <rule>
+      <pattern>
+        <token regexp="yes">espero|esperamos|posible|probable|para|caso|antes|dudo|sin|mientras</token>
+        <token min="0">de</token>
+        <token regexp="yes">que</token>
+        <token min="0">no</token>
+        <marker><token regexp="yes">halla|aya|allá</token></marker>
+        <token regexp="yes">un|una|unos|unas|algún|alguna|algo|alguien|ningún|ninguna|nadie|nada|más|otro|otra|stock|problemas?|errores|error|pedidos?|respuesta|solución|forma|manera|disponibilidad|productos?|que</token>
+      </pattern>
+      <message>De «haber» se escribe «haya».</message>
+      <suggestion>haya</suggestion>
+    </rule>
+    <rule>
+      <pattern>
+        <token regexp="yes">ojalá|quizás?</token>
+        <token min="0">no</token>
+        <marker><token regexp="yes">halla|aya|allá</token></marker>
+        <token regexp="yes">un|una|unos|unas|algún|alguna|algo|alguien|ningún|ninguna|nadie|nada|más|otro|otra|stock|problemas?|errores|error|pedidos?|respuesta|solución|forma|manera|disponibilidad|productos?|que</token>
+      </pattern>
+      <message>De «haber» se escribe «haya».</message>
+      <suggestion>haya</suggestion>
+    </rule>
+    <rule>
+      <pattern>
+        <token>tal</token>
+        <token>vez</token>
+        <token min="0">no</token>
+        <marker><token regexp="yes">halla|aya|allá</token></marker>
+        <token regexp="yes">un|una|unos|unas|algún|alguna|algo|alguien|ningún|ninguna|nadie|nada|más|otro|otra|stock|problemas?|errores|error|pedidos?|respuesta|solución|forma|manera|disponibilidad|productos?|que</token>
+      </pattern>
+      <message>De «haber» se escribe «haya».</message>
+      <suggestion>haya</suggestion>
+    </rule>
+  </rulegroup>
+  <rule id="TF_HALLA" name="«haya» por «halla»">
+    <pattern>
+      <token postag="SENT_START"/>
+      <token postag="D.*" postag_regexp="yes"/>
+      <token postag="N.*" postag_regexp="yes"/>
+      <token min="0">no</token>
+      <marker><token>haya</token></marker>
+      <token regexp="yes">el|la|los|las|su|sus</token>
+      <token postag="N.*" postag_regexp="yes"/>
+    </pattern>
+    <message>De «hallar» (encontrar) se escribe «halla».</message>
+    <suggestion>halla</suggestion>
+  </rule>
+  <rule id="TF_BIENES" name="«bienes» por «vienes»">
+    <pattern>
+      <token regexp="yes">tú|si|cuando|no|hora|rider</token>
+      <marker><token>bienes</token></marker>
+      <token regexp="yes">en|a|al|de|del|hoy|mañana|con|por|o|[.,;?!]</token>
+    </pattern>
+    <message>De «venir» se escribe «vienes».</message>
+    <suggestion>vienes</suggestion>
+  </rule>
 </category>

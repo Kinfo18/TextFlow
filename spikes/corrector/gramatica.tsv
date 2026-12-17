@@ -1,0 +1,26 @@
+tipo	texto	esperado
+mal	Espero que halla llegado.	Espero que haya llegado.
+mal	No creo que halla stock.	No creo que haya stock.
+mal	Ojalá halla solución.	Ojalá haya solución.
+mal	Quizás halla un error.	Quizás haya un error.
+mal	Es posible que no halla respuesta del local.	Es posible que no haya respuesta del local.
+mal	Cuando allá llegado, avísame.	Cuando haya llegado, avísame.
+mal	Tal vez halla otra forma de hacerlo.	Tal vez haya otra forma de hacerlo.
+mal	Aunque aya cancelado, se le cobró.	Aunque haya cancelado, se le cobró.
+mal	El cliente no haya la dirección.	El cliente no halla la dirección.
+mal	El rider se haya en el local.	El rider se halla en el local.
+mal	Si bienes mañana, avísame.	Si vienes mañana, avísame.
+bien	Espero que haya llegado.	
+bien	El local se halla cerrado.	
+bien	Haya o no stock, avísame.	
+bien	No creo que haya stock.	
+bien	El cliente halla la dirección en la app.	
+bien	El rider está allá en el local.	
+bien	Creo que allá todos conocen el local.	
+bien	Cuando halla la dirección, el rider avisa.	
+bien	Quizás allá tengan stock.	
+bien	No vende bienes de lujo.	
+bien	Los bienes del cliente están seguros.	
+bien	Ojalá haya otra forma.	
+bien	El cliente que halla el error lo reporta.	
+bien	Espero que el cliente no haya cancelado.	

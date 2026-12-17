@@ -73,3 +73,19 @@ mucho. El usuario quiere encenderlas y apagarlas por separado, sin que ninguna p
   La cifra que vale es la segunda. Un error de sentido es una palabra correcta en el lugar equivocado («test de
   dictadura», «un cordial salido»): las reglas solo lo ven si se escribe una para ese caso. Avisos propios en ejemplos
   correctos de LanguageTool: 4 de 2764. No ajustar reglas con `examen2.tsv`, o deja de medir.
+- **halla/haya/aya y bienes/vienes** (`TF_HAYA`, `TF_HALLA`, `TF_BIENES`, pedidas por el usuario): con las reglas de
+  puntuación arreglan 25 de 25 frases (`gramatica.tsv` + `puntuacion.tsv`) y avisan en 1 de 110 frases correctas
+  («…dame un momento por favor.», `TF_POR_FAVOR_FINAL`). Se escribieron con esas frases: miden poco.
+- **Modelo de lengua para errores de sentido: aplazado** (decisión del usuario, 2026-12-17). Ensayo con
+  `spikes/corrector/modelo.py` y `sentido.tsv` (20 frases reservadas), umbral fijado para ≤ 1 aviso falso por 100:
+
+  | Modelo | Avisa (exacto) | Avisos falsos | Frase p50 en CPU | Tamaño | Licencia |
+  |---|---|---|---|---|---|
+  | BSC-LT/MrBERT-es | 10–12 de 20 | 6 de 726 | 65 ms | 601 MB | Apache-2.0 |
+  | MrBERT-es en int8 | 7 de 20 | 4 de 726 | 38 ms | ~150 MB | Apache-2.0 |
+  | dccuchile BETO | 9 de 20 | 2 de 232 | 50 ms | 440 MB | sin licencia |
+  | dccuchile ALBERT | 3–6 de 20 | 2 de 232 | 43 ms | 48 MB | sin licencia |
+  | dccuchile DistilBERT | 0 de 20 | 2 de 232 | 278 ms | 269 MB | sin licencia |
+
+  Solo MrBERT-es sirve y se puede distribuir. Integrarlo pide un intermediario delante de LanguageTool (ONNX Runtime en
+  .NET), una descarga opcional de ~600 MB y ~700 MB más de RAM: queda como complemento opcional para más adelante.

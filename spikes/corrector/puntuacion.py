@@ -2,7 +2,7 @@
 
 python puntuacion.py <java.exe> <LanguageTool folder> <output folder>
 
-Measures puntuacion.tsv and, for false alerts, every correct example sentence inside LanguageTool's own Spanish grammar.
+Measures puntuacion.tsv and gramatica.tsv and, for false alerts, every correct example sentence inside LanguageTool's own Spanish grammar.
 Replaces grammar_custom.xml while it runs and restores it at the end.
 """
 import csv, json, pathlib, re, sys, urllib.parse, urllib.request
@@ -52,8 +52,10 @@ def main() -> None:
 
 
 def measure(folder: pathlib.Path) -> None:
-    with open(bench.HERE / "puntuacion.tsv", encoding="utf-8", newline="") as file:
-        cases = list(csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE))
+    cases = []
+    for name in ("puntuacion.tsv", "gramatica.tsv"):
+        with open(bench.HERE / name, encoding="utf-8", newline="") as file:
+            cases += csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
     cases += [case for case in bench.load_cases() if not case["esperado"]]
     fixed = total = false_alerts = 0
     for case in cases:
