@@ -49,6 +49,7 @@ public sealed class EngineHost : IAsyncDisposable
     private static readonly TimeSpan DictationStopTimeout = TimeSpan.FromSeconds(2);
 
     private string? _dictationPrompt;
+    private string? _dictationMicrophone;
     private DictationPolish? _dictationPolish;
 
     public EngineHost(AppSettings settings, IMenuPresenter menu, IFieldPrompt fieldPrompt, IDiagnosticSink sink, IUsageRecorder? usage = null)
@@ -130,6 +131,30 @@ public sealed class EngineHost : IAsyncDisposable
     public void SetDictationWords(IReadOnlyList<string>? words) =>
         Volatile.Write(ref _dictationPrompt, DictationVocabulary.Prompt(words));
 
+    /// <summary>The microphone to dictate with (H4.4), from the next phrase on; null is Windows' default.</summary>
+    public void SetDictationMicrophone(string? id) => Volatile.Write(ref _dictationMicrophone, id);
+
+    /// <summary>
+    /// Another key to hold (H4.4), at once; a phrase being spoken with the old one is dropped. Does nothing while
+    /// dictation is off: <see cref="StartDictationAsync"/> brings the key.
+    /// </summary>
+    public async Task SetDictationKeyAsync(DictationKeyOptions key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        await _dictationTurn.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!_disposed && _dictation is not null)
+            {
+                await _hook.UseDictationKeyAsync(key).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _dictationTurn.Release();
+        }
+    }
+
     /// <summary>The last touch on dictated text (H6.1), from the next phrase on; null types it as heard.</summary>
     public void SetDictationPolish(DictationPolish? polish) => Volatile.Write(ref _dictationPolish, polish);
 
@@ -189,7 +214,8 @@ public sealed class EngineHost : IAsyncDisposable
         VoiceWorkerSupervisor voice, VoiceModelFiles files, DictationKeyOptions key, IDictationOffer offer, IDictationFeedback? feedback)
     {
         var session = new DictationSession(
-            new SupervisorDictationVoice(voice, files, new DictationVoiceOptions(() => Volatile.Read(ref _dictationPrompt))),
+            new SupervisorDictationVoice(voice, files, new DictationVoiceOptions(
+                () => Volatile.Read(ref _dictationPrompt), () => Volatile.Read(ref _dictationMicrophone))),
             _resolver,
             _insertion,
             _sink,

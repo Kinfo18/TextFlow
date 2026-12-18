@@ -27,10 +27,11 @@ public interface IDictationVoice
     Task<TranscriptionReply> TranscribeAsync(long audioId, CancellationToken cancellationToken);
 }
 
-/// <param name="MicrophoneId">A <see cref="MicrophoneInfo.Id"/>, or null for Windows' default device.</param>
 /// <param name="Prompt">Asked on every phrase (any thread), so a change in Configuración applies to the next one: the
 /// <see cref="DictationVocabulary.Prompt"/> hint for whisper, or null for none.</param>
-public sealed record DictationVoiceOptions(Func<string?> Prompt, string? MicrophoneId = null);
+/// <param name="MicrophoneId">Asked on every phrase too: a <see cref="MicrophoneInfo.Id"/>, or null for Windows' default
+/// device.</param>
+public sealed record DictationVoiceOptions(Func<string?> Prompt, Func<string?> MicrophoneId);
 
 /// <summary><see cref="IDictationVoice"/> over the running <see cref="VoiceWorkerSupervisor"/>.</summary>
 public sealed class SupervisorDictationVoice(VoiceWorkerSupervisor supervisor, VoiceModelFiles files, DictationVoiceOptions options)
@@ -39,8 +40,19 @@ public sealed class SupervisorDictationVoice(VoiceWorkerSupervisor supervisor, V
     public async Task<string> PrepareAsync(CancellationToken cancellationToken) =>
         (await supervisor.EnsureModelAsync(files, options.Prompt(), cancellationToken).ConfigureAwait(false)).Runtime;
 
-    public Task StartListeningAsync(CancellationToken cancellationToken) =>
-        supervisor.StartCaptureAsync(options.MicrophoneId, cancellationToken);
+    /// <summary>The chosen microphone; unplugged, Windows' default one, so dictation keeps working (H4.4).</summary>
+    public async Task StartListeningAsync(CancellationToken cancellationToken)
+    {
+        var chosen = options.MicrophoneId();
+        try
+        {
+            await supervisor.StartCaptureAsync(chosen, cancellationToken).ConfigureAwait(false);
+        }
+        catch (VoiceRequestException ex) when (chosen is not null && ex.Code == VoiceErrorCode.MicrophoneNotFound)
+        {
+            await supervisor.StartCaptureAsync(microphoneId: null, cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     public Task<CaptureStoppedReply> StopListeningAsync(bool keepAudio, CancellationToken cancellationToken) =>
         supervisor.StopCaptureAsync(keepAudio, cancellationToken);

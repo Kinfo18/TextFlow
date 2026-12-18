@@ -5,12 +5,20 @@ namespace TextFlow.App.Dictation;
 /// <summary>Dictation's state in words, the same in Configuración and in Complementos.</summary>
 internal static class DictationStatusText
 {
-    /// <param name="keyName">As <see cref="App.DictationKeyName"/> gives it.</param>
     /// <summary>The CPU model alone (V0.2 H4.2), for the fallback switch's text.</summary>
     public static long CpuModelMegabytes { get; } =
         TextFlow.Infrastructure.Voice.VoiceDownloads.CpuModel.Sum(file => file.Size) / 1_000_000;
 
-    public static string KeyLabel(string keyName) => keyName == "RCtrl" ? "Ctrl derecho" : keyName;
+    /// <param name="keyName">As <see cref="App.DictationKeyName"/> gives it.</param>
+    public static string KeyLabel(string keyName) => keyName switch
+    {
+        "RCtrl" => "Ctrl derecho",
+        "LCtrl" => "Ctrl izquierdo",
+        "RShift" => "Mayús derecha",
+        "LShift" => "Mayús izquierda",
+        "Apps" => "Menú",
+        _ => keyName,
+    };
 
     public static string Description(string keyName) =>
         $"Mantén {KeyLabel(keyName)} y habla; al soltar, se escribe donde estabas";

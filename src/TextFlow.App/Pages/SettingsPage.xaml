@@ -135,6 +135,32 @@
                             <ComboBoxItem Content="Procesador" />
                         </ComboBox>
                     </Grid>
+                    <Grid Margin="40,4,0,0" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Tecla para dictar" Style="{StaticResource SettingTitle}" />
+                            <TextBlock Text="Si tu teclado no tiene Ctrl derecho, elige otra. La tecla sigue haciendo lo suyo en cada app."
+                                       Style="{StaticResource SettingDescription}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox x:Name="VoiceKeyBox" Grid.Column="1" Width="240" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Tecla para dictar" SelectionChanged="OnVoiceKeyChanged" />
+                    </Grid>
+                    <Grid x:Name="VoiceMicrophonePanel" Margin="40,4,0,0" ColumnSpacing="16" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Micrófono" Style="{StaticResource SettingTitle}" />
+                            <TextBlock Text="Si el elegido no está conectado, se usa el de Windows."
+                                       Style="{StaticResource SettingDescription}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox x:Name="VoiceMicrophoneBox" Grid.Column="1" Width="240" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Micrófono" SelectionChanged="OnVoiceMicrophoneChanged" />
+                    </Grid>
                     <StackPanel Margin="40,4,0,0" Spacing="6">
                         <TextBlock Text="Tus palabras" Style="{StaticResource SettingTitle}" />
                         <TextBlock Text="Nombres y términos que usas al hablar, separados por comas, escritos como quieres verlos. Agrega los tuyos al final; quitar los demás puede empeorar el dictado."

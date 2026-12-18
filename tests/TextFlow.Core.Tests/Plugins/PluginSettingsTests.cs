@@ -1,3 +1,4 @@
+using TextFlow.Core.Dictation;
 using TextFlow.App;
 using TextFlow.Core.Plugins;
 
@@ -49,6 +50,17 @@ public sealed class PluginSettingsTests : IDisposable
         Assert.True(settings.VoiceEnabled);
         Assert.Equal((0.4, AppTheme.Dark), (settings.ChimeVolume, settings.Theme));
         Assert.Equal(["OneView"], settings.DictationWords!);
+    }
+
+    [Fact]
+    public void SettingsFile_KeepsTheChosenMicrophone()
+    {
+        Assert.Null(AppSettings.Load(_path).DictationMicrophone);
+
+        var microphone = new DictationMicrophone("{0.0.1.00000000}.{m2}", "Auriculares");
+        new AppSettings(DictationMicrophone: microphone).Save(_path);
+
+        Assert.Equal(microphone, AppSettings.Load(_path).DictationMicrophone);
     }
 
     [Fact]

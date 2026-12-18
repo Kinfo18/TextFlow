@@ -181,7 +181,7 @@ pero turbo en CPU tarda **23–27 s por frase** (4 frases). Inutilizable, como y
   pedirla al pulsar la tecla, en paralelo con la apertura del micrófono.
 - **Liberar = cambiar de worker.** Medido (RTX 2050, base 682 MiB): con el modelo cargado 1 303 MiB; liberando
   `WhisperFactory` dentro del proceso quedan **755 MiB** (el contexto de CUDA, ~70 MiB) y ~710 MB de RAM privada.
-  No vuelve a la base, así que tras **15 min sin uso** (`ModelIdleTimeout`) el supervisor cierra el worker con
+  No vuelve a la base, así que tras **1 h sin uso** (`ModelIdleTimeout`; 15 min hasta el 2026-12-18) el supervisor cierra el worker con
   `shutdown` y arranca otro limpio al momento, sin modelo. No cuenta como caída (`VoiceWorkerExited` con motivo
   `ModelIdle`). El tiempo cuenta desde la última petición terminada y nunca corre con una petición en curso.
 - **Recarga transparente:** una petición que llega mientras el worker se está cambiando (o justo tras `Start()`)
@@ -414,7 +414,7 @@ Pendiente: la mayoría de las frases muy rápidas con errores pasan el umbral (a
 
 ## Recuperación tras suspender o perder la GPU (V0.2 H5.1, 2026-12-16)
 - **Problema:** si la GPU se pierde, el worker sigue respondiendo a los pings y reutiliza el modelo roto. Cada dictado
-  fallaba hasta la liberación por inactividad (15 min). Tras 5 caídas, la única salida era apagar y encender el dictado.
+  fallaba hasta la liberación por inactividad (entonces 15 min). Tras 5 caídas, la única salida era apagar y encender el dictado.
 - **Al reanudar** (`ResumeNotifier`, `PowerRegisterSuspendResumeNotification` con callback, sin ventana): si el modelo estaba
   cargado se cambia el worker por uno nuevo (`Resumed`). Si hay un dictado en curso, se espera a que termine. El modelo
   no se precarga: el primer dictado paga la carga en frío.

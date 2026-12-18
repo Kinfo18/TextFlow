@@ -17,6 +17,7 @@ public sealed partial class SettingsPage
     private void LoadVoice()
     {
         ShowVoiceWords();
+        ShowVoiceKeys();
         var setup = App.Current.DictationSetup;
         if (setup is null)
         {
@@ -144,6 +145,7 @@ public sealed partial class SettingsPage
         VoiceStatus.Text = text ?? string.Empty;
         VoiceStatus.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
         ShowVoiceEngine(setup);
+        ShowMicrophones(status);
     }
 
     /// <summary>V0.2 H4.2: only with NVIDIA; without it the CPU is the engine anyway.</summary>

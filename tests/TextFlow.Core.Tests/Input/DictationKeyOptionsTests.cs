@@ -77,4 +77,21 @@ public sealed class DictationKeyOptionsTests
         Assert.Equal(name, DictationKeyOptions.KeyName(vk));
         Assert.Equal(vk, DictationKeyOptions.ParseKey(name));
     }
+
+    [Fact]
+    public void Choices_AreValidKeys_WithRightCtrlFirst()
+    {
+        var choices = DictationKeyOptions.Choices(DictationKeyOptions.RightCtrl);
+
+        Assert.Equal(["RCtrl", "LCtrl", "F8", "F9"], choices.Select(DictationKeyOptions.KeyName));
+        Assert.All(choices, key => Assert.Equal(key, DictationKeyOptions.ParseKey(DictationKeyOptions.KeyName(key))));
+    }
+
+    [Fact]
+    public void Choices_KeepAKeySetByHandInTheFile()
+    {
+        var f13 = DictationKeyOptions.ParseKey("F13")!.Value;
+
+        Assert.Equal(f13, DictationKeyOptions.Choices(f13)[^1]);
+    }
 }

@@ -95,7 +95,8 @@ internal sealed record WorkerScript(
     bool AnswerModelLoad = true,
     string TranscribeText = "hola",
     VoiceErrorCode? TranscribeError = null,
-    bool AnswerTranscribe = true);
+    bool AnswerTranscribe = true,
+    string? UnpluggedMicrophone = null);
 
 /// <summary>A scripted worker on the other end of an in-memory pipe.</summary>
 internal sealed class FakeWorker : IVoiceWorkerConnection
@@ -135,6 +136,9 @@ internal sealed class FakeWorker : IVoiceWorkerConnection
 
     /// <summary>The KeepAudio flag of the last stop.</summary>
     public bool? LastKeepAudio { get; private set; }
+
+    /// <summary>The device of every capture asked for, in order; null is Windows' default.</summary>
+    public ConcurrentQueue<string?> MicrophonesAsked { get; } = new();
 
     public string? LastPrompt { get; private set; }
 
@@ -181,9 +185,13 @@ internal sealed class FakeWorker : IVoiceWorkerConnection
                         await VoiceFrame.WriteAsync(_worker, new MicrophonesReply(list.Id, [new MicrophoneInfo("m1", "Fake mic", true)]), CancellationToken.None);
                         break;
                     case StartCaptureRequest start:
+                        MicrophonesAsked.Enqueue(start.MicrophoneId);
+                        var captureError = start.MicrophoneId is { } id && id == Script.UnpluggedMicrophone
+                            ? VoiceErrorCode.MicrophoneNotFound
+                            : Script.CaptureError;
                         await VoiceFrame.WriteAsync(
                             _worker,
-                            Script.CaptureError is { } code ? new ErrorReply(start.Id, code) : new CaptureStartedReply(start.Id, "Fake mic"),
+                            captureError is { } code ? new ErrorReply(start.Id, code) : new CaptureStartedReply(start.Id, "Fake mic"),
                             CancellationToken.None);
                         break;
                     case StopCaptureRequest stop:

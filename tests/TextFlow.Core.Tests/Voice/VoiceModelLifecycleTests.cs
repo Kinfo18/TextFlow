@@ -18,7 +18,7 @@ public sealed class VoiceModelLifecycleTests : IAsyncDisposable
 
     public VoiceModelLifecycleTests()
     {
-        // A short idle time keeps the fake clock walks small (the production default is 15 min). No heartbeat: over
+        // A short idle time keeps the fake clock walks small (the production default is 1 h). No heartbeat: over
         // long fake-clock walks a pong a few real ms late would count as a hang and restart the worker.
         _supervisor = new VoiceWorkerSupervisor(_launcher, _sink, _time, new VoiceWorkerOptions
         {
@@ -32,9 +32,9 @@ public sealed class VoiceModelLifecycleTests : IAsyncDisposable
     public async ValueTask DisposeAsync() => await _supervisor.DisposeAsync();
 
     [Fact]
-    public void DefaultIdleTimeout_IsFifteenMinutes()
+    public void DefaultIdleTimeout_IsOneHour()
     {
-        Assert.Equal(TimeSpan.FromMinutes(15), new VoiceWorkerOptions().ModelIdleTimeout);
+        Assert.Equal(TimeSpan.FromHours(1), new VoiceWorkerOptions().ModelIdleTimeout);
     }
 
     [Fact]

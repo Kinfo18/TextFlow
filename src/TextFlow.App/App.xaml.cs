@@ -332,37 +332,6 @@ public partial class App : Application, IDisposable
 
     internal DictationSetup? DictationSetup => _dictationSetup;
 
-    /// <summary>The dictation key as shown to the user (e.g. "RCtrl").</summary>
-    internal string DictationKeyName =>
-        DictationKeyOptions.KeyName(DictationKeyOptions.From(_settings.DictationKey, _settings.DictationHoldMs, _settings.DictationMinHoldMs).VirtualKey);
-
-    /// <summary>The words dictation is told to expect (H2.4).</summary>
-    internal IReadOnlyList<string> DictationWords => _settings.DictationWords ?? DictationVocabulary.DefaultWords;
-
-    /// <param name="words">Null goes back to the default ones.</param>
-    internal void SetDictationWords(IReadOnlyList<string>? words)
-    {
-        _settings = _settings with { DictationWords = words };
-        SaveSettings();
-        _engine?.SetDictationWords(words);
-        CheckerContentChanged();
-    }
-
-    /// <summary>V0.2 H4.2: the engine chosen for a PC with NVIDIA (GPU, GPU with CPU fallback, CPU).</summary>
-    internal DictationEngine DictationEngine => _settings.DictationEngine;
-
-    internal Task SetDictationEngineAsync(DictationEngine engine)
-    {
-        if (_settings.DictationEngine == engine)
-        {
-            return Task.CompletedTask;
-        }
-
-        _settings = _settings with { DictationEngine = engine };
-        SaveSettings();
-        return _dictationSetup?.EngineChangedAsync() ?? Task.CompletedTask;
-    }
-
     private void SetVoiceEnabled(bool enabled)
     {
         if (_settings.VoiceEnabled != enabled)
@@ -389,7 +358,6 @@ public partial class App : Application, IDisposable
             _voice = new VoiceWorkerSupervisor(_voiceLauncher, sink);
             _voice.Start();
 
-            var key = DictationKeyOptions.From(_settings.DictationKey, _settings.DictationHoldMs, _settings.DictationMinHoldMs);
             var offer = new WinUiDictationOffer(_ui!, _fieldsWindow!, new Infrastructure.Input.CursorPointerLocator(), sink);
             var orb = new DictationOrb();
             orb.ApplyTheme(_settings.Theme);
@@ -397,7 +365,8 @@ public partial class App : Application, IDisposable
             _orb = orb;
             var feedback = new WinUiDictationFeedback(_ui!, orb, _engine!.Sound, () => offer.LastShown);
             _engine.SetDictationWords(_settings.DictationWords);
-            await _engine.StartDictationAsync(_voice, files, key, offer, feedback);
+            _engine.SetDictationMicrophone(_settings.DictationMicrophone?.Id);
+            await _engine.StartDictationAsync(_voice, files, DictationKey, offer, feedback);
         }
         catch (Exception ex)
         {

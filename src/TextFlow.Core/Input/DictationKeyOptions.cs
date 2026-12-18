@@ -24,6 +24,17 @@ public sealed record DictationKeyOptions(uint VirtualKey, int HoldMs, int MinHol
 
     public static DictationKeyOptions Default { get; } = new(RightCtrl, HoldToTalk.DefaultHoldMs, HoldToTalk.DefaultMinHoldMs);
 
+    /// <summary>
+    /// The keys Configuración offers (V0.2 H4.4): the ones that do little on their own, since the key is never swallowed.
+    /// Not Shift (Windows opens Filter Keys after 8 s) nor Menú (it opens a menu on release); settings.json takes them.
+    /// </summary>
+    /// <param name="current">Added at the end when it is none of them (a hand-edited settings.json).</param>
+    public static IReadOnlyList<uint> Choices(uint current)
+    {
+        uint[] offered = [RightCtrl, LeftCtrl, F1 + 7, F1 + 8]; // F8, F9
+        return offered.Contains(current) ? offered : [.. offered, current];
+    }
+
     /// <summary>An unknown or refused key falls back to Right Ctrl; the thresholds are clamped to a usable range.</summary>
     public static DictationKeyOptions From(string? key, int? holdMs, int? minHoldMs)
     {

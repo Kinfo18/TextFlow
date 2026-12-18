@@ -74,7 +74,8 @@ Hallazgos:
   capturado: si no se permite termina en `NotAllowed` sin grabar.
 - **Pausar** (atajo o bandeja) y **cerrar TextFlow** cancelan la frase en curso y cierran el micrófono (espera ≤ 2 s).
 - **Tope de 65 s** (60 s que guarda el worker + 5): una frase aún «mantenida» se termina como si se hubiera soltado.
-- **Configurable en settings.json** (sin UI todavía): `DictationKey` (`RCtrl` por defecto, `LCtrl`, `RShift`,
+- **Configurable en settings.json** (la tecla también en Configuración › Dictado desde el 2026-12-18: Ctrl derecho, Ctrl
+  izquierdo, F8 o F9; ni Mayús, que abre las teclas filtro a los 8 s, ni Menú, que abre un menú al soltarla): `DictationKey` (`RCtrl` por defecto, `LCtrl`, `RShift`,
   `LShift`, `F1`–`F24`, `Apps`, `0xVK`), `DictationHoldMs` (50–1000, 150) y `DictationMinHoldMs` (≥ inicio, ≤ 3000,
   600). Se rechazan las teclas que escriben o editan (letras, dígitos, Espacio, Enter, Esc, navegación, puntuación) y
   Alt derecho (AltGr): la tecla nunca se suprime. Una tecla inválida vuelve a Ctrl derecho.
