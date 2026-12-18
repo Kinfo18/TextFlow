@@ -1,0 +1,69 @@
+tipo	texto	esperado
+pregunta	ola david como estas	ola david ¿cómo estás?
+pregunta	Hola, David como estas	Hola, David ¿cómo estás?
+pregunta	Hola, David, como estas.	Hola, David, ¿cómo estás?
+pregunta	Hola Juan como está todo?	Hola Juan ¿cómo está todo?
+pregunta	Hola, David como estas	Hola, David, como estas
+pregunta	Como estas	¿Cómo estás?
+pregunta	Cómo está el pedido	¿Cómo está el pedido?
+pregunta	Como te va	¿Cómo te va?
+pregunta	Hola, como te puedo ayudar	Hola, ¿cómo te puedo ayudar?
+pregunta	Buenas tardes, en que puedo ayudarte	Buenas tardes, ¿en qué puedo ayudarte?
+pregunta	Que necesitas	¿Qué necesitas?
+pregunta	Hola que tal	Hola, ¿qué tal?
+pregunta	hola como estas	Hola, ¿cómo estás?
+pregunta	Qué pasó con mi pedido	¿Qué pasó con mi pedido?
+pregunta	Donde esta el rider	¿Dónde está el rider?
+pregunta	Cuando llega el rider	¿Cuándo llega el rider?
+pregunta	Cuanto cuesta el envío	¿Cuánto cuesta el envío?
+pregunta	Quien eres	¿Quién eres?
+pregunta	Cual es el número del caso	¿Cuál es el número del caso?
+pregunta	Por que no llegó el pedido	¿Por qué no llegó el pedido?
+pregunta	Porque no llegó el pedido?	¿Por qué no llegó el pedido?
+pregunta	De dónde eres	¿De dónde eres?
+pregunta	Me puedes ayudar con un pedido	¿Me puedes ayudar con un pedido?
+pregunta	Hola, puedes ayudarme?	Hola, ¿puedes ayudarme?
+pregunta	Podrías confirmar la dirección	¿Podrías confirmar la dirección?
+pregunta	Revisé el caso. Como estas? Espero que bien.	Revisé el caso. ¿Cómo estás? Espero que bien.
+bien	Como te dije, el pedido llegó.	
+bien	Como está cerrado el local, cancelo la orden.	
+bien	Como está cerrado cancelo la orden.	
+bien	Como va tarde, lo cancelo.	
+bien	Como siempre, gracias.	
+bien	Cuando llegue el rider me avisas.	
+bien	Cuando llega el rider me avisa.	
+bien	Cuando es tarde, no entregamos.	
+bien	Donde vivo no hay señal.	
+bien	Donde está el local no hay señal.	
+bien	Que tengas un buen día.	
+bien	Que descanses.	
+bien	Que pase buena tarde.	
+bien	Qué bonito.	
+bien	Qué bueno que llegó.	
+bien	Cómo hacer un reembolso.	
+bien	Cómo me alegra leerte.	
+bien	Cuánto lo siento.	
+bien	Quién sabe.	
+bien	Hola, dime cómo estás.	
+bien	Hola, necesito saber cómo está el pedido.	
+bien	Hola, quiero saber cuándo llega el pedido.	
+bien	No sé qué pasó con el pedido.	
+bien	Porque el local está cerrado.	
+bien	Puedes pasar por la tarde.	
+bien	Por la tarde llega el rider.	
+bien	En que el pedido llegue a tiempo está la clave.	
+bien	¿Cómo estás?	
+bien	Hola, David, ¿cómo estás?	
+bien	¿Me puedes ayudar?	
+bien	Quien llega tarde no recibe el pedido.	
+bien	Como persona, te entiendo.	
+bien	Cuanto antes llegue, mejor.	
+bien	Podría ser un error del sistema.	
+bien	Podrías haber avisado antes.	
+bien	Me puedo encargar del caso.	
+bien	Como está indicado en el correo.	
+bien	Hola, Juan, el pedido va en camino.	
+bien	Qué pena con usted.	
+bien	Qué tipo tan amable.	
+bien	Cuando es posible lo hacemos.	
+bien	Me confirmas cuando llegue.	

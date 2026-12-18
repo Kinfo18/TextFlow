@@ -43,7 +43,7 @@
       <token min="0">,</token>
       <marker><token postag="NP.*" postag_regexp="yes"/></marker>
       <token min="0" regexp="yes">¿</token>
-      <token regexp="yes">cómo|qué|cuándo|dónde|cuál|quién|gracias|buenos|buenas</token>
+      <token regexp="yes">c[oó]mo|qu[eé]|cu[aá]ndo|d[oó]nde|cu[aá]l|qui[eé]n|cu[aá]nto|gracias|buenos|buenas</token>
     </pattern>
     <message>El nombre de la persona a la que te diriges va entre comas.</message>
     <suggestion>\3,</suggestion>

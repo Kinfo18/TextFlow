@@ -1,0 +1,36 @@
+tipo	texto	esperado
+pregunta	hola maria como vas	hola maria ¿cómo vas?
+pregunta	Buenos días Carlos, como sigue tu mamá	Buenos días Carlos, ¿cómo sigue tu mamá?
+pregunta	Que opinas de la propuesta	¿Qué opinas de la propuesta?
+pregunta	Donde queda la oficina	¿Dónde queda la oficina?
+pregunta	Cuando sale el próximo pedido	¿Cuándo sale el próximo pedido?
+pregunta	Cuanto tarda el reembolso	¿Cuánto tarda el reembolso?
+pregunta	Cuales son los requisitos	¿Cuáles son los requisitos?
+pregunta	Quien llamó ayer	¿Quién llamó ayer?
+pregunta	Por qué me cobraron dos veces	¿Por qué me cobraron dos veces?
+pregunta	A qué hora abren	¿A qué hora abren?
+pregunta	Ya llegó el pedido	¿Ya llegó el pedido?
+pregunta	Tienes el número de la orden	¿Tienes el número de la orden?
+pregunta	Me podrías enviar la factura	¿Me podrías enviar la factura?
+pregunta	Hola buenas tardes como esta	Hola buenas tardes ¿cómo está?
+pregunta	Que paso con mi reembolso	¿Qué pasó con mi reembolso?
+pregunta	Cómo cancelo la orden	¿Cómo cancelo la orden?
+pregunta	Todo bien	¿Todo bien?
+pregunta	Oye, que haces mañana	Oye, ¿qué haces mañana?
+pregunta	Cuantos pedidos faltan	¿Cuántos pedidos faltan?
+pregunta	Sabes si el local está abierto	¿Sabes si el local está abierto?
+bien	Como va lloviendo, el rider tarda más.	
+bien	Cuando abren el local aceptan pedidos.	
+bien	Por qué ocurrió es lo de menos.	
+bien	Quien es cliente frecuente recibe descuento.	
+bien	Que tal vez llegue mañana no nos sirve.	
+bien	Cuanto tarda depende del local.	
+bien	Como funciona bien, no lo cambiamos.	
+bien	Me ayudas mucho con esto.	
+bien	Que quieres un reembolso ya lo sé.	
+bien	Hola equipo, como está acordado, salimos a las seis.	
+bien	Donde quedan dudas, escribimos al cliente.	
+bien	Nos puede llegar otro pedido en cualquier momento.	
+bien	Cual es su costumbre, llegó tarde.	
+bien	Por que llegue a tiempo haremos lo posible.	
+bien	Cuando es el local quien cancela, devolvemos el dinero.	

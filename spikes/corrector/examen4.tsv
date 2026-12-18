@@ -1,0 +1,41 @@
+tipo	texto	esperado
+pregunta	hola pedro como te fue	hola pedro ¿cómo te fue?
+pregunta	Buenas noches, como están todos	Buenas noches, ¿cómo están todos?
+pregunta	Como funciona la garantía	¿Cómo funciona la garantía?
+pregunta	Que significa este error	¿Qué significa este error?
+pregunta	Qué incluye el plan	¿Qué incluye el plan?
+pregunta	Donde están mis facturas	¿Dónde están mis facturas?
+pregunta	Cuando vienes a la oficina	¿Cuándo vienes a la oficina?
+pregunta	Cuanto vale la suscripción	¿Cuánto vale la suscripción?
+pregunta	Cual fue el problema	¿Cuál fue el problema?
+pregunta	Quien es el encargado	¿Quién es el encargado?
+pregunta	Por que se canceló mi orden	¿Por qué se canceló mi orden?
+pregunta	Para cuándo estará listo	¿Para cuándo estará listo?
+pregunta	Con quién hablo	¿Con quién hablo?
+pregunta	Me puede indicar su nombre	¿Me puede indicar su nombre?
+pregunta	Puedes enviarme la foto del producto	¿Puedes enviarme la foto del producto?
+pregunta	Cuantas unidades necesitas	¿Cuántas unidades necesitas?
+pregunta	Sabes si ya salió el rider	¿Sabes si ya salió el rider?
+pregunta	Necesitas algo más	¿Necesitas algo más?
+pregunta	Que hora tienes	¿Qué hora tienes?
+pregunta	Hola Laura que pasó ayer	Hola Laura ¿qué pasó ayer?
+bien	Como están ocupados, llamo luego.	
+bien	Como funciona la app lo explico después.	
+bien	Que necesitas ayuda ya me lo dijeron.	
+bien	Cuando sale el sol abrimos la tienda.	
+bien	Donde están las cajas guardamos el resto.	
+bien	Quien es puntual gana un bono.	
+bien	Por que no se repita, lo dejo escrito.	
+bien	Me puede costar un poco, pero lo intento.	
+bien	Puedes enviarme la foto cuando quieras.	
+bien	Cómo lo hizo sigue siendo un misterio.	
+bien	Para quien lo necesite, dejo el enlace.	
+bien	Que pasó por la oficina lo confirmó el portero.	
+bien	Me confirmas por correo y cierro el caso.	
+bien	Cuanto vale se lo digo mañana.	
+bien	Hola Ana, como es viernes, cerramos antes.	
+bien	Le pregunté qué necesita.	
+bien	El cliente no dijo cuándo llega.	
+bien	Cuando estés listo me dices.	
+bien	Como acordamos, te envío el reporte.	
+bien	Dónde está ya lo sabemos.	

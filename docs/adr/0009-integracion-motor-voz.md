@@ -457,3 +457,10 @@ WER 4,3 % en silencio y 12,6 % con ruido, igual que el banco de pruebas. Decodif
 (`voice-model … - carpeta-parakeet`): solo CPU y GPU que falla → CPU, ambos con carga, liberación y recarga correctas.
 La GPU sigue igual (Cuda12, 621 MiB, vuelve a 0).
 
+**Fallo en v0.1.5 y v0.1.6 (2026-12-18):** el dictado en CPU no funcionaba en ninguna instalación («No se pudo dictar»,
+`VoiceModelLoadFailed` con `Unknown`). `dotnet publish` deja fuera de `deps.json` los paquetes con `PrivateAssets="all"`:
+`sherpa-onnx.dll` estaba en la carpeta, pero .NET no la cargaba. El build local sí la registra, y por eso las pruebas
+pasaban. Arreglo: `Publish="true"` en la referencia. `publish-release.ps1` ejecuta ahora `TextFlow.VoiceWorker.exe --check`
+sobre lo publicado, que carga sherpa-onnx y el detector de voz, y se detiene si falla. Sin el runtime de Visual C++, que
+whisper necesita y el paquete no trae, Parakeet carga igual, pero sin detector de voz.
+

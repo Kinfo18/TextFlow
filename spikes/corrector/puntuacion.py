@@ -2,7 +2,7 @@
 
 python puntuacion.py <java.exe> <LanguageTool folder> <output folder>
 
-Measures puntuacion.tsv and gramatica.tsv and, for false alerts, every correct example sentence inside LanguageTool's own Spanish grammar.
+Measures puntuacion.tsv, gramatica.tsv and preguntas.tsv and, for false alerts, every correct example sentence inside LanguageTool's own Spanish grammar.
 Replaces grammar_custom.xml while it runs and restores it at the end.
 """
 import csv, json, pathlib, re, sys, urllib.parse, urllib.request
@@ -12,8 +12,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ajuste, bench
 
 CHECKER = bench.HERE.parents[1] / "src" / "TextFlow.Core" / "Checker"
-RULES = [CHECKER / "PunctuationRules.xml", CHECKER / "GrammarRules.xml"]
-CATEGORY = "TEXTFLOW_PUNTUACION,TEXTFLOW_GRAMATICA"
+RULES = [CHECKER / "PunctuationRules.xml", CHECKER / "GrammarRules.xml", CHECKER / "QuestionRules.xml"]
+CATEGORY = "TEXTFLOW_PUNTUACION,TEXTFLOW_GRAMATICA,TEXTFLOW_PREGUNTAS"
 MAX_FLAGGED_EXAMPLES = 15
 
 
@@ -53,7 +53,7 @@ def main() -> None:
 
 def measure(folder: pathlib.Path) -> None:
     cases = []
-    for name in ("puntuacion.tsv", "gramatica.tsv"):
+    for name in ("puntuacion.tsv", "gramatica.tsv", "preguntas.tsv"):
         with open(bench.HERE / name, encoding="utf-8", newline="") as file:
             cases += csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
     cases += [case for case in bench.load_cases() if not case["esperado"]]

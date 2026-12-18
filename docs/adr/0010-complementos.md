@@ -76,6 +76,11 @@ mucho. El usuario quiere encenderlas y apagarlas por separado, sin que ninguna p
 - **halla/haya/aya y bienes/vienes** (`TF_HAYA`, `TF_HALLA`, `TF_BIENES`, pedidas por el usuario): con las reglas de
   puntuación arreglan 25 de 25 frases (`gramatica.tsv` + `puntuacion.tsv`) y avisan en 1 de 110 frases correctas
   («…dame un momento por favor.», `TF_POR_FAVOR_FINAL`). Se escribieron con esas frases: miden poco.
+- **Preguntas sin signos** (`QuestionRules.xml`, pedida por el usuario, 2026-12-18): LanguageTool solo actúa si ya hay un
+  «?». Cada regla ofrece la pregunta entera con «¿», «?» y tildes: «Hola, David como estas» → «¿cómo estás?». Con `prio`
+  para ganar a las reglas de una sola palabra. Examen con frases nuevas (`examen4.tsv`): arregla 18 de 20 y avisa en 1 de
+  20 correctas, escritas como trampa. No ajustar reglas con ese archivo. No cubre las preguntas que solo se distinguen por
+  la entonación («Ya llegó el pedido»).
 - **Modelo de lengua para errores de sentido: aplazado** (decisión del usuario, 2026-12-17). Ensayo con
   `spikes/corrector/modelo.py` y `sentido.tsv` (20 frases reservadas), umbral fijado para ≤ 1 aviso falso por 100:
 

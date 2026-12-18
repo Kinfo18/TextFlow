@@ -69,6 +69,11 @@ try {
         }
     }
 
+    # The files being there is not enough: v0.1.5 and v0.1.6 shipped sherpa-onnx.dll without its entry in deps.json, and
+    # dictation on the CPU never worked once installed. WinExe: only Start-Process waits for it.
+    $check = Start-Process (Join-Path $publishDir 'TextFlow.VoiceWorker.exe') -ArgumentList '--check' -PassThru -Wait
+    if ($check.ExitCode -ne 0) { throw "El worker publicado no carga los motores de voz (código $($check.ExitCode))." }
+
     # The previous release lets Velopack build a small delta package; the first release has none.
     dotnet vpk download github --repoUrl $repoUrl --outputDir $releasesDir
     if ($LASTEXITCODE -ne 0) { Write-Warning 'No se pudo bajar la versión anterior: solo habrá paquete completo.' }

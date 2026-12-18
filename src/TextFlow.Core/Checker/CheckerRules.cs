@@ -12,7 +12,7 @@ namespace TextFlow.Core.Checker;
 public static class CheckerRules
 {
     /// <summary>TextFlow's own rules, the same for everybody.</summary>
-    private static readonly Lazy<XElement[]> OwnRules = new(() => [Load("PunctuationRules.xml"), Load("GrammarRules.xml")]);
+    private static readonly Lazy<XElement[]> OwnRules = new(() => [Load("PunctuationRules.xml"), Load("GrammarRules.xml"), Load("QuestionRules.xml")]);
 
     /// <summary>Accepted words, one per line: the dictation vocabulary and whatever the user's rules write.</summary>
     public static string Spelling(IEnumerable<string> words, IEnumerable<WordRule> rules)

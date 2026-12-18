@@ -111,6 +111,16 @@ public sealed class VoiceWorkerProcessTests : IAsyncDisposable
         Assert.Equal(WorkerExitCode.BadArguments, worker.ExitCode);
     }
 
+    [Fact]
+    public async Task Check_LoadsTheEnginesOnTheCpu()
+    {
+        using var worker = Process.Start(new ProcessStartInfo(WorkerPath, WorkerHost.CheckArgument) { UseShellExecute = false, CreateNoWindow = true })!;
+
+        await worker.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(WorkerExitCode.Ok, worker.ExitCode);
+    }
+
     private async Task<VoiceWorkerStarted> WaitForStartAsync(int count)
     {
         var deadline = Environment.TickCount64 + 15_000;

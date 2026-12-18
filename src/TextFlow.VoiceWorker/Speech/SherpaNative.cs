@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using SherpaOnnx;
 
@@ -31,6 +32,14 @@ internal static class SherpaNative
             _registered = true;
             NativeLibrary.SetDllImportResolver(typeof(OfflineRecognizer).Assembly, Resolve);
         }
+    }
+
+    /// <summary>Throws when sherpa-onnx.dll or its native DLL cannot be loaded. Not inlined: the caller catches it.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void Check()
+    {
+        Register();
+        _ = VersionInfo.Version;
     }
 
     private static IntPtr Resolve(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)

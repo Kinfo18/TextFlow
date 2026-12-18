@@ -16,6 +16,7 @@ internal static class WorkerExitCode
     public const int ProtocolError = 4;
     public const int PipeBroken = 5;
     public const int ParentGone = 6;
+    public const int EngineMissing = 7;
 }
 
 /// <summary>
@@ -24,10 +25,18 @@ internal static class WorkerExitCode
 /// </summary>
 internal static class WorkerHost
 {
+    /// <summary>Alone: loads the CPU engines and ends. build/publish-release.ps1 runs it on what it is about to ship.</summary>
+    public const string CheckArgument = "--check";
+
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
 
     public static async Task<int> RunAsync(string[] args)
     {
+        if (args is [CheckArgument])
+        {
+            return CheckEngines() ? WorkerExitCode.Ok : WorkerExitCode.EngineMissing;
+        }
+
         if (!TryParse(args, out var pipeName, out var parentId))
         {
             return WorkerExitCode.BadArguments;
@@ -57,6 +66,21 @@ internal static class WorkerHost
 
         using var loop = new WorkerLoop(pipe, new WasapiMicrophones(), new SpeechEngines());
         return await loop.RunAsync(parentGone.Token).ConfigureAwait(false);
+    }
+
+    /// <summary>The DLL of both engines load and the voice detector works; no speech model is needed.</summary>
+    private static bool CheckEngines()
+    {
+        try
+        {
+            SherpaNative.Check();
+            using var detector = VoiceDetector.TryCreate();
+            return detector is not null;
+        }
+        catch (Exception ex) when (ex is IOException or BadImageFormatException or TypeLoadException)
+        {
+            return false;
+        }
     }
 
     internal static bool TryParse(string[] args, out string pipeName, out int parentId)

@@ -15,6 +15,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Checker\PunctuationRules.xml" LogicalName="PunctuationRules.xml" />
     <EmbeddedResource Include="Checker\GrammarRules.xml" LogicalName="GrammarRules.xml" />
+    <EmbeddedResource Include="Checker\QuestionRules.xml" LogicalName="QuestionRules.xml" />
   </ItemGroup>
 
 </Project>

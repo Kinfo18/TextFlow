@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TextFlow's own rules for questions written without their signs (V0.2 H6.4). LanguageTool only acts when a «?» is already
+     there. Each rule takes the question up to the end of the sentence and offers it whole, signs and accents included.
+     Java's "\b" does not know accented letters: (?!\p{L}) instead. Measured with spikes/corrector/puntuacion.py; without its accent a word is a question only before a known verb, because
+     «como», «cuando» and «que» also start ordinary sentences («Como está cerrado, cancelo»). -->
+<!DOCTYPE category [
+  <!ENTITY saludo '(?:h?ola|hey|oye|oiga|buen[oa]s(?: d[ií]as| tardes| noches)?|h?ola,? buen[oa]s(?: d[ií]as| tardes| noches)?)'>
+  <!-- Who is greeted: up to two capitalised words, or one that does not introduce an indirect question. -->
+  <!ENTITY nombre '(?:,? (?-i:\p{Lu}\p{L}{1,15}(?: \p{Lu}\p{L}{1,15})?)|,? (?!(?:dime|d[ií]game|d[ií]ganos|dinos|di|s[eé]|sabes?|saber|mir[ae]|ver|veo|vi|ya|pues|no|s[ií]|y|o|me|te|se|le|es|expl[ií]came|ind[ií]came|pregunto|pregunta|cu[eé]ntame|justo|as[ií]|tal|tan|un|una|por|en|a|de|para|con|desde|hasta) )\p{L}{2,15})'>
+  <!ENTITY inicio '(?:(?&lt;=^)|(?&lt;=^&saludo;&nombre;{0,1},{0,1} ))'>
+  <!ENTITY fin ' ?[.?]?(?=\s*$)'>
+  <!-- A word that shows a second verb: then the first words were not a question. -->
+  <!ENTITY nosegunda '(?!(?:(?!(?:orden|imagen|examen|joven|volumen|resumen|origen|bien|quien|también|plan)(?!\p{L}))\p{L}+(?:an|en|[aei]mos)|es|son|ya|lo|no|que|pero|sigue|depende)(?!\p{L}))'>
+  <!ENTITY resto '((?: &nosegunda;[\p{L}\p{N}-]+){0,10})'>
+  <!-- After a word without accent: the rest has to look like the subject, not like a second sentence. -->
+  <!ENTITY sujeto '((?: (?:todo|todos|todas|hoy|ayer|mañana|ahora|aquí|allá|usted|ustedes|el|la|los|las|mi|mis|tu|tus|su|sus|eso|esto|ese|esa|este|esta|por|con)(?: (?!(?:no|que|pero|y|me|te|le|les|lo|se|nos|voy|vamos|hay|entonces|cerrad[oa]s?|cancelo|espero|aviso)(?!\p{L}))&nosegunda;[\p{L}\p{N}-]+){0,3})?)'>
+  <!ENTITY noinf '(?!\p{L}+[aeií]r(?:se|me|te|nos|l[aeo]s?)?(?!\p{L}))'>
+]>
+<category id="TEXTFLOW_PREGUNTAS" name="Preguntas (TextFlow)">
+  <!-- prio: over LanguageTool's rules for a single word, which would only offer the accent. -->
+  <rulegroup id="TF_PREGUNTA" name="pregunta sin signos" prio="100">
+    <rule prio="101"><regexp type="exact">^h?ola c[oó]mo est[aá](s|n|)(?!\p{L})&sujeto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>Hola, ¿cómo está\1\2?</suggestion></rule>
+    <rule prio="101"><regexp type="exact">^h?ola qu[eé] tal((?: (?!(?:que|pero)(?!\p{L}))[\p{L}\p{N}-]+){0,8})&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>Hola, ¿qué tal\1?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;c[oó]mo est[aá](s|n|)(?!\p{L})&sujeto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿cómo está\1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;c[oó]mo ((?:(?:me|te|le|les|se|nos) )?(?:va|vas|van|sigues?|siguen|llamas?|sientes?|fue|quedó|funciona|hago|hacemos))(?!\p{L})&sujeto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿cómo \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;c[oó]mo ((?:(?:te|le|les|los?|las?) )?(?:puedo|podemos) \p{L}+)&resto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿cómo \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;(cómo|cuándo|dónde|adónde|quién|quiénes) (?!(?:no|así|que|sabe|fuera|pudiera|(?:te|le|les) (?:dije|comenté)|(?:me|nos) (?:alegra|gusta|encanta|duele))(?!\p{L}))&noinf;(\p{L}+)&resto;&fin;</regexp><message>Las preguntas van entre «¿» y «?».</message><suggestion>¿\1 \2\3?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;qu[eé] ((?:tal(?! vez)|haces|hiciste|necesitas|quieres|buscas|opinas|piensas|significa|hora (?:es|tienes)|te parece|te pasa|te pasó|pasa|pasó|(?:puedo|podemos) hacer)(?!\p{L}))((?: &nosegunda;[\p{L}\p{N}-]+){0,8})&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿qué \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;qu[eé] ((?:(?:me|te|le|les|se|nos) )?)paso((?: &nosegunda;[\p{L}\p{N}-]+){0,8})&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿qué \1pasó\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;qué ((?:(?:me|te|le|les|se|nos) )?(?:hace|hacen|hacemos|hizo|hago|necesita|necesitan|quiere|quieren|dice|dices|dijo|ocurre|ocurrió|sucede|sucedió|debo|puedo|puedes|incluye|contiene|falta|día|producto|productos)(?!\p{L}))&resto;&fin;</regexp><message>Las preguntas van entre «¿» y «?».</message><suggestion>¿qué \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;en qu[eé] ((?:(?:te|le|les|los?|las?) )?(?:puedo|podemos) \p{L}+)&resto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿en qué \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;((?:a|de|para|con|en|desde|hasta) (?:qué|quién|quiénes|dónde|cuándo|cuál)) &noinf;(\p{L}+)&resto;&fin;</regexp><message>Las preguntas van entre «¿» y «?».</message><suggestion>¿\1 \2\3?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;cu[aá]ndo ((?:(?:me|te|le|les|se|lo|la|nos) )?(?:llegas?|llegan|llegará|sales?|salen|vienes?|vienen|entregan|abren|cierran|estará|será|es))(?!\p{L})&sujeto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿cuándo \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;d[oó]nde est[aá](s|n|)(?!\p{L})&sujeto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿dónde está\1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;d[oó]nde (vives|quedas?|quedan|trabajas|quedó|es|puedo \p{L}+)(?!\p{L})&sujeto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿dónde \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;qui[eé]n (eres|es|llamó|llama|habla)(?!\p{L})&sujeto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿quién \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;cu[aá]l(es)? (es|son|fue|era|prefieres|quieres)(?!\p{L})&sujeto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿cuál\1 \2\3?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;cu[aá]nto ((?:(?:me|te|le|les|se|nos) )?(?:cuesta|cuestan|vale|valen|tarda|tardan|demora|demoran|falta|es|debo|tiempo (?:tarda|demora|falta|lleva)))(?!\p{L})&sujeto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿cuánto \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;cu[aá]nt([oa]s \p{L}+ (?:faltan|quedan|hay|son|tienes?|tienen|necesitas?|llevas?|llegaron|quieres))(?!\p{L})&sujeto;&fin;</regexp><message>Es una pregunta: lleva «¿», «?» y tilde.</message><suggestion>¿cuánt\1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;por qué (\p{L}+)((?: (?!(?:es|son|lo)(?!\p{L}))[\p{L}\p{N}-]+){0,10})&fin;</regexp><message>Es una pregunta: «por qué», entre «¿» y «?».</message><suggestion>¿por qué \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;por que ((?:no )?(?:(?:me|te|le|les|se|nos|lo|la) )?(?:est[aá]n?|hay|tardan?|\p{L}+(?:ó|aron|ieron)))(?!\p{L})&resto;&fin;</regexp><message>Es una pregunta: «por qué», entre «¿» y «?».</message><suggestion>¿por qué \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;porqu[eé]((?: [\p{L}\p{N}-]+){1,10}) ?\?(?=\s*$)</regexp><message>En una pregunta se escribe «por qué».</message><suggestion>¿por qué\1?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;((?:me|nos) (?:puedes \p{L}+[aeií]r|(?:puede|pueden) (?:ayudar|decir|confirmar|enviar|indicar|explicar|dar|informar|regalar|compartir|colaborar|mostrar))(?:l[aeo]s?)?)&resto;&fin;</regexp><message>Parece una pregunta: va entre «¿» y «?».</message><suggestion>¿\1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;(me|nos) podr[ií]a(s|n|) (\p{L}+[aeií]r(?:l[aeo]s?)?)&resto;&fin;</regexp><message>Parece una pregunta: va entre «¿» y «?».</message><suggestion>¿\1 podría\2 \3\4?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;podr[ií]as (?!(?:ser|estar|haber|tener)(?!\p{L}))(\p{L}+[aeií]r(?:me|nos|l[aeo]s?)?)&resto;&fin;</regexp><message>Parece una pregunta: va entre «¿» y «?».</message><suggestion>¿podrías \1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;(puedes?|pueden) (\p{L}+[aeií]r(?:me|nos|mel[aeo]s?))&resto;&fin;</regexp><message>Parece una pregunta: va entre «¿» y «?».</message><suggestion>¿\1 \2\3?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;((?:me|nos) (?:ayudas (?:con|a)|confirmas|regalas|indicas|envías|compartes))(?! (?:cuando|apenas|si|por|y) )&resto;&fin;</regexp><message>Parece una pregunta: va entre «¿» y «?».</message><suggestion>¿\1\2?</suggestion></rule>
+    <rule><regexp type="exact">&inicio;(sabes si(?: [\p{L}\p{N}-]+){1,10})&fin;</regexp><message>Parece una pregunta: va entre «¿» y «?».</message><suggestion>¿\1?</suggestion></rule>
+  </rulegroup>
+</category>

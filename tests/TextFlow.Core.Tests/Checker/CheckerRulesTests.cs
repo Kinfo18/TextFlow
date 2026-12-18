@@ -7,7 +7,7 @@ namespace TextFlow.Core.Tests.Checker;
 /// <summary>The user's words and «Sugerir» rules as LanguageTool's custom files (V0.2 H6.3).</summary>
 public sealed class CheckerRulesTests
 {
-    private static readonly string[] Own = ["TEXTFLOW_PUNTUACION", "TEXTFLOW_GRAMATICA"];
+    private static readonly string[] Own = ["TEXTFLOW_PUNTUACION", "TEXTFLOW_GRAMATICA", "TEXTFLOW_PREGUNTAS"];
 
     private static WordRule Suggest(string from, string to) => new(from, to, WordRuleMode.Suggest);
 
