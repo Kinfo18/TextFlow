@@ -194,6 +194,9 @@ internal sealed class FakeWorker : IVoiceWorkerConnection
                             captureError is { } code ? new ErrorReply(start.Id, code) : new CaptureStartedReply(start.Id, "Fake mic"),
                             CancellationToken.None);
                         break;
+                    case CaptureLevelRequest level:
+                        await VoiceFrame.WriteAsync(_worker, new CaptureLevelReply(level.Id, 0.25), CancellationToken.None);
+                        break;
                     case StopCaptureRequest stop:
                         LastKeepAudio = stop.KeepAudio;
                         await VoiceFrame.WriteAsync(_worker, new CaptureStoppedReply(stop.Id, 1000, 0.5, false), CancellationToken.None);

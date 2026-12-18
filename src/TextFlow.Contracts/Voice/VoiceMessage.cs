@@ -17,6 +17,8 @@ namespace TextFlow.Contracts.Voice;
 [JsonDerivedType(typeof(MicrophonesReply), "microphones")]
 [JsonDerivedType(typeof(StartCaptureRequest), "start-capture")]
 [JsonDerivedType(typeof(CaptureStartedReply), "capture-started")]
+[JsonDerivedType(typeof(CaptureLevelRequest), "capture-level")]
+[JsonDerivedType(typeof(CaptureLevelReply), "level")]
 [JsonDerivedType(typeof(StopCaptureRequest), "stop-capture")]
 [JsonDerivedType(typeof(CaptureStoppedReply), "capture-stopped")]
 [JsonDerivedType(typeof(LoadModelRequest), "load-model")]
@@ -64,6 +66,12 @@ public sealed record MicrophoneInfo(string Id, string Name, bool IsDefault);
 public sealed record StartCaptureRequest(long Id, string? MicrophoneId) : VoiceRequest(Id);
 
 public sealed record CaptureStartedReply(long Id, string MicrophoneName) : VoiceReply(Id);
+
+/// <summary>How loud the microphone is right now, asked several times a second while the orb listens (V0.2 H3.2).</summary>
+public sealed record CaptureLevelRequest(long Id) : VoiceRequest(Id);
+
+/// <param name="Level">Loudest sample recorded since the previous request, 0–1; 0 once the buffer is full.</param>
+public sealed record CaptureLevelReply(long Id, double Level) : VoiceReply(Id);
 
 /// <summary>
 /// Closes the microphone. The audio never leaves the worker: with <paramref name="KeepAudio"/> it waits there, under this
@@ -171,7 +179,7 @@ public enum VoiceErrorCode
 public static class VoiceProtocol
 {
     /// <summary>Bumped on any incompatible change; app and worker ship together, so a mismatch means a broken install.</summary>
-    public const int Version = 6;
+    public const int Version = 7;
 
     public const string PipeArgument = "--pipe";
 

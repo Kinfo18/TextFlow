@@ -327,8 +327,12 @@ pero turbo en CPU tarda **23–27 s por frase** (4 frases). Inutilizable, como y
   error ⚠ con la causa («No encuentro el micrófono», «Falta una GPU NVIDIA»…). Un toque, otra tecla o Esc lo ocultan
   al momento. Solo se muestra la frase más reciente. Respeta tema claro/oscuro y «efectos de animación» de Windows.
 - `TextFlow.exe --preview-orb[=light|dark]` enseña los estados para revisar el diseño.
-- Pendiente de H3.2: nivel de micrófono en vivo (requiere que el worker emita niveles: cambio de protocolo). H3.3
-  (texto parcial) sigue pendiente.
+- Nivel de micrófono en vivo (H3.2, 2026-12-18): mientras dice «escuchando», la app pide al worker cada 66 ms el pico
+  desde la petición anterior (`CaptureLevelRequest`, protocolo 7; `CaptureLevelMeter`). Se pide en vez de emitirse: se
+  detiene solo con la frase y reutiliza peticiones y respuestas. Solo cruza un número, y no se registra. Escala
+  logarítmica: −40 dB (0,01, el umbral de silencio) deja el orbe casi quieto y −10 dB lo mueve al máximo. Si el nivel
+  falla, el orbe respira como antes. Con los efectos de animación de Windows apagados no se ve.
+- H3.3 (texto parcial) sigue pendiente.
 
 ### Rediseño: orbe + isla (V0.2 H3, 2026-12-14, a propuesta del usuario)
 - **Orbe** sin texto, abajo en el centro: esfera de puntos con enlaces tipo neurona, borde luminoso y núcleo oscuro

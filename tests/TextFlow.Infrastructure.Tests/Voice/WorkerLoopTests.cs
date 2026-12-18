@@ -77,6 +77,24 @@ public sealed class WorkerLoopTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task CaptureLevel_IsTheLoudestSinceTheLastRequest_AndOnlyWhileCapturing()
+    {
+        await HelloAsync();
+        var before = await RequestAsync(id => new CaptureLevelRequest(id));
+        await RequestAsync(id => new StartCaptureRequest(id, null));
+        _microphones.Hear([0x00, 0x40, 0x00, 0x20]);
+
+        var loud = await RequestAsync(id => new CaptureLevelRequest(id));
+        var quiet = await RequestAsync(id => new CaptureLevelRequest(id));
+        var stopped = await RequestAsync(id => new StopCaptureRequest(id));
+
+        Assert.Equal(VoiceErrorCode.NotCapturing, Assert.IsType<ErrorReply>(before).Code);
+        Assert.Equal(0.5, Assert.IsType<CaptureLevelReply>(loud).Level);
+        Assert.Equal(0, Assert.IsType<CaptureLevelReply>(quiet).Level);
+        Assert.Equal(0.5, Assert.IsType<CaptureStoppedReply>(stopped).PeakLevel); // the phrase's own peak is untouched
+    }
+
+    [Fact]
     public async Task StopKeepingAudio_ThenTranscribeById_ReturnsTheText_AndForgetsTheAudio()
     {
         await HelloAsync();

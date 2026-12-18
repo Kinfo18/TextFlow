@@ -26,7 +26,7 @@ public sealed partial class ExpansionEngineTests : IAsyncDisposable
     private readonly FakeVariables _variables;
     private readonly FakeUsage _usage = new();
     private ExpansionEngine _engine;
-    private readonly LibraryIndex _index;
+    private LibraryIndex _index;
     private Task? _run;
 
     public ExpansionEngineTests()

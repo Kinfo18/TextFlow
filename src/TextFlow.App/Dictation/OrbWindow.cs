@@ -12,7 +12,7 @@ namespace TextFlow.App.Dictation;
 /// UpdateLayeredWindow at <see cref="FramesPerSecond"/>, only while visible. Per-pixel transparency, never activated,
 /// clicks go through (WS_EX_LAYERED | WS_EX_TRANSPARENT). WinUI composition was dropped after the spike: any running
 /// animation redrew at the display rate (~25 % of a core) and a click-through WinUI window did not paint otherwise.
-/// Its motion tells the state: listening breathes, writing spins fast, done flashes green and shrinks. UI thread only.
+/// Its motion tells the state: listening moves with the voice, writing spins fast, done flashes green and shrinks. UI thread only.
 /// </summary>
 internal sealed unsafe partial class OrbWindow : IDisposable
 {
@@ -42,6 +42,7 @@ internal sealed unsafe partial class OrbWindow : IDisposable
     private float _speed;
     private float _energy;
     private float _flash;
+    private float? _level; // the voice, 0…1; null until the first one comes
     private OrbTint _tint = OrbTint.Violet;
     private double _last;
 
@@ -80,6 +81,11 @@ internal sealed unsafe partial class OrbWindow : IDisposable
             _flash = 1;
         }
 
+        if (kind != DictationOrbKind.Listening || _kind != DictationOrbKind.Listening || !_showing)
+        {
+            _level = null;
+        }
+
         _kind = kind;
         _showing = true;
         _animate = ForceAnimation || new Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
@@ -103,6 +109,9 @@ internal sealed unsafe partial class OrbWindow : IDisposable
             Draw();
         }
     }
+
+    /// <summary>How loud the voice is, 0…1 (V0.2 H3.2): moves the orb while listening. Null: unknown, it breathes.</summary>
+    public void SetLevel(float? level) => _level = _kind == DictationOrbKind.Listening ? level : null;
 
     /// <summary>Fades out (at once when animations are off).</summary>
     public void Hide()
@@ -155,13 +164,14 @@ internal sealed unsafe partial class OrbWindow : IDisposable
 
         var (speed, energy) = _kind switch
         {
-            DictationOrbKind.Listening => (0.7f, 0.22f + (0.12f * (float)Math.Sin(now * 3))), // breathing, until the live level comes
+            DictationOrbKind.Listening when _level is { } level => (0.7f + (0.8f * level), 0.05f + (0.95f * level)),
+            DictationOrbKind.Listening => (0.7f, 0.22f + (0.12f * (float)Math.Sin(now * 3))), // breathing: no level yet
             DictationOrbKind.Processing => (3.2f, 0.12f),
             _ => (0.35f, 0.03f),
         };
         var follow = 1 - MathF.Exp(-dt * 6); // ~0.15 s to settle
         _speed += (speed - _speed) * follow;
-        _energy += (energy - _energy) * follow;
+        _energy += (energy - _energy) * (energy > _energy ? 1 - MathF.Exp(-dt * 18) : follow); // up with the syllable, down gently
         _spin = (_spin + (_speed * dt)) % MathF.Tau;
         _flash = MathF.Max(0, _flash - (dt / 0.6f));
         _tint = _tint.Toward(TintOf(_kind), follow);

@@ -221,6 +221,11 @@
                                         <MenuFlyoutItem Text="Lo copiado (portapapeles)" Tag="{}{{clipboard}}" Click="OnInsertToken" />
                                         <MenuFlyoutItem Text="Lo seleccionado (desde la paleta)" Tag="{}{{selection}}" Click="OnInsertToken" />
                                         <MenuFlyoutItem Text="Dónde queda el cursor al expandir" Tag="{}{{cursor}}" Click="OnInsertToken" />
+                                        <MenuFlyoutSeparator />
+                                        <MenuFlyoutItem Text="Saludo según la hora" Tag="{}{{tf.saludo}}" Click="OnInsertToken" />
+                                        <MenuFlyoutItem Text="Día de la semana" Tag="{}{{tf.dia}}" Click="OnInsertToken" />
+                                        <MenuFlyoutItem Text="Mes" Tag="{}{{tf.mes}}" Click="OnInsertToken" />
+                                        <MenuFlyoutItem Text="Fecha dentro de 3 días" Tag="{}{{tf.fecha:+3d}}" Click="OnInsertToken" />
                                     </MenuFlyout>
                                 </DropDownButton.Flyout>
                             </DropDownButton>

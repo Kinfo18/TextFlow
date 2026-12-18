@@ -41,6 +41,19 @@ public class CaptureBufferTests
     }
 
     [Fact]
+    public void RecentPeak_StartsOverOnEachTake_AndIsZeroOnceFull()
+    {
+        var buffer = new CaptureBuffer(capacitySamples: 2);
+
+        buffer.WritePcm16(Pcm(-16384, 8192));
+
+        Assert.Equal(0.5, buffer.TakeRecentPeak());
+        Assert.Equal(0, buffer.TakeRecentPeak());
+        buffer.WritePcm16(Pcm(16384)); // dropped: no longer recording
+        Assert.Equal(0, buffer.TakeRecentPeak());
+    }
+
+    [Fact]
     public void WhenFull_LaterAudioIsDropped_AndMarkedTruncated()
     {
         var buffer = new CaptureBuffer(capacitySamples: 3);

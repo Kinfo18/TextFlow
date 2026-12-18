@@ -37,6 +37,11 @@ public sealed partial class ExpansionEngine
         }
 
         var template = TemplateParser.Parse(content);
+        if (UnavailableVariable(template) is { } unavailable)
+        {
+            return RefuseVariable(target, unavailable); // before the abbreviation is deleted
+        }
+
         if (template.RequiresInput && _fieldPrompt is not null)
         {
             CountUse(snippet); // its form opened: the user reached for this snippet, whatever happens to the fields
@@ -47,6 +52,24 @@ public sealed partial class ExpansionEngine
         var rendered = Render(template, NoValues, new SelectedText(_variables, selection));
         return CountUse(snippet, await ExpandAsync(target, rendered.Text + trailing, backspaces, fromMenu, CaretOffset(rendered, trailing), snippet.SendEnter)
             .ConfigureAwait(false));
+    }
+
+    /// <summary>The first <c>{{tf.…}}</c> that cannot be filled in: they are off, or it does not exist.</summary>
+    private ExtraVariableSegment? UnavailableVariable(ParsedTemplate template)
+    {
+        var isOn = _extraVariables;
+        return template.ExtraVariables.FirstOrDefault(v => !isOn || ExtraVariables.Resolve(v, _variables.Now) is null);
+    }
+
+    private InsertionResult RefuseVariable(ActiveTarget target, ExtraVariableSegment variable)
+    {
+        Record(new TargetRejected(Now, target.ProcessName, RejectionReason.VariableUnavailable));
+        _fieldPrompt?.ShowVariableUnavailable(
+            variable.Token,
+            isOff: ExtraVariables.Resolve(variable, _variables.Now) is not null,
+            target.Control.CaretBounds ?? _pointer.CursorAnchor(),
+            target.Monitor);
+        return new InsertionResult(InsertionStatus.Cancelled, Strategy: null, TimeSpan.Zero); // a swallowed key is typed back
     }
 
     private InsertionResult CountUse(MenuSnippetEntry snippet, InsertionResult result)

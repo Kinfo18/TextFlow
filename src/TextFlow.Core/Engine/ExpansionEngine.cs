@@ -38,6 +38,7 @@ public sealed partial class ExpansionEngine
 
     private volatile LibraryIndex? _index;
     private volatile bool _paused;
+    private volatile bool _extraVariables = true;
     private OpenMenu? _open;
     private int _menuSession;
     private MenuCloseReason? _closeReason;
@@ -90,6 +91,9 @@ public sealed partial class ExpansionEngine
         ArgumentOutOfRangeException.ThrowIfGreaterThan(timeout, MaxPendingTimeout);
         Volatile.Write(ref _options, Volatile.Read(ref _options) with { PendingTimeout = timeout });
     }
+
+    /// <summary>Turns the <c>{{tf.…}}</c> variables on or off (V0.2 H6.4), from the next expansion on (any thread).</summary>
+    public void UseExtraVariables(bool enabled) => _extraVariables = enabled;
 
     /// <summary>Replaces the exclusion rules; the next trigger is judged by them (any thread).</summary>
     public void UsePolicy(SecurityPolicy policy)

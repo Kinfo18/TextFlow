@@ -229,6 +229,19 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
     }
 
     /// <summary>
+    /// Loudest sample since the last call, 0–1 (V0.2 H3.2). Only a look: like a ping, it never starts a worker, waits for
+    /// one nor counts as use.
+    /// </summary>
+    /// <exception cref="VoiceRequestException">Not capturing.</exception>
+    public async Task<double> CaptureLevelAsync(CancellationToken cancellationToken)
+    {
+        var session = Volatile.Read(ref _session) ?? throw new VoiceWorkerUnavailableException();
+        var reply = await session.RequestAsync<CaptureLevelReply>(
+            id => new CaptureLevelRequest(id), _options.RequestTimeout, cancellationToken).ConfigureAwait(false);
+        return reply.Level;
+    }
+
+    /// <summary>
     /// Closes the microphone. With <paramref name="keepAudio"/> the worker keeps the phrase for
     /// <see cref="TranscribeAsync"/>; without it the audio is zeroed (a cancelled or discarded hold).
     /// </summary>

@@ -10,6 +10,7 @@ namespace TextFlow.App.Pages;
 public sealed partial class SnippetsPage
 {
     private const double LegendWidth = 400;
+    private const double TokenWidth = 132; // "{{tf.fecha:+3d}}"
 
     private void OnShowVariableHelp(object sender, RoutedEventArgs e)
     {
@@ -27,6 +28,13 @@ public sealed partial class SnippetsPage
             + "así «{{selection}}» lo pone entre comillas. Al escribir la abreviatura no hay selección y queda vacío."));
         rows.Children.Add(LegendRow("{{cursor}}",
             "Dónde queda el cursor después de insertar. Se ignora si el comando se envía con Enter."));
+        rows.Children.Add(LegendRow("{{tf.saludo}}",
+            "Buenos días, Buenas tardes (desde las 12:00) o Buenas noches (desde las 19:00), según la hora."));
+        rows.Children.Add(LegendRow("{{tf.dia}}", "El día de la semana: viernes."));
+        rows.Children.Add(LegendRow("{{tf.mes}}", "El mes: diciembre."));
+        rows.Children.Add(LegendRow("{{tf.fecha:+3d}}",
+            "La fecha dentro de 3 días: 21 de diciembre de 2026. También con - para antes, w para semanas y m para meses: "
+            + "{{tf.fecha:-1d}}, {{tf.fecha:+2w}}, {{tf.fecha:+1m}}."));
 
         var flyout = new Flyout { Content = rows, Placement = FlyoutPlacementMode.Bottom };
         flyout.ShowAt((FrameworkElement)sender);
@@ -35,7 +43,7 @@ public sealed partial class SnippetsPage
     private static Grid LegendRow(string token, string description)
     {
         var grid = new Grid { ColumnSpacing = 12 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(TokenWidth) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var chip = new Border
         {

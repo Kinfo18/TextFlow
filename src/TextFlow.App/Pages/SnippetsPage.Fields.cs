@@ -49,7 +49,7 @@ public sealed partial class SnippetsPage
             var text = name.Text.Trim();
             var valid = TemplateParser.IsValidFieldName(text);
             dialog.IsPrimaryButtonEnabled = valid;
-            error.Text = text.Length == 0 || valid ? string.Empty : "Usa letras, números o _ (sin espacios), y no date, time ni cursor.";
+            error.Text = text.Length == 0 || valid ? string.Empty : "Usa letras, números o _ (sin espacios), y no date, time, cursor ni nombres que empiecen por tf.";
         };
 
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)

@@ -43,11 +43,20 @@ internal sealed class WinUiFieldPrompt : IFieldPrompt
 
     public void ShowWaiting() => _ui.TryEnqueue(() => _window.ShowWaiting(Bounds(0)));
 
-    private RectInt32 Bounds(int fieldCount)
+    public void ShowVariableUnavailable(string token, bool isOff, PixelRect anchor, MonitorInfo monitor) => _ui.TryEnqueue(() =>
     {
-        var monitor = _monitor!;
+        if (_window.CanShowNotice) // values being filled in, or a text left on the clipboard, matter more
+        {
+            _window.ShowVariableUnavailable(token, isOff, Bounds(0, anchor, monitor));
+        }
+    });
+
+    private RectInt32 Bounds(int fieldCount) => Bounds(fieldCount, _anchor, _monitor!);
+
+    private static RectInt32 Bounds(int fieldCount, PixelRect anchor, MonitorInfo monitor)
+    {
         var size = FieldPromptWindow.SizeFor(fieldCount, monitor.Scale);
-        var (x, y) = MenuPlacement.Place(_anchor, monitor.Bounds, size.Width, size.Height, (int)Math.Round(GapDip * monitor.Scale));
+        var (x, y) = MenuPlacement.Place(anchor, monitor.Bounds, size.Width, size.Height, (int)Math.Round(GapDip * monitor.Scale));
         return new RectInt32(x, y, size.Width, size.Height);
     }
 }

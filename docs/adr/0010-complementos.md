@@ -22,7 +22,7 @@ mucho. El usuario quiere encenderlas y apagarlas por separado, sin que ninguna p
 
 ## Consecuencias
 - El aislamiento cubre excepciones, no bloqueos ni consumo: un motor pesado irá en su propio proceso, como la voz.
-- No hay todavía interfaces para transformar texto ni para variables, ni apagado automático tras varios fallos. Se
+- No hay todavía interfaces para transformar texto ni para variables (las de H6.4 son una clase pura), ni apagado automático tras varios fallos. Se
   añadirán cuando un complemento los necesite.
 
 ## Pulido del dictado y «Mis reglas» (V0.2 H6.1, 2026-12-16)
@@ -39,6 +39,18 @@ mucho. El usuario quiere encenderlas y apagarlas por separado, sin que ninguna p
   descartaría el primer dictado por el arranque en frío.
 - Las 55 frases de referencia del corpus (H0.2) salen idénticas.
 - `AppSettings.WordRules`: máximo 200 reglas de 80 caracteres por lado. Son contenido del usuario: nunca van al registro.
+
+## Variables extra (V0.2 H6.4, 2026-12-18)
+- `{{tf.saludo}}`, `{{tf.dia}}`, `{{tf.mes}}` y `{{tf.fecha}}`, con desplazamiento opcional: `+3d`, `-1d`, `+2w`, `+1m`
+  (`ExtraVariables`, Core, puro). El prefijo `tf.` queda reservado: `{{saludo}}` sigue siendo un campo que se pregunta.
+- Saludo: «Buenos días» hasta las 12:00, «Buenas tardes» hasta las 19:00 y «Buenas noches» después (horas aprobadas por
+  el usuario). De madrugada dice «Buenos días».
+- Siempre en español y con la fecha como «21 de diciembre de 2026» (elegido por el usuario), sea cual sea el idioma de Windows. Para otro formato de hoy está
+  `{{date:formato}}`.
+- **Apagadas, o mal escritas, no se inserta nada**: se comprueba antes de borrar la abreviatura y antes de pedir campos.
+  Todo lo que empiece por `tf.` entre llaves cuenta como variable, también lo mal escrito. Se avisa sin quitar el foco, y
+  el registro solo guarda el motivo (`VariableUnavailable`).
+- Encendidas por defecto: no hacen nada hasta que un texto las usa.
 
 ## Corrector (V0.2 H6.3, 2026-12-16)
 - LanguageTool 6.8 en un proceso Java aparte, atado a un Job Object. Apagado por defecto. Solo sugiere, y solo en el

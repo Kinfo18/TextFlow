@@ -25,6 +25,7 @@ internal sealed partial class FieldPromptWindow : Window
     private const double RowDip = 64;
     private const double FooterDip = 64;
     private const double MessageDip = 170;
+    private const int MaxTokenShown = 40;
 
     private readonly StackPanel _rows = new() { Spacing = 4, Padding = new Thickness(16, 4, 16, 4) };
     private readonly TextBlock _title = new() { FontSize = 14, FontWeight = FontWeights.SemiBold };
@@ -38,14 +39,18 @@ internal sealed partial class FieldPromptWindow : Window
     private bool _listening;
     private bool _messageMode;
     private bool _waitingMode;
+    private bool _noticeMode;
     private int _shown; // bumped by every Show*: a late auto-hide must not close what came after
     private (string Text, long At)? _lastFilled;
 
-    /// <summary>A dictation the user left unread goes away by itself; it is still on the clipboard.</summary>
-    private static readonly TimeSpan DictationMessageTime = TimeSpan.FromSeconds(12);
+    /// <summary>A message shown without taking the focus goes away by itself.</summary>
+    private static readonly TimeSpan PassingMessageTime = TimeSpan.FromSeconds(12);
 
     /// <summary>Template fields being filled or waiting for the user to return: nothing else may replace them.</summary>
     public bool IsBusy => AppWindow.IsVisible && (!_messageMode || _waitingMode);
+
+    /// <summary>A notice only replaces another one: other messages say that a text is waiting on the clipboard.</summary>
+    public bool CanShowNotice => !AppWindow.IsVisible || _noticeMode;
 
     /// <summary>Marks clipboard content monitors must ignore: TextFlow's own pastes set it (ClipboardStore).</summary>
     private const string ExcludeFromMonitoring = "ExcludeClipboardContentFromMonitorProcessing";
@@ -130,6 +135,7 @@ internal sealed partial class FieldPromptWindow : Window
         _shown++;
         _messageMode = false;
         _waitingMode = false;
+        _noticeMode = false;
         _fields = fields;
         _title.Text = fields.Count == 1 ? "Completa el dato" : $"Completa los {fields.Count} datos";
         _hint.Text = "Copia cada dato donde esté: se coloca solo en el campo marcado y pasa al siguiente.";
@@ -153,6 +159,7 @@ internal sealed partial class FieldPromptWindow : Window
         _shown++;
         _messageMode = true;
         _waitingMode = true;
+        _noticeMode = false;
         _title.Text = "Listo: vuelve a donde escribiste la abreviatura";
         _hint.Text = "Haz clic en ese campo (por ejemplo, la conversación) y el texto se insertará solo.";
         _primary.Content = "Cancelar";
@@ -186,10 +193,34 @@ internal sealed partial class FieldPromptWindow : Window
                     + "quieras ponerlo y pulsa Ctrl+V.",
             text);
         ShowAt(bounds, activate: false);
+        HideAfterAWhile();
+    }
 
+    /// <summary>V0.2 H6.4: a snippet was not inserted because of one of its variables. Does not take the focus.</summary>
+    public void ShowVariableUnavailable(string token, bool isOff, RectInt32 bounds)
+    {
+        ShowMessage(
+            isOff ? "Las variables extra están apagadas" : "No conozco una variable de este texto",
+            isOff
+                ? $"El texto usa {Shorten(token)} y no lo inserté. Enciéndelas en Complementos."
+                : $"No inserté el texto porque no sé qué poner en {Shorten(token)}. Corrígela en el editor; "
+                    + "«¿Qué hace cada una?» muestra las que hay.",
+            text: null);
+        ShowAt(bounds, activate: false);
+        HideAfterAWhile();
+    }
+
+    private static string Shorten(string token)
+    {
+        var line = token.ReplaceLineEndings(" ");
+        return line.Length <= MaxTokenShown ? line : line[..MaxTokenShown] + "…";
+    }
+
+    private void HideAfterAWhile()
+    {
         var shown = _shown;
         var timer = DispatcherQueue.CreateTimer();
-        timer.Interval = DictationMessageTime;
+        timer.Interval = PassingMessageTime;
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>
         {
@@ -201,17 +232,23 @@ internal sealed partial class FieldPromptWindow : Window
         timer.Start();
     }
 
-    private void ShowMessage(string title, string hint, string text)
+    /// <param name="text">Left on the clipboard for the user; null leaves the clipboard alone.</param>
+    private void ShowMessage(string title, string hint, string? text)
     {
         StopListening(); // our own clipboard write must not fill anything
         ClearRows();
         _shown++;
         _messageMode = true;
         _waitingMode = false;
+        _noticeMode = text is null;
         _title.Text = title;
         _hint.Text = hint;
         _primary.Content = "Entendido";
         _secondary.Visibility = Visibility.Collapsed;
+        if (text is null)
+        {
+            return;
+        }
 
         var package = new DataPackage();
         package.SetText(text);

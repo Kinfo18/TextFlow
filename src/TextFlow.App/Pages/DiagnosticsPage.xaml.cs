@@ -36,6 +36,7 @@ public sealed partial class DiagnosticsPage : Page, IRefreshable
         [RejectionReason.NoTarget] = "Sin campo de texto",
         [RejectionReason.WindowChanged] = "Cambió la ventana",
         [RejectionReason.PolicyDenied] = "App excluida o contraseña",
+        [RejectionReason.VariableUnavailable] = "Variable extra apagada o desconocida",
     };
 
     private static readonly Dictionary<MenuCloseReason, string> MenuCloseNames = new()

@@ -363,7 +363,7 @@ public partial class App : Application, IDisposable
             orb.ApplyTheme(_settings.Theme);
             orb.Prime();
             _orb = orb;
-            var feedback = new WinUiDictationFeedback(_ui!, orb, _engine!.Sound, () => offer.LastShown);
+            var feedback = new WinUiDictationFeedback(_ui!, orb, _engine!.Sound, _voice.CaptureLevelAsync, () => offer.LastShown);
             _engine.SetDictationWords(_settings.DictationWords);
             _engine.SetDictationMicrophone(_settings.DictationMicrophone?.Id);
             await _engine.StartDictationAsync(_voice, files, DictationKey, offer, feedback);

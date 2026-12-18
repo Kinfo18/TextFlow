@@ -40,6 +40,9 @@ public static class TemplateRenderer
                     usedSelection |= variable.Variable == BuiltinVariable.Selection;
                     target.Append(Resolve(variable, variables, culture));
                     break;
+                case ExtraVariableSegment extra:
+                    target.Append(ExtraVariables.Resolve(extra, variables.Now)); // the engine refused unknown ones before
+                    break;
                 case CursorSegment:
                     cursorSeen = true;
                     break;

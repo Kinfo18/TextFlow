@@ -35,7 +35,7 @@ public readonly record struct OrbTint(byte R, byte G, byte B)
 
 /// <summary>
 /// One frame of the orb. <paramref name="Spin"/> is the turn around the vertical axis in radians (the caller
-/// accumulates it: faster while writing); <paramref name="Energy"/> (0…1) ripples the surface, later the voice level;
+/// accumulates it: faster while writing); <paramref name="Energy"/> (0…1) swells and ripples it: the voice level;
 /// <paramref name="Presence"/> (0…1) grows and fades it in or out; <paramref name="Flash"/> (0…1) brightens and
 /// tightens it (done).
 /// </summary>
@@ -150,6 +150,7 @@ public sealed class OrbRenderer
         var radius = centre * SphereRadius * grow * (1 - (0.1f * Math.Clamp(frame.Flash, 0, 1)));
         var (sin, cos) = MathF.SinCos(frame.Spin);
         var energy = Math.Clamp(frame.Energy, 0, 1);
+        radius *= 1 + (0.12f * energy);
         for (var i = 0; i < _points.Length; i++)
         {
             var (px, py, pz, phase) = _points[i];

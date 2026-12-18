@@ -14,6 +14,8 @@ public class VoiceFrameTests
         new PongReply(7),
         new ShutdownMessage(),
         new ListMicrophonesRequest(3),
+        new CaptureLevelRequest(31),
+        new CaptureLevelReply(31, 0.25),
         new StartCaptureRequest(4, null),
         new StartCaptureRequest(5, "{0.0.1.00000000}.{guid}"),
         new CaptureStartedReply(4, "Micrófono (Realtek)"),

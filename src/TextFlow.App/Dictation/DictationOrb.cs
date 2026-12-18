@@ -53,6 +53,9 @@ internal sealed class DictationOrb : IDisposable
         }
     }
 
+    /// <summary>See <see cref="OrbWindow.SetLevel"/>.</summary>
+    public void SetLevel(float? level) => _orb.SetLevel(level);
+
     public void Hide()
     {
         _autoHide.Stop();

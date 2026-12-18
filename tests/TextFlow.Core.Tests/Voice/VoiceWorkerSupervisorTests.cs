@@ -296,8 +296,10 @@ public sealed class VoiceWorkerSupervisorTests : IAsyncDisposable
 
         var microphones = await _supervisor.ListMicrophonesAsync(CancellationToken.None);
         var name = await _supervisor.StartCaptureAsync(null, CancellationToken.None);
+        var level = await _supervisor.CaptureLevelAsync(CancellationToken.None);
         var stopped = await _supervisor.StopCaptureAsync(keepAudio: false, CancellationToken.None);
 
+        Assert.Equal(0.25, level);
         Assert.Equal("Fake mic", Assert.Single(microphones).Name);
         Assert.Equal("Fake mic", name);
         Assert.Equal(1000, stopped.DurationMs);
@@ -320,6 +322,7 @@ public sealed class VoiceWorkerSupervisorTests : IAsyncDisposable
     public async Task CaptureRequest_BeforeStart_IsUnavailable()
     {
         await Assert.ThrowsAsync<VoiceWorkerUnavailableException>(() => _supervisor.StartCaptureAsync(null, CancellationToken.None));
+        await Assert.ThrowsAsync<VoiceWorkerUnavailableException>(() => _supervisor.CaptureLevelAsync(CancellationToken.None));
     }
 
     private async Task ReadyAsync(int launches)

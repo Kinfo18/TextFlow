@@ -42,6 +42,7 @@ public partial class App
             [
                 new DictationPlugin(dictation, () => DictationKeyName),
                 new DictationPolishPlugin(() => IsPolishOn, SetPolishOn),
+                new ExtraVariablesPlugin(() => ExtraVariablesPlugin.IsEnabled(_settings), SetExtraVariablesOn),
                 new CheckerPlugin(_checker),
             ],
             RecordFault);
@@ -64,6 +65,12 @@ public partial class App
     {
         SetPluginOn(DictationPolishPlugin.PluginKey, enabled);
         ApplyDictationPolish();
+    }
+
+    private void SetExtraVariablesOn(bool enabled)
+    {
+        SetPluginOn(ExtraVariablesPlugin.PluginKey, enabled);
+        _engine?.SetExtraVariables(enabled);
     }
 
     private void ApplyDictationPolish() =>

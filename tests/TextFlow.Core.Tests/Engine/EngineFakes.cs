@@ -294,6 +294,10 @@ internal sealed class FakeFieldPrompt : IFieldPrompt
 
     public void ShowWaiting() => WaitingShown++;
 
+    public (string Token, bool IsOff)? Unavailable { get; private set; }
+
+    public void ShowVariableUnavailable(string token, bool isOff, PixelRect anchor, MonitorInfo monitor) => Unavailable = (token, isOff);
+
     public void Finish(IReadOnlyDictionary<string, string>? values) => Finished?.Invoke(Session, values);
 
     public void Finish(IReadOnlyDictionary<string, string>? values, int session) => Finished?.Invoke(session, values);

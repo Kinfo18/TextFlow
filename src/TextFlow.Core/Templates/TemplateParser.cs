@@ -28,10 +28,10 @@ public static partial class TemplateParser
 
     /// <summary>
     /// Whether <paramref name="name"/> can name a field the user fills in: letters, digits, <c>_ - .</c>, and not a
-    /// built-in variable or <c>cursor</c> (those never ask anything).
+    /// built-in variable, <c>cursor</c> or a reserved <c>tf.</c> name (those never ask anything).
     /// </summary>
     public static bool IsValidFieldName(string name) =>
-        NamePattern().IsMatch(name) && !Builtins.ContainsKey(name) && !name.Equals(CursorName, StringComparison.OrdinalIgnoreCase);
+        NamePattern().IsMatch(name) && !ExtraVariables.IsReserved(name) && !Builtins.ContainsKey(name) && !name.Equals(CursorName, StringComparison.OrdinalIgnoreCase);
 
     public static ParsedTemplate Parse(string template)
     {
@@ -102,6 +102,12 @@ public static partial class TemplateParser
 
     private static bool TryCreateSegment(string inner, out TemplateSegment segment)
     {
+        if (ExtraVariables.IsReserved(inner))
+        {
+            segment = ExtraVariable(inner); // also a mistyped one: it must never be typed as it is
+            return true;
+        }
+
         segment = null!;
         var separator = inner.IndexOfAny([':', '=']);
         var name = (separator < 0 ? inner : inner[..separator]).Trim();
@@ -127,6 +133,16 @@ public static partial class TemplateParser
 
         segment = new FieldSegment(name, isDefault ? argument : null);
         return true;
+    }
+
+    private static ExtraVariableSegment ExtraVariable(string inner)
+    {
+        var body = inner[ExtraVariables.Prefix.Length..];
+        var separator = body.IndexOf(':', StringComparison.Ordinal);
+        return new ExtraVariableSegment(
+            (separator < 0 ? body : body[..separator]).Trim(),
+            separator < 0 ? null : body[(separator + 1)..].Trim(),
+            Open + inner + Close);
     }
 
     private static void FlushLiteral(StringBuilder literal, List<TemplateSegment> segments)

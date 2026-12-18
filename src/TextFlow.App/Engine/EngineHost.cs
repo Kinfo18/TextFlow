@@ -1,3 +1,4 @@
+using TextFlow.App.Plugins;
 using TextFlow.Contracts.Targeting;
 using TextFlow.Core.Diagnostics;
 using TextFlow.Core.Dictation;
@@ -82,6 +83,7 @@ public sealed class EngineHost : IAsyncDisposable
             fieldPrompt,
             new ClipboardVariables(_clipboard, TimeProvider.System),
             usage);
+        SetExtraVariables(ExtraVariablesPlugin.IsEnabled(settings));
         _watchdog = new HookWatchdog(_hook, InputProbe.LastInputTick, InputProbe.ForegroundBlocksHooks, TimeProvider.System, HookWatchdogOptions.Default);
         _watchdog.Reinstalled += info =>
         {
@@ -115,6 +117,9 @@ public sealed class EngineHost : IAsyncDisposable
             milliseconds, ExpansionEngine.MinPendingTimeout.TotalMilliseconds, ExpansionEngine.MaxPendingTimeout.TotalMilliseconds));
 
     public void SetPendingTimeout(int milliseconds) => _engine.SetPendingTimeout(PendingTimeout(milliseconds));
+
+    /// <summary>The <c>{{tf.…}}</c> variables (V0.2 H6.4), from the next expansion on.</summary>
+    public void SetExtraVariables(bool enabled) => _engine.UseExtraVariables(enabled);
 
     /// <summary>Built-in exclusions and TextFlow itself always apply; <paramref name="processes"/> come from Configuración.</summary>
     public void SetExclusions(IEnumerable<string> processes)

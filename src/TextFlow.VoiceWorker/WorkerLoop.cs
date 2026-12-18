@@ -116,6 +116,8 @@ internal sealed class WorkerLoop : IDisposable
                 PingRequest => new PongReply(request.Id),
                 ListMicrophonesRequest => new MicrophonesReply(request.Id, _microphones.List()),
                 StartCaptureRequest start => StartCapture(start),
+                CaptureLevelRequest when _capture is null => new ErrorReply(request.Id, VoiceErrorCode.NotCapturing),
+                CaptureLevelRequest => new CaptureLevelReply(request.Id, _buffer.TakeRecentPeak()),
                 StopCaptureRequest stop => StopCapture(stop),
                 _ => new ErrorReply(request.Id, VoiceErrorCode.UnknownRequest),
             };

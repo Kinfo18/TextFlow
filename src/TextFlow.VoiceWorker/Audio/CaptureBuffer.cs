@@ -14,6 +14,7 @@ internal sealed class CaptureBuffer
     private readonly Lock _gate = new();
     private int _count;
     private int _peak;
+    private int _recentPeak;
     private bool _truncated;
 
     public CaptureBuffer(int capacitySamples = VoiceProtocol.SampleRate * VoiceProtocol.MaxCaptureSeconds)
@@ -47,6 +48,17 @@ internal sealed class CaptureBuffer
         }
     }
 
+    /// <summary>Loudest sample recorded since the last call, 0–1: the live level of the orb (V0.2 H3.2).</summary>
+    public double TakeRecentPeak()
+    {
+        lock (_gate)
+        {
+            var recent = _recentPeak;
+            _recentPeak = 0;
+            return recent / 32768.0;
+        }
+    }
+
     public bool Truncated
     {
         get
@@ -76,10 +88,8 @@ internal sealed class CaptureBuffer
                 var sample = BinaryPrimitives.ReadInt16LittleEndian(pcm.Slice(i * 2, 2));
                 _samples[_count + i] = sample;
                 var magnitude = Math.Abs((int)sample);
-                if (magnitude > _peak)
-                {
-                    _peak = magnitude;
-                }
+                _peak = Math.Max(_peak, magnitude);
+                _recentPeak = Math.Max(_recentPeak, magnitude);
             }
 
             _count += incoming;
@@ -103,6 +113,7 @@ internal sealed class CaptureBuffer
             Array.Clear(_samples, 0, _count);
             _count = 0;
             _peak = 0;
+            _recentPeak = 0;
             _truncated = false;
         }
     }

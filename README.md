@@ -20,7 +20,7 @@
 
 | | |
 |---|---|
-| **Expansión de texto** | Escribe una abreviatura y aparece el texto completo. Con menús por grupo, plantillas con campos (`{{cliente}}`, `{{date:…}}`, `{{cursor}}`…) e importación desde aText. |
+| **Expansión de texto** | Escribe una abreviatura y aparece el texto completo. Con menús por grupo, plantillas con campos (`{{cliente}}`, `{{date:…}}`, `{{cursor}}`…), saludo y fechas automáticas e importación desde aText. |
 | **Paleta de comandos** | Un buscador de todos tus textos encima de la app en la que escribes. |
 | **Dictado por voz** | Mantén una tecla, habla y suelta: el texto se escribe donde estabas. Si no te entendió bien, te avisa en vez de escribir algo inventado. |
 | **Corrector** | Ortografía, gramática y puntuación en Chrome y Firefox con la extensión LanguageTool, conectada a un servidor en tu propio equipo. Incluye reglas propias para el español y las tuyas. |
@@ -73,7 +73,7 @@ dotnet test -c Release --filter "Category!=Desktop"
 Las pruebas `Category=Desktop` abren ventanas y simulan el teclado: no toques el equipo mientras corren.
 
 ```powershell
-pwsh build/publish-release.ps1 -Version 0.1.8   # instalador en dist\releases, sin publicarlo
+pwsh build/publish-release.ps1 -Version 0.1.9   # instalador en dist\releases, sin publicarlo
 ```
 
 Al subir una etiqueta `v*.*.*`, GitHub Actions prueba, empaqueta y publica la versión.

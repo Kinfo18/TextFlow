@@ -108,6 +108,9 @@ public enum RejectionReason
     NoTarget,
     WindowChanged,
     PolicyDenied,
+
+    /// <summary>The snippet has a <c>{{tf.…}}</c> variable that is off or does not exist (V0.2 H6.4).</summary>
+    VariableUnavailable,
 }
 
 public enum EngineState

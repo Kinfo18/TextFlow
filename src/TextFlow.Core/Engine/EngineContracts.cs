@@ -49,6 +49,14 @@ public interface IFieldPrompt
     /// say that the text goes in as soon as they return. Cancelling still reports <see cref="Finished"/> with null.
     /// </summary>
     void ShowWaiting();
+
+    /// <summary>
+    /// Nothing was inserted because the snippet has a <c>{{tf.…}}</c> variable that cannot be filled in (V0.2 H6.4).
+    /// Must not take the focus, nor replace fields being filled or a text handed to the user.
+    /// </summary>
+    /// <param name="token">The variable as written in the snippet.</param>
+    /// <param name="isOff">The extra variables are off; otherwise this one does not exist.</param>
+    void ShowVariableUnavailable(string token, bool isOff, PixelRect anchor, MonitorInfo monitor);
 }
 
 /// <summary>Expansion chime (ADR: own synthesized sound, user volume).</summary>

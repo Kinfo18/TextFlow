@@ -47,6 +47,9 @@ public class BlankConversionTests
     [InlineData("date", false)]        // built-in variables would not ask anything
     [InlineData("Cursor", false)]
     [InlineData("a}b", false)]
+    [InlineData("tf.saludo", false)]   // reserved prefix (V0.2 H6.4)
+    [InlineData("TF.otro", false)]
+    [InlineData("saludo", true)]
     public void IsValidFieldName(string name, bool expected)
     {
         Assert.Equal(expected, TemplateParser.IsValidFieldName(name));
