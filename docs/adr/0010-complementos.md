@@ -81,6 +81,25 @@ mucho. El usuario quiere encenderlas y apagarlas por separado, sin que ninguna p
   para ganar a las reglas de una sola palabra. Examen con frases nuevas (`examen4.tsv`): arregla 18 de 20 y avisa en 1 de
   20 correctas, escritas como trampa. No ajustar reglas con ese archivo. No cubre las preguntas que solo se distinguen por
   la entonación («Ya llegó el pedido»).
+- **Inventario de reglas del español** (pedido por el usuario, 2026-12-18): cinco archivos más, por tema.
+  `AgreementRules.xml` (concordancia), `VerbRules.xml` (participios, «-dujo», subjuntivo, perífrasis),
+  `ConstructionRules.xml` (queísmo, régimen, redundancias), `ConfusionRules.xml` (has/haz, calló/cayó, tasa/taza,
+  grabar/gravar, cocer/coser…) y `SymbolRules.xml` (horas, unidades, números); y más comas en `PunctuationRules.xml`.
+  Solo se escribió lo que LanguageTool no veía. Medido con `spikes/corrector/inventario.py`:
+
+  | Frases | Antes: corrige | Ahora: corrige | Avisos en frases correctas |
+  |---|---|---|---|
+  | `inventario.tsv`, usadas para escribir las reglas | 127 de 210 (antes de quitar 10 dudosas) | 199 de 200 | 2 de 285, los dos de LanguageTool |
+  | `inventario_examen.tsv`, reservadas | 67 de 97 | 95 de 97 | 5 de 105, como antes |
+
+  El examen se escribió antes que las reglas, pero lo hizo el mismo autor: en uso real acertará menos. No ajustar reglas
+  con él. Otras comprobaciones: 6 avisos en 2749 ejemplos correctos de LanguageTool, ninguno de las reglas nuevas en
+  23 000 palabras de la documentación del repositorio, y la misma latencia que antes.
+  - **No se corrige a propósito**, porque la norma lo admite: «antes que», «después que», «deber de» con obligación en el
+    habla, «talvez», voseo, leísmo de persona, «la mayoría llegaron». Tampoco «a.m.» sin espacio: es ruido.
+  - **Fuera del alcance de las reglas**: coherencia, ambigüedad, estilo y palabras correctas en el lugar equivocado.
+  - **Límite de LanguageTool**: no revisa la última palabra hasta que la sigue un espacio, un salto o un signo. «La niña
+    juegan» sin nada detrás no avisa.
 - **Modelo de lengua para errores de sentido: aplazado** (decisión del usuario, 2026-12-17). Ensayo con
   `spikes/corrector/modelo.py` y `sentido.tsv` (20 frases reservadas), umbral fijado para ≤ 1 aviso falso por 100:
 

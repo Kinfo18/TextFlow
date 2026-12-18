@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words that exist but are not the one meant (V0.2 H6.3). Each rule needs the words around it: alone, all are right.
+     Measured with spikes/corrector/inventario.py. -->
+<category id="TEXTFLOW_CONFUSIONES" name="Confusiones (TextFlow)">
+  <rule id="TF_HAZ" name="«has la prueba»">
+    <pattern>
+      <marker><token>has</token></marker>
+      <token regexp="yes">el|la|los|las|un|una|unos|unas|lo|tu|tus|clic|algo|eso|esto|memoria|caso</token>
+    </pattern>
+    <message>La orden de «hacer» es «haz».</message>
+    <suggestion>haz</suggestion>
+  </rule>
+  <rulegroup id="TF_CAYO" name="«se calló» por «se cayó»">
+    <rule><pattern><marker><token>calló</token></marker><token regexp="yes">al|del?|en|por</token><token min="0" regexp="yes">el|la|las</token><token regexp="yes">suelo|piso|agua|vacío|escaleras?|techo|moto|bicicleta</token></pattern><message>De «caer» se escribe «cayó».</message><suggestion>cayó</suggestion></rule>
+    <rule><pattern><token regexp="yes">app|aplicación|sistema|página|plataforma|servidor|red|conexión|web|sitio|internet|servicio|llamada</token><token min="0">no</token><token>se</token><token min="0" regexp="yes">me|nos|le|les</token><marker><token>calló</token></marker></pattern><message>De «caer» se escribe «cayó».</message><suggestion>cayó</suggestion></rule>
+  </rulegroup>
+  <rule id="TF_HABRIA_QUE" name="«abría que revisar»">
+    <pattern><marker><token>abría</token></marker><token>que</token><token postag="V.N.*" postag_regexp="yes"/></pattern>
+    <message>De «haber» se escribe «habría».</message>
+    <suggestion>habría</suggestion>
+  </rule>
+  <rule id="TF_ASIA" name="«Asia dónde»">
+    <pattern><marker><token>asia</token></marker><token regexp="yes">dónde|donde|allá|acá|adelante|atrás|arriba|abajo</token></pattern>
+    <message>La preposición es «hacia»; «Asia» es el continente.</message>
+    <suggestion>hacia</suggestion>
+  </rule>
+  <rule id="TF_VOTAR" name="«botar por el candidato»">
+    <pattern>
+      <marker><token regexp="yes">bot(ar|o|as|a|amos|an|é|ó|aron|ando|ado|aré|ará)</token></marker>
+      <token regexp="yes">por|en</token>
+      <token min="0" max="2" regexp="yes">el|la|los|las|un|una|contra|de|del|mi|tu|su|ese|esa|este|esta</token>
+      <token regexp="yes">candidat[oa]s?|alcalde|alcaldesa|president[ea]|gobernadora?|partido|propuesta|elecciones|consulta|referendo|lista</token>
+    </pattern>
+    <message>En una elección se «vota»; «botar» es tirar.</message>
+    <suggestion><match no="1" regexp_match="(?iu)^b" regexp_replace="v"/></suggestion>
+  </rule>
+  <rulegroup id="TF_TASA_TAZA" name="tasa y taza">
+    <rule><pattern><marker><token regexp="yes">tazas?</token></marker><token>de</token><token regexp="yes">interés|intereses|cambio|desempleo|inflación|natalidad|mortalidad|crecimiento|conversión|error|errores|éxito|cancelación|respuesta|ocupación|usura</token></pattern><message>La proporción o el precio es «tasa»; «taza» es el recipiente.</message><suggestion><match no="1" regexp_match="z" regexp_replace="s"/></suggestion></rule>
+    <rule><pattern><marker><token regexp="yes">tasas?</token></marker><token>de</token><token regexp="yes">café|té|chocolate|leche|caldo|azúcar|arroz|harina|avena|aceite|aromática|sopa</token></pattern><message>El recipiente es «taza»; «tasa» es la proporción o el precio.</message><suggestion><match no="1" regexp_match="s(?=as?$)" regexp_replace="z"/></suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_GRABAR" name="«gravada» por «grabada»">
+    <rule><pattern><token regexp="yes">llamadas?|audios?|videos?|vídeos?|voz|voces|conversación|conversaciones|reunión|reuniones|mensajes?|canción|canciones|clase|pantalla</token><token min="0" max="3" regexp="yes">no|ya|se|que|está|están|fue|fueron|queda|quedan|quedó|quedaron|será|ha|han|sido|siendo</token><marker><token regexp="yes">grav(ad[oa]s?|ó|aron|an|a|ando)</token></marker></pattern><message>De registrar sonido o imagen se escribe «grabar».</message><suggestion><match no="3" regexp_match="(?iu)grav" regexp_replace="grab"/></suggestion></rule>
+    <rule><pattern><marker><token regexp="yes">grav(ar|ad[oa]s?|é|ó|aron|an|a|o|ando|aré|ará)</token></marker><token min="0" regexp="yes">el|la|los|las|un|una|en|esta|este|tu|su|mi</token><token min="0" regexp="yes">el|la|tu|su|mi</token><token regexp="yes">llamadas?|audios?|videos?|vídeos?|voz|conversación|reunión|mensajes?|canción|clase|pantalla|sistema|memoria|celular|teléfono|disco</token></pattern><message>De registrar sonido o imagen se escribe «grabar».</message><suggestion><match no="1" regexp_match="(?iu)grav" regexp_replace="grab"/></suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_COSER" name="coser y cocer">
+    <rule><pattern><marker><token>cocer</token></marker><token min="0" regexp="yes">el|la|los|las|un|una|mi|tu|su</token><token regexp="yes">bot(ón|ones)|camisas?|pantal(ón|ones)|telas?|ropa|vestidos?|faldas?|bolsillos?|cortinas?</token></pattern><message>Con aguja e hilo se «cose»; «cocer» es cocinar.</message><suggestion>coser</suggestion></rule>
+    <rule><pattern><marker><token>coser</token></marker><token min="0" regexp="yes">el|la|los|las|un|una|mi|tu|su</token><token regexp="yes">arroz|huevos?|papas?|patatas?|carne|pollo|verduras?|pasta|frijoles|lentejas|yuca</token></pattern><message>Con calor se «cuece»: «cocer»; «coser» es con aguja e hilo.</message><suggestion>cocer</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_HAY" name="«ay» o «ahí» por «hay»">
+    <rule><pattern><marker><token>ay</token></marker><token regexp="yes">much[oa]s?|vari[oa]s|algun[oa]s?|algún|poc[oa]s?|un|una|unos|unas|dos|tres|cuatro|cinco|algo|alguien|demasiad[oa]s?|más|\d+</token></pattern><message>De «haber» se escribe «hay».</message><suggestion>hay</suggestion></rule>
+    <rule><pattern><marker><token regexp="yes">ay|ahí</token></marker><token>que</token><token postag="V.N.*" postag_regexp="yes"/></pattern><message>De «haber» se escribe «hay».</message><suggestion>hay</suggestion></rule>
+    <rule><pattern><token postag="SENT_START"/><marker><token>ahí</token></marker><token regexp="yes">much[oa]s|vari[oa]s|algun[oa]s|demasiad[oa]s</token><token postag="NC.*" postag_regexp="yes"/><token><exception postag="V.[IS].*" postag_regexp="yes"/></token></pattern><message>De «haber» se escribe «hay».</message><suggestion>hay</suggestion></rule>
+  </rulegroup>
+  <rule id="TF_VAYA" name="«ojalá valla»">
+    <pattern>
+      <token regexp="yes">ojalá|que|cuando|donde</token>
+      <token min="0" max="2" regexp="yes">no|se|me|te|le|les|nos|él|ella|usted</token>
+      <marker><token regexp="yes">vallas?|vallan</token></marker>
+    </pattern>
+    <message>De «ir» se escribe «vaya».</message>
+    <suggestion><match no="3" regexp_match="ll" regexp_replace="y"/></suggestion>
+  </rule>
+  <rule id="TF_TAMBIEN" name="«es tan bien un»">
+    <pattern>
+      <marker><token>tan</token><token>bien</token></marker>
+      <token regexp="yes">un|una|unos|unas|es|son|puedes?|tienes?|quiero|necesito</token>
+    </pattern>
+    <message>Con el sentido de «además» se escribe junto: «también».</message>
+    <suggestion>también</suggestion>
+  </rule>
+  <rule id="TF_MEDIODIA" name="«al medio día»">
+    <pattern><token regexp="yes">al|del|este|ese</token><marker><token>medio</token><token>día</token></marker><token><exception regexp="yes">libre|de|del|hábil|laboral</exception></token></pattern>
+    <message>Las doce del día es «mediodía».</message>
+    <suggestion>mediodía</suggestion>
+  </rule>
+  <rulegroup id="TF_JUNTAS" name="«a dentro», «a cerca de»">
+    <rule><pattern><marker><token>a</token><token regexp="yes">dentro|fuera|delante|bajo</token></marker><token regexp="yes">[.,;?!]</token></pattern><message>Se escribe en una palabra.</message><suggestion>a\2</suggestion></rule>
+    <rule><pattern><marker><token>a</token><token>cerca</token></marker><token regexp="yes">del?</token><token regexp="yes">\p{L}+<exception regexp="yes">un|una|unos|unas|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta|cuarenta|cincuenta|sesenta|cien|doscientos|quinientos|mil|medio|media</exception></token></pattern><message>Con el sentido de «sobre» se escribe «acerca de».</message><suggestion>acerca</suggestion></rule>
+  </rulegroup>
+  <rule id="TF_ATRAVEZ" name="«atravez»" prio="100">
+    <pattern><marker><token regexp="yes">atrav[eé][zs]</token></marker><token regexp="yes">del?</token></pattern>
+    <message>Se escribe «a través».</message>
+    <suggestion>a través</suggestion>
+  </rule>
+  <rule id="TF_TE_BEBIDA" name="«un te caliente»">
+    <pattern>
+      <token regexp="yes">un|el|al|del|tu|su|mi</token>
+      <marker><token>te</token></marker>
+      <token regexp="yes">caliente|frío|verde|negro|helado|rojo|blanco|con|de|[.,;?!]</token>
+    </pattern>
+    <message>La bebida lleva tilde: «té».</message>
+    <suggestion>té</suggestion>
+  </rule>
+  <rulegroup id="TF_SE_SABER" name="«no se nada» por «no sé nada»">
+    <rule><pattern><token regexp="yes">no|ya|yo|solo</token><marker><token>se</token></marker><token regexp="yes">si|que|cómo|cuándo|dónde|quién|cuál|cuánto|qué</token><token negate="yes" regexp="yes">[.,;?!]</token></pattern><message>De «saber» se escribe «sé».</message><suggestion>sé</suggestion></rule>
+    <rule><pattern><token>no</token><marker><token>se</token></marker><token>nada</token><token regexp="yes">de|del|sobre|más|[.,;?!]</token></pattern><message>De «saber» se escribe «sé».</message><suggestion>sé</suggestion></rule>
+    <rule><pattern><token regexp="yes">no|ya|yo</token><marker><token>se</token></marker><token regexp="yes">el|la|los|las</token><token postag="NC.*" postag_regexp="yes"><exception postag="V.*" postag_regexp="yes"/></token></pattern><message>De «saber» se escribe «sé».</message><suggestion>sé</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_PREFIJO" name="prefijo separado">
+    <rule><pattern><token regexp="yes" case_sensitive="yes">pre|anti|semi|multi</token><token regexp="yes" case_sensitive="yes">r\p{Ll}{3,}</token></pattern><message>El prefijo va unido a la palabra.</message><suggestion>\1r\2</suggestion></rule>
+    <rule><pattern><token regexp="yes" case_sensitive="yes">pre|anti|semi|multi</token><token regexp="yes" case_sensitive="yes">(?!r)\p{Ll}{4,}</token></pattern><message>El prefijo va unido a la palabra.</message><suggestion>\1\2</suggestion></rule>
+  </rulegroup>
+</category>

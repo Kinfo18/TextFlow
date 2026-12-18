@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Prepositions that verbs ask for, missing «de», and redundancies (V0.2 H6.3). Uses the norm accepts are left alone:
+     «antes que», «después que», «de acuerdo a lo conversado». Measured with spikes/corrector/inventario.py. -->
+<!DOCTYPE category [
+  <!ENTITY acordarse '<token regexp="yes">me|te|nos</token><token regexp="yes">acuerdo|acuerdas|acordamos|acordé|acordaste|acordaba</token>'>
+  <!ENTITY consistir '<token regexp="yes">consiste|consisten|consistía|consistió|consistirá</token>'>
+  <!ENTITY depender '<token regexp="yes">depende|dependen|dependerá|dependía</token>'>
+  <!ENTITY deacuerdo '<token inflected="yes">estar</token><token min="0" regexp="yes">totalmente|completamente|muy|no</token><token>de</token><token>acuerdo</token>'>
+  <!ENTITY sinde '<token negate="yes" regexp="yes">del?</token>'>
+]>
+<category id="TEXTFLOW_CONSTRUCCION" name="Construcción (TextFlow)">
+  <rulegroup id="TF_QUEISMO" name="falta la preposición antes de «que»">
+    <rule>
+      <pattern>
+        <token>el</token>
+        <token>hecho</token>
+        <marker><token>que</token></marker>
+        <token min="0" max="2" regexp="yes">no|se|me|te|le|les|lo|la|los|las|nos</token>
+        <token postag="V.S.*" postag_regexp="yes"><exception postag="V.I.*" postag_regexp="yes"/></token>
+      </pattern>
+      <message>«El hecho de que».</message>
+      <suggestion>de que</suggestion>
+    </rule>
+    <rule><pattern><token regexp="yes">cabe|cabía</token><token min="0" regexp="yes">la|ninguna|alguna</token><token>duda</token><marker><token>que</token></marker></pattern><message>«No cabe duda de que».</message><suggestion>de que</suggestion></rule>
+    <rule><pattern><token inflected="yes">insistir</token><marker><token>que</token></marker></pattern><message>Se insiste «en» algo.</message><suggestion>en que</suggestion></rule>
+    <rule><pattern><token regexp="yes">confío|confiamos|confía|confían|confiaba|confié</token><marker><token>que</token></marker></pattern><message>Se confía «en» algo.</message><suggestion>en que</suggestion></rule>
+    <rule><pattern><token inflected="yes">estar</token><token min="0" regexp="yes">muy|bien|casi|totalmente|completamente</token><token regexp="yes">convencid[oa]s?|segur[oa]s?|consciente|conscientes</token><marker><token>que</token></marker><token min="0" max="2" regexp="yes">no|se|me|te|le|les|lo|la|los|las|nos|el</token><token postag="V.[IS].*|N.*" postag_regexp="yes"/></pattern><message>Va con «de»: «seguro de que», «convencido de que».</message><suggestion>de que</suggestion></rule>
+    <rule><pattern>&acordarse;<marker><token>que</token></marker></pattern><message>Uno se acuerda «de» algo.</message><suggestion>de que</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_ACORDARSE" name="«me acuerdo el número»">
+    <rule><pattern>&acordarse;<marker><token>el</token></marker><token postag="N.*" postag_regexp="yes"/></pattern><message>Uno se acuerda «de» algo.</message><suggestion>del</suggestion></rule>
+    <rule><pattern>&acordarse;<marker><token regexp="yes">la|los|las|mi|mis|tu|tus|su|sus|nada|eso|esto</token></marker></pattern><message>Uno se acuerda «de» algo.</message><suggestion>de \3</suggestion></rule>
+    <rule><pattern><token regexp="yes">me|nos</token><marker><token>recuerdo</token></marker><token>de</token></pattern><message>«Recordar algo» o «acordarse de algo».</message><suggestion>acuerdo</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_REGIMEN" name="preposición del verbo">
+    <rule><pattern>&depender;<marker><token>al</token></marker></pattern><message>Se depende «de» algo.</message><suggestion>del</suggestion></rule>
+    <rule><pattern>&depender;<marker><token>a</token></marker><token regexp="yes">la|las|los|mi|tu|su|cada|eso|esto</token></pattern><message>Se depende «de» algo.</message><suggestion>de</suggestion></rule>
+    <rule><pattern>&consistir;<marker><token>de</token></marker></pattern><message>Algo consiste «en» otra cosa.</message><suggestion>en</suggestion></rule>
+    <rule><pattern>&consistir;<marker><token>del</token></marker></pattern><message>Algo consiste «en» otra cosa.</message><suggestion>en el</suggestion></rule>
+    <rule><pattern>&deacuerdo;<marker><token>a</token></marker></pattern><message>Se está de acuerdo «con» algo.</message><suggestion>con</suggestion></rule>
+    <rule><pattern>&deacuerdo;<marker><token>al</token></marker></pattern><message>Se está de acuerdo «con» algo.</message><suggestion>con el</suggestion></rule>
+    <rule><pattern><marker><token>bajo</token></marker><token regexp="yes">mi|tu|su|nuestro|este|ese</token><token>punto</token><token>de</token><token>vista</token></pattern><message>Se mira «desde» un punto de vista.</message><suggestion>desde</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_REDUNDANCIA" name="redundancia" prio="100">
+    <rule><pattern><marker><token inflected="yes">subir</token><token>arriba</token></marker>&sinde;</pattern><message>«Subir» ya es hacia arriba.</message><suggestion>\1</suggestion></rule>
+    <rule><pattern><marker><token inflected="yes">bajar</token><token>abajo</token></marker>&sinde;</pattern><message>«Bajar» ya es hacia abajo.</message><suggestion>\1</suggestion></rule>
+    <rule><pattern><marker><token inflected="yes">salir</token><token regexp="yes">afuera|fuera</token></marker>&sinde;</pattern><message>«Salir» ya es hacia fuera.</message><suggestion>\1</suggestion></rule>
+    <rule><pattern><marker><token inflected="yes">entrar</token><token regexp="yes">adentro|dentro</token></marker>&sinde;</pattern><message>«Entrar» ya es hacia dentro.</message><suggestion>\1</suggestion></rule>
+    <rule><pattern><token inflected="yes">entrar</token><marker><token>adentro</token><token>del</token></marker></pattern><message>«Entrar» ya es hacia dentro.</message><suggestion>al</suggestion></rule>
+    <rule><pattern><token inflected="yes">entrar</token><marker><token>adentro</token><token>de</token></marker></pattern><message>«Entrar» ya es hacia dentro.</message><suggestion>a</suggestion></rule>
+    <rule><pattern><token>pero</token><token>sin</token><token>embargo</token></pattern><message>«Pero» y «sin embargo» dicen lo mismo: basta uno.</message><suggestion>pero</suggestion><suggestion>sin embargo</suggestion></rule>
+  </rulegroup>
+</category>

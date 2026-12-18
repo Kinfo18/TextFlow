@@ -1,0 +1,486 @@
+tipo	texto	esperado
+1 letras	Voy a escrivir el informe.	Voy a escribir el informe.
+1 letras	El cliente estubo esperando.	El cliente estuvo esperando.
+1 letras	Necesito imformación del pedido.	Necesito información del pedido.
+1 letras	Hubo un herror en el sistema.	Hubo un error en el sistema.
+1 letras	Es una desicion difícil.	Es una decisión difícil.
+1 letras	Tiene mucha paciensia.	Tiene mucha paciencia.
+1 letras	Tradució el documento completo.	Tradujo el documento completo.
+1 letras	Condució toda la noche.	Condujo toda la noche.
+1 letras	Quiero enrriquecer el texto.	Quiero enriquecer el texto.
+1 letras	Me da verguenza preguntar.	Me da vergüenza preguntar.
+3 tildes	Tu tienes la razón.	Tú tienes la razón.
+3 tildes	Tu puedes hacerlo.	Tú puedes hacerlo.
+3 tildes	El llegó tarde ayer.	Él llegó tarde ayer.
+3 tildes	Esto es para mi.	Esto es para mí.
+3 tildes	A mi me parece bien.	A mí me parece bien.
+3 tildes	El cliente dijo que si.	El cliente dijo que sí.
+3 tildes	Quiero mas información.	Quiero más información.
+3 tildes	Necesito un te caliente.	Necesito un té caliente.
+3 tildes	Yo se que es difícil.	Yo sé que es difícil.
+3 tildes	No se nada del caso.	No sé nada del caso.
+3 tildes	Aun no ha llegado el pedido.	Aún no ha llegado el pedido.
+3 tildes	Ayer envio el correo.	Ayer envió el correo.
+3 tildes	Ella llego a tiempo.	Ella llegó a tiempo.
+3 tildes	El cliente cancelo la orden.	El cliente canceló la orden.
+3 tildes	El sistema esta fallando.	El sistema está fallando.
+3 tildes	Mañana estare en la oficina.	Mañana estaré en la oficina.
+3 tildes	Rapidamente resolvimos el caso.	Rápidamente resolvimos el caso.
+3 tildes	Envíalo ultimamente por correo.	Envíalo últimamente por correo.
+3 tildes	Eso fué lo que pasó.	Eso fue lo que pasó.
+3 tildes	Se lo dí ayer.	Se lo di ayer.
+4 puntuación	Gracias Juan.	Gracias, Juan.
+4 puntuación	Gracias María por tu ayuda.	Gracias, María, por tu ayuda. || Gracias, María por tu ayuda.
+4 puntuación	Sin embargo el pedido llegó.	Sin embargo, el pedido llegó.
+4 puntuación	Además el cliente pidió un reembolso.	Además, el cliente pidió un reembolso.
+4 puntuación	Por lo tanto debemos cancelar la orden.	Por lo tanto, debemos cancelar la orden.
+4 puntuación	En conclusión el caso está cerrado.	En conclusión, el caso está cerrado.
+4 puntuación	Es decir no hay solución.	Es decir, no hay solución.
+4 puntuación	Por ejemplo el rider puede llamar.	Por ejemplo, el rider puede llamar.
+4 puntuación	Finalmente el local aceptó la orden.	Finalmente, el local aceptó la orden.
+4 puntuación	Compré pan, leche, y huevos.	Compré pan, leche y huevos.
+4 puntuación	¿Cómo estás?.	¿Cómo estás?
+4 puntuación	No sé....	No sé...
+4 puntuación	Hola , buenas tardes.	Hola, buenas tardes.
+4 puntuación	El total es 20 , gracias.	El total es 20, gracias.
+4 puntuación	Llegó tarde,pero llegó.	Llegó tarde, pero llegó.
+4 puntuación	Si tienes dudas escríbeme.	Si tienes dudas, escríbeme.
+4 puntuación	Qué bonito!	¡Qué bonito!
+4 puntuación	Muchas gracias!	¡Muchas gracias!
+5 mayúsculas	Nos vemos el Lunes.	Nos vemos el lunes.
+5 mayúsculas	Llega en Enero.	Llega en enero.
+5 mayúsculas	Hablo Español e Inglés.	Hablo español e inglés. || Hablo español e Inglés.
+5 mayúsculas	Vivo en colombia.	Vivo en Colombia.
+5 mayúsculas	Viajo a bogotá mañana.	Viajo a Bogotá mañana.
+5 mayúsculas	El caso está cerrado. gracias por escribir.	El caso está cerrado. Gracias por escribir.
+6 unión y separación	Voy haber qué sucede.	Voy a ver qué sucede.
+6 unión y separación	Haber si llega hoy.	A ver si llega hoy.
+6 unión y separación	Ay muchas personas esperando.	Hay muchas personas esperando.
+6 unión y separación	Ahí que revisar el pedido.	Hay que revisar el pedido.
+6 unión y separación	Espero que halla llegado.	Espero que haya llegado.
+6 unión y separación	Ya está echo.	Ya está hecho.
+6 unión y separación	Ojalá valla todo bien.	Ojalá vaya todo bien.
+6 unión y separación	No vino por que estaba enfermo.	No vino porque estaba enfermo.
+6 unión y separación	No sé porque no llegó.	No sé por qué no llegó.
+6 unión y separación	Dime el por qué de tu decisión.	Dime el porqué de tu decisión.
+6 unión y separación	Si no respondes cancelo, sino espero.	Si no respondes cancelo, si no espero.
+6 unión y separación	No es rojo si no azul.	No es rojo, sino azul. || No es rojo sino azul.
+6 unión y separación	Atravez de la app puedes pedir.	A través de la app puedes pedir.
+6 unión y separación	Osea que no llegó.	O sea que no llegó.
+6 unión y separación	Enserio no lo sabía.	En serio no lo sabía.
+6 unión y separación	Apesar de todo, seguimos.	A pesar de todo, seguimos.
+6 unión y separación	Porfavor revisa el caso.	Por favor revisa el caso. || Por favor, revisa el caso.
+6 unión y separación	Derrepente se apagó.	De repente se apagó.
+6 unión y separación	Nos vemos al medio día.	Nos vemos al mediodía.
+6 unión y separación	Es tan bien un error.	Es también un error.
+6 unión y separación	Deacuerdo con el cliente.	De acuerdo con el cliente.
+6 unión y separación	Hablamos a cerca del pedido.	Hablamos acerca del pedido.
+6 unión y separación	El ex presidente habló.	El expresidente habló.
+6 unión y separación	Fue super rápido.	Fue superrápido. || Fue súper rápido.
+6 unión y separación	Vamos a pre aprobar la compra.	Vamos a preaprobar la compra.
+7 abreviaturas y símbolos	Compré varios CDs.	Compré varios CD.
+7 abreviaturas y símbolos	Pesa 5kg.	Pesa 5 kg.
+7 abreviaturas y símbolos	Mide 10 mts.	Mide 10 m.
+7 abreviaturas y símbolos	Son las 3 pm.	Son las 3 p. m.
+7 abreviaturas y símbolos	El Sr Pérez llamó.	El Sr. Pérez llamó.
+10 números	Llegó en 1er lugar.	Llegó en 1.er lugar. || Llegó en primer lugar.
+10 números	Hay veinte y cinco casos.	Hay veinticinco casos.
+10 números	Tengo treinta y un casos.	Tengo treinta y un casos.
+10 números	Es el onceavo piso.	Es el undécimo piso. || Es el decimoprimer piso.
+10 números	Compré veintiún cajas.	Compré veintiuna cajas.
+11 morfología	El agua está frío.	El agua está fría.
+11 morfología	La agua está fría.	El agua está fría.
+11 morfología	Vamos a el local.	Vamos al local.
+11 morfología	Es culpa de el cliente.	Es culpa del cliente.
+11 morfología	Es media tarde. Estoy media cansada.	Es media tarde. Estoy medio cansada.
+11 morfología	Es más mejor así.	Es mejor así.
+11 morfología	Está muy buenísimo.	Está buenísimo. || Está muy bueno.
+11 morfología	Llegó al frente mío.	Llegó al frente de mí.
+11 morfología	Está detrás mío.	Está detrás de mí.
+11 morfología	Padre y hijo llegaron.	Padre e hijo llegaron.
+11 morfología	Uno o otro sirve.	Uno u otro sirve.
+11 morfología	Habían bastante personas.	Había bastantes personas. || Habían bastantes personas. || Había bastante personas.
+11 morfología	Cualquier personas pueden pedir.	Cualquier persona pueden pedir. || Cualesquiera personas pueden pedir.
+11 morfología	La dije que esperara.	Le dije que esperara.
+11 morfología	Les di el dinero a él.	Le di el dinero a él.
+12 verbos	Ya he escribido el correo.	Ya he escrito el correo.
+12 verbos	He rompido el vaso.	He roto el vaso.
+12 verbos	No lo he abrido.	No lo he abierto.
+12 verbos	Andé todo el día.	Anduve todo el día.
+12 verbos	Yo sabo la respuesta.	Yo sé la respuesta.
+12 verbos	Ayer vinistes tarde.	Ayer viniste tarde.
+12 verbos	Tú dijistes eso.	Tú dijiste eso.
+12 verbos	Espero que vienes.	Espero que vengas.
+12 verbos	Quiero que haces el pedido.	Quiero que hagas el pedido.
+12 verbos	Ojalá llega pronto.	Ojalá llegue pronto.
+12 verbos	Si tendría dinero, lo compraría.	Si tuviera dinero, lo compraría. || Si tuviese dinero, lo compraría.
+12 verbos	Es necesario que envías la foto.	Es necesario que envíes la foto.
+12 verbos	Tengo que revisando el caso.	Tengo que revisar el caso.
+12 verbos	Voy revisar el caso.	Voy a revisar el caso.
+12 verbos	Acabo recibir tu mensaje.	Acabo de recibir tu mensaje.
+12 verbos	Haiga lo que haiga, seguimos.	Haya lo que haiga, seguimos. || Haya lo que haya, seguimos. || Haiga lo que haya, seguimos.
+14 concordancia	La niña juegan.	La niña juega.
+14 concordancia	Los estudiante llegaron.	Los estudiantes llegaron.
+14 concordancia	Las persona esperan.	Las personas esperan.
+14 concordancia	Los pedidos llegó tarde.	Los pedidos llegaron tarde.
+14 concordancia	El cliente cancelaron la orden.	El cliente canceló la orden.
+14 concordancia	Los clientes está molestos.	Los clientes están molestos.
+14 concordancia	La orden fue cancelado.	La orden fue cancelada.
+14 concordancia	El pedido fue entregada.	El pedido fue entregado.
+14 concordancia	Las órdenes fueron cancelados.	Las órdenes fueron canceladas.
+14 concordancia	Muchas gracias por su paciencias.	Muchas gracias por su paciencia.
+14 concordancia	Esos problema son graves.	Esos problemas son graves.
+14 concordancia	Tengo varias duda.	Tengo varias dudas.
+14 concordancia	Nosotros va a revisar.	Nosotros vamos a revisar.
+14 concordancia	Ellos tiene razón.	Ellos tienen razón.
+14 concordancia	Yo tiene un problema.	Yo tengo un problema.
+14 concordancia	Usted tienes un pedido.	Usted tiene un pedido.
+14 concordancia	La gente están molesta.	La gente está molesta.
+14 concordancia	La mayoría de los pedido llegan.	La mayoría de los pedidos llegan.
+14 concordancia	Un pedido grandes llegó.	Un pedido grande llegó.
+14 concordancia	El problema es muy grava.	El problema es muy grave.
+16 construcciones	Habían muchas personas.	Había muchas personas.
+16 construcciones	Hubieron varios errores.	Hubo varios errores.
+16 construcciones	Habrán problemas mañana.	Habrá problemas mañana.
+16 construcciones	Han habido quejas.	Ha habido quejas.
+16 construcciones	Pueden haber errores.	Puede haber errores.
+16 construcciones	Hacen dos días que espero.	Hace dos días que espero.
+16 construcciones	Hace tres días atrás llamé.	Hace tres días llamé.
+16 construcciones	Se vende casas.	Se venden casas.
+16 construcciones	Es tan bueno que el otro.	Es tan bueno como el otro.
+16 construcciones	Es más grande como el otro.	Es más grande que el otro.
+16 construcciones	Bajo mi punto de vista está bien.	Desde mi punto de vista está bien.
+16 construcciones	En base a los datos, cancelamos.	Con base en los datos, cancelamos. || Sobre la base de los datos, cancelamos. || Basándonos en los datos, cancelamos.
+18 queísmo y dequeísmo	No me di cuenta que faltaba.	No me di cuenta de que faltaba.
+18 queísmo y dequeísmo	Estoy seguro que llegó.	Estoy seguro de que llegó.
+18 queísmo y dequeísmo	Me alegro que estés bien.	Me alegro de que estés bien.
+18 queísmo y dequeísmo	Pienso de que es tarde.	Pienso que es tarde.
+18 queísmo y dequeísmo	Me dijo de que no.	Me dijo que no.
+18 queísmo y dequeísmo	Creo de que llegó.	Creo que llegó.
+18 queísmo y dequeísmo	Es posible de que llegue.	Es posible que llegue.
+18 queísmo y dequeísmo	A pesar que llovía, llegó.	A pesar de que llovía, llegó.
+18 queísmo y dequeísmo	En caso que no llegue, avisa.	En caso de que no llegue, avisa.
+18 queísmo y dequeísmo	El hecho que llegara tarde molesta.	El hecho de que llegara tarde molesta.
+18 queísmo y dequeísmo	No cabe duda que es así.	No cabe duda de que es así.
+18 queísmo y dequeísmo	Insistió que lo llamaran.	Insistió en que lo llamaran.
+18 queísmo y dequeísmo	Confío que llegue.	Confío en que llegue.
+19 régimen	Me acuerdo el número.	Me acuerdo del número.
+19 régimen	No me recuerdo de eso.	No recuerdo eso. || No me acuerdo de eso.
+19 régimen	Depende al horario.	Depende del horario.
+19 régimen	Consiste de tres partes.	Consiste en tres partes.
+19 régimen	Estoy de acuerdo a eso.	Estoy de acuerdo con eso.
+19 régimen	Entró a dentro.	Entró adentro.
+20 confusiones	Has el favor de esperar.	Haz el favor de esperar.
+20 confusiones	Haz llegado tarde.	Has llegado tarde.
+20 confusiones	Nos vemos otra ves.	Nos vemos otra vez.
+20 confusiones	Tal ves llegue mañana.	Tal vez llegue mañana.
+20 confusiones	El jarrón se calló al suelo.	El jarrón se cayó al suelo.
+20 confusiones	El cliente tubo un problema.	El cliente tuvo un problema.
+20 confusiones	Abría que revisar el caso.	Habría que revisar el caso.
+20 confusiones	Asia dónde va el pedido.	Hacia dónde va el pedido.
+20 confusiones	Voy hacía la oficina.	Voy hacia la oficina.
+20 confusiones	Hacia mucho calor ayer.	Hacía mucho calor ayer.
+20 confusiones	Este cansado no puede seguir. Esta app esta lenta.	Este cansado no puede seguir. Esta app está lenta.
+20 confusiones	Quiero que este listo.	Quiero que esté listo.
+20 confusiones	Vamos a botar por el candidato.	Vamos a votar por el candidato.
+20 confusiones	Una taza de interés alta.	Una tasa de interés alta.
+20 confusiones	Una tasa de café.	Una taza de café.
+20 confusiones	La llamada quedó gravada.	La llamada quedó grabada.
+20 confusiones	Voy a cocer el botón.	Voy a coser el botón.
+20 confusiones	Infligió la norma.	Infringió la norma.
+20 confusiones	Preveer los problemas es clave.	Prever los problemas es clave.
+20 confusiones	Hechar a perder el plan.	Echar a perder el plan.
+20 confusiones	Echo de menos. Te hecho de menos.	Echo de menos. Te echo de menos.
+20 confusiones	A echo bien su trabajo.	Ha hecho bien su trabajo.
+20 confusiones	No a llegado el pedido.	No ha llegado el pedido.
+20 confusiones	Ya e llamado al cliente.	Ya he llamado al cliente.
+20 confusiones	Voy ha revisar el caso.	Voy a revisar el caso.
+20 confusiones	Le boy a llamar.	Le voy a llamar.
+23 redundancias	Subir arriba al local.	Subir al local.
+23 redundancias	Salir afuera un momento.	Salir un momento.
+23 redundancias	Lo vi con mis propios ojos. Pero sin embargo llegó.	Lo vi con mis propios ojos. Sin embargo llegó. || Lo vi con mis propios ojos. Pero llegó.
+bien	Tu pedido llegó ayer.	
+bien	El pedido llegó tarde.	
+bien	El que llegó tarde pagó.	
+bien	Para mi hermano es fácil.	
+bien	Si puedes, llama.	
+bien	Se lo dije a él.	
+bien	Aun así, llegó.	
+bien	Quiero que se quede.	
+bien	No se puede cancelar.	
+bien	No se preocupe, señor.	
+bien	Esta semana llega el pedido.	
+bien	Solo quedan dos pedidos.	
+bien	Gracias por tu ayuda.	
+bien	Gracias a todos por venir.	
+bien	Gracias totales.	
+bien	Además de la foto, necesito el número.	
+bien	Finalmente cerrado el caso, descansamos.	
+bien	Por lo tanto, cancelamos.	
+bien	Es decir que no llegó.	
+bien	Por ejemplo, puedes llamar.	
+bien	Si no llega hoy, cancela.	
+bien	No quiero este sino aquel.	
+bien	Dime si no llega.	
+bien	El porqué de su decisión es claro.	
+bien	No sé por qué llegó tarde.	
+bien	Llegó porque lo llamé.	
+bien	Las razones por que lucho son estas.	
+bien	Había muchas personas.	
+bien	Habían llegado muchas personas.	
+bien	Hubieron de esperar.	
+bien	Pueden haber llegado ya.	
+bien	Hacen dos pedidos al día.	
+bien	Me dijo que no.	
+bien	Se trata de que llegue.	
+bien	Me acuerdo de que llamó.	
+bien	Me alegro de que estés bien.	
+bien	La idea de que llegue me gusta.	
+bien	El hecho es que llegó tarde.	
+bien	Estoy seguro.	
+bien	Antes que nada, gracias.	
+bien	Antes de que llegue, avisa.	
+bien	Deben de ser las tres.	
+bien	Debe de estar cerrado.	
+bien	La mayoría de los clientes pagan en línea.	
+bien	La mayoría de los clientes paga en línea.	
+bien	Un grupo de clientes llegaron.	
+bien	La gente que llega tarde espera.	
+bien	El equipo de los lunes revisa los casos.	
+bien	El cliente de los pedidos grandes llamó.	
+bien	Los datos del cliente son correctos.	
+bien	La foto de los productos es clara.	
+bien	El informe de las órdenes está listo.	
+bien	Las órdenes del cliente fueron canceladas.	
+bien	La orden del cliente fue cancelada.	
+bien	El agua está fría.	
+bien	El área comercial está cerrada.	
+bien	La misma agua.	
+bien	El hada madrina llegó.	
+bien	Las aguas están frías.	
+bien	Medio pedido llegó.	
+bien	Media hora después llegó.	
+bien	Está medio cansada.	
+bien	Es mucho mejor así.	
+bien	Está detrás de mí.	
+bien	Agua y hielo.	
+bien	Siete u ocho casos.	
+bien	Ya he escrito el correo.	
+bien	Quiero que hagas el pedido.	
+bien	Creo que haces bien.	
+bien	Espero que llegue.	
+bien	Sé que vienes mañana.	
+bien	Dice que vienes mañana.	
+bien	Si tuviera dinero, lo compraría.	
+bien	No sé si tendría tiempo.	
+bien	Voy a revisar el caso.	
+bien	Voy al local a revisar.	
+bien	Vos tenés la razón.	
+bien	Vosotros tenéis la razón.	
+bien	Ustedes tienen la razón.	
+bien	Usted tiene un pedido.	
+bien	Usted y yo tenemos un pedido.	
+bien	Tú y él tienen razón.	
+bien	Él y ella llegaron.	
+bien	Mi jefe y mi compañera llegaron.	
+bien	El local y la app fallaron.	
+bien	Ni el local ni el rider respondieron.	
+bien	Haz el favor de esperar.	
+bien	Has llegado tarde.	
+bien	Te echo de menos.	
+bien	Echó a correr.	
+bien	La valla publicitaria es grande.	
+bien	Halla la solución.	
+bien	Hacia la oficina.	
+bien	Hacía calor.	
+bien	La tasa de interés subió.	
+bien	Una taza de café.	
+bien	Se calló y escuchó.	
+bien	Se cayó al suelo.	
+bien	Votar por el candidato.	
+bien	Botar la basura.	
+bien	A ver si llega.	
+bien	Puede haber errores.	
+bien	Ahí está el pedido.	
+bien	Ay, qué dolor.	
+bien	Hay que revisar.	
+bien	A través de la app.	
+bien	Sobre todo el lunes.	
+bien	Llegó en lunes, no en martes.	
+bien	Hablo español.	
+bien	El Español es un periódico.	
+bien	Son las 3 p. m.	
+bien	Pesa 5 kg.	
+bien	Mándame el PDF, por favor.	
+bien	El doctor Pérez llamó.	
+bien	Rider y cliente están de acuerdo.	
+bien	Se venden casas.	
+bien	Se busca a los culpables.	
+bien	Se atiende a los clientes.	
+bien	Se informa a los clientes del retraso.	
+bien	El sistema falla cuando hay muchos pedidos.	
+bien	Le dije al cliente que esperara.	
+bien	La vi ayer.	
+bien	La llamé y no contestó.	
+bien	Les dije a ellos.	
+bien	Le di el dinero a ellos.	
+bien	Recuerdo que llamó.	
+bien	Depende del horario.	
+bien	Depende de que llegue.	
+bien	De acuerdo con el cliente, llegó tarde.	
+bien	De acuerdo a lo conversado, cancelo.	
+bien	Cada uno de los pedidos tiene un número.	
+bien	Uno de los pedidos llegó tarde.	
+bien	Ninguno de los riders respondió.	
+bien	El resto de los pedidos llegaron.	
+bien	El 20 % de los clientes pagó.	
+bien	Juan, el de los pedidos, llamó.	
+bien	Los que llegan tarde esperan.	
+bien	Lo que pasa es grave.	
+bien	Todo el mundo lo sabe.	
+bien	Cuando tengas tiempo, llama.	
+bien	Aunque llueva saldremos.	
+bien	Si llega tarde no importa.	
+bien	Ella se compra zapatos cada mes.	
+bien	No está tan bien el servicio.	
+bien	Quedó tan bien la foto que la guardé.	
+bien	Pedí este medio día libre.	
+bien	Es lo más importante que hacemos.	
+bien	Es el dato más importante que tienes.	
+bien	En el caso de que hablas no hubo error.	
+bien	Espera que te paso con soporte.	
+bien	En Asia la comida es distinta.	
+bien	Se calló en la mesa y no dijo nada.	
+bien	La tasa de agua subió este año.	
+bien	Cuantos más mejor.	
+bien	Mientras más mejor.	
+bien	Ese pedido deben cancelarlo ustedes.	
+bien	Este caso tienen que revisarlo hoy.	
+bien	Ese reembolso pueden solicitarlo en la app.	
+bien	La orden la cancelaron ayer.	
+bien	El pedido lo entregaron tarde.	
+bien	Al cliente le cobraron dos veces.	
+bien	A este cliente le han llamado varias veces.	
+bien	En el local dicen que no hay producto.	
+bien	En esta zona reparten hasta las diez.	
+bien	Por el retraso ofrecen un descuento.	
+bien	Con ese método pagan menos.	
+bien	Los riders del turno de la noche ya salieron.	
+bien	Los clientes nuevos pagan menos.	
+bien	Las órdenes de ayer ya están cerradas.	
+bien	El servicio de los sábados funciona bien.	
+bien	El rider, según los clientes, llegó tarde.	
+bien	Si el cliente llama, avísale al local.	
+bien	Si los pedidos llegan tarde, escríbenos.	
+bien	Si puede, llámeme.	
+bien	Dice que los pedidos de hoy van tarde.	
+bien	Creo que el local y el rider hablaron.	
+bien	Pide que los riders lleguen temprano.	
+bien	Cuando el cliente confirme, cierro el caso.	
+bien	Aunque los datos eran correctos, falló.	
+bien	El cliente tiene dos pedidos abiertos.	
+bien	Los clientes tienen una queja.	
+bien	Los pedidos hay que revisarlos.	
+bien	Muchas gracias, María.	
+bien	Gracias, Carlos, por la espera.	
+bien	Por último, confirma la dirección.	
+bien	En resumen, todo quedó resuelto.	
+bien	Por otra parte, el pago se aprobó.	
+bien	En cambio de turno no hay soporte.	
+bien	En consecuencia, se anula el pedido.	
+bien	Es decir la verdad lo que importa.	
+bien	Compré pan y leche, y Ana trajo huevos.	
+bien	El total incluye envío, propina y tarifa.	
+bien	Salió de la oficina y bajó a la calle.	
+bien	Salió fuera del horario.	
+bien	Está dentro de la app.	
+bien	Entró dentro del plazo.	
+bien	Sube el archivo a la plataforma.	
+bien	El local está a cerca de dos kilómetros.	
+bien	Estoy seguro de que llegó.	
+bien	Seguro que llega hoy.	
+bien	Es seguro que llegue hoy.	
+bien	Espero que tengas buen día.	
+bien	Espero que no se repita.	
+bien	Espero que le sirva la información.	
+bien	Quiero que me ayudes con esto.	
+bien	Quiero que sepas que lo revisamos.	
+bien	Necesito que me confirmes el correo.	
+bien	Necesitamos que el cliente confirme.	
+bien	Es necesario que adjuntes la foto.	
+bien	Es posible que tarde un poco.	
+bien	Es probable que no llegue hoy.	
+bien	Antes de que cierres la app, revisa.	
+bien	En caso de que no responda, cierro.	
+bien	Ojalá se resuelva pronto.	
+bien	El producto que quiero que cambies es este.	
+bien	Acaba de llegar el pedido.	
+bien	Vuelve a intentarlo.	
+bien	Tienes que seguir esperando.	
+bien	Hay que estar revisando cada hora.	
+bien	Me acordé de la clave.	
+bien	Nos acordamos de eso.	
+bien	Depende de la zona.	
+bien	Depende a qué hora salga.	
+bien	El servicio consiste en tres pasos.	
+bien	Estamos de acuerdo con el cambio.	
+bien	De acuerdo al informe, todo está bien.	
+bien	Bajo mi responsabilidad, lo apruebo.	
+bien	No se sabe nada del caso.	
+bien	No se hizo nada.	
+bien	No se lo dije.	
+bien	No se los envié.	
+bien	Ya se los mandé.	
+bien	Ya se lo expliqué al cliente.	
+bien	No se aceptan cambios.	
+bien	Yo se lo dije.	
+bien	Solo se permite un cupón.	
+bien	Ahí están los datos.	
+bien	Ahí mismo lo dejaron.	
+bien	Ahí muchos clientes esperan.	
+bien	Te espero a las 5 p. m.	
+bien	El horario es de 8 a 10.	
+bien	Pesa 3 kg y mide 20 cm.	
+bien	Llega en 20 min.	
+bien	Llegó el sexto día.	
+bien	Hace dos días que espero.	
+bien	Hacen descuentos de varios días.	
+bien	Había quince personas.	
+bien	Se aceptan tarjetas.	
+bien	Se ofrece un descuento.	
+bien	Se recibe el pedido en la puerta.	
+bien	Se necesita personal.	
+bien	La gente que vive aquí paga más.	
+bien	A la gente le gustan los descuentos.	
+bien	Le di la foto a ella.	
+bien	Les di la foto a ellos.	
+bien	Les pedí los datos a él y a su jefe.	
+bien	Está medio dormida.	
+bien	Las dos medias rotas son mías.	
+bien	Es tan rápido que el otro local cerró.	
+bien	Es tan grande como el otro.	
+bien	Trabaja más como el otro equipo.	
+bien	Varias personas llamaron.	
+bien	Algunos clientes cancelan.	
+bien	Muchas veces pasa lo mismo.	
+bien	Pocas horas después llegó.	
+bien	El equipo de soporte les responde hoy.	
+bien	El local no tiene el producto.	
+bien	El cliente no recibió su pedido y quiere un reembolso.	
+bien	Lamento los inconvenientes que esto te ha causado.	
+bien	Ya escalé tu caso con el equipo encargado.	
+bien	Tu reembolso se verá reflejado en 5 a 10 días hábiles.	
+bien	Por favor, envíame una foto del producto.	
+bien	¿Me confirmas la dirección de entrega?	
+bien	El rider no encontró la dirección y devolvió el pedido.	
+bien	El local marcó la orden como lista.	
+bien	Quedo atento a tu respuesta.	
+bien	Con gusto te ayudo.	
+bien	Permíteme un momento mientras reviso.	
+bien	Que tengas un excelente día.	
+bien	La llamada se cortó.	
+bien	El vehículo está gravado con un impuesto.	
+bien	Se calló cuando entré.	
+bien	Voy a coser la camisa.	
+bien	Voy a cocer el arroz.	
+bien	La valla que pusieron es alta.	

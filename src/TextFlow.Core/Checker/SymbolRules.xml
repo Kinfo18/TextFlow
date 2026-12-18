@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Numbers, units and hours (V0.2 H6.3). Measured with spikes/corrector/inventario.py. -->
+<category id="TEXTFLOW_SIMBOLOS" name="Números y símbolos (TextFlow)">
+  <rulegroup id="TF_HORA" name="a. m. y p. m.">
+    <rule><regexp type="exact">(\d{1,2}(?::\d{2})?) ?am(?!\p{L})\.?</regexp><message>Se escribe con puntos y espacio: «a. m.».</message><suggestion>\1 a. m.</suggestion></rule>
+    <rule><regexp type="exact">(\d{1,2}(?::\d{2})?) ?pm(?!\p{L})\.?</regexp><message>Se escribe con puntos y espacio: «p. m.».</message><suggestion>\1 p. m.</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_UNIDAD" name="símbolo de la unidad" prio="100">
+    <rule><pattern><token regexp="yes">\d+([.,]\d+)?</token><marker><token regexp="yes">mts?</token></marker></pattern><message>El símbolo es «m», sin plural.</message><suggestion>m</suggestion></rule>
+    <rule><pattern><token regexp="yes">\d+([.,]\d+)?</token><marker><token regexp="yes">kgs</token></marker></pattern><message>El símbolo es «kg», sin plural.</message><suggestion>kg</suggestion></rule>
+    <rule><pattern><token regexp="yes">\d+([.,]\d+)?</token><marker><token regexp="yes">grs?</token></marker></pattern><message>El símbolo es «g», sin plural.</message><suggestion>g</suggestion></rule>
+    <rule><pattern><token regexp="yes">\d+([.,]\d+)?</token><marker><token regexp="yes">hrs?|hs</token></marker></pattern><message>El símbolo es «h», sin plural.</message><suggestion>h</suggestion></rule>
+    <rule><pattern><token regexp="yes">\d+([.,]\d+)?</token><marker><token regexp="yes">kms</token></marker></pattern><message>El símbolo es «km», sin plural.</message><suggestion>km</suggestion></rule>
+    <rule><pattern><token regexp="yes">\d+([.,]\d+)?</token><marker><token regexp="yes">lts?</token></marker></pattern><message>El símbolo es «l», sin plural.</message><suggestion>l</suggestion></rule>
+    <rule><pattern><token regexp="yes">\d+([.,]\d+)?</token><marker><token regexp="yes">cms</token></marker></pattern><message>El símbolo es «cm», sin plural.</message><suggestion>cm</suggestion></rule>
+    <rule><pattern><token regexp="yes">\d+([.,]\d+)?</token><marker><token regexp="yes">mins</token></marker></pattern><message>El símbolo es «min», sin plural.</message><suggestion>min</suggestion></rule>
+    <rule><pattern><token regexp="yes">\d+([.,]\d+)?</token><marker><token regexp="yes">segs?</token></marker></pattern><message>El símbolo es «s», sin plural.</message><suggestion>s</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_VEINTE_Y" name="«veinte y cinco»">
+    <rule><pattern><token>veinte</token><token>y</token><token>uno</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veintiuno</suggestion></rule>
+    <rule><pattern><token>veinte</token><token>y</token><token>un</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veintiún</suggestion></rule>
+    <rule><pattern><token>veinte</token><token>y</token><token>una</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veintiuna</suggestion></rule>
+    <rule><pattern><token>veinte</token><token>y</token><token>dos</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veintidós</suggestion></rule>
+    <rule><pattern><token>veinte</token><token>y</token><token>tres</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veintitrés</suggestion></rule>
+    <rule><pattern><token>veinte</token><token>y</token><token>cuatro</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veinticuatro</suggestion></rule>
+    <rule><pattern><token>veinte</token><token>y</token><token>cinco</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veinticinco</suggestion></rule>
+    <rule><pattern><token>veinte</token><token>y</token><token>seis</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veintiséis</suggestion></rule>
+    <rule><pattern><token>veinte</token><token>y</token><token>siete</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veintisiete</suggestion></rule>
+    <rule><pattern><token>veinte</token><token>y</token><token>ocho</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veintiocho</suggestion></rule>
+    <rule><pattern><token>veinte</token><token>y</token><token>nueve</token></pattern><message>Hasta el veintinueve se escribe en una palabra.</message><suggestion>veintinueve</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_ORDINAL" name="«onceavo piso»">
+    <rule><pattern><marker><token>onceavo</token></marker><token regexp="yes">piso|lugar|puesto|capítulo|aniversario|día|mes|intento|pedido|cliente|grado|festival|congreso</token></pattern><message>«onceavo» es una parte; el orden se dice con el ordinal.</message><suggestion>undécimo</suggestion></rule>
+    <rule><pattern><marker><token>onceava</token></marker><token regexp="yes">planta|edición|posición|semana|vez|fila|cuota|sesión|reunión|versión</token></pattern><message>«onceava» es una parte; el orden se dice con el ordinal.</message><suggestion>undécima</suggestion></rule>
+    <rule><pattern><marker><token>doceavo</token></marker><token regexp="yes">piso|lugar|puesto|capítulo|aniversario|día|mes|intento|pedido|cliente|grado|festival|congreso</token></pattern><message>«doceavo» es una parte; el orden se dice con el ordinal.</message><suggestion>duodécimo</suggestion></rule>
+    <rule><pattern><marker><token>doceava</token></marker><token regexp="yes">planta|edición|posición|semana|vez|fila|cuota|sesión|reunión|versión</token></pattern><message>«doceava» es una parte; el orden se dice con el ordinal.</message><suggestion>duodécima</suggestion></rule>
+    <rule><pattern><marker><token>treceavo</token></marker><token regexp="yes">piso|lugar|puesto|capítulo|aniversario|día|mes|intento|pedido|cliente|grado|festival|congreso</token></pattern><message>«treceavo» es una parte; el orden se dice con el ordinal.</message><suggestion>decimotercer</suggestion></rule>
+    <rule><pattern><marker><token>treceava</token></marker><token regexp="yes">planta|edición|posición|semana|vez|fila|cuota|sesión|reunión|versión</token></pattern><message>«treceava» es una parte; el orden se dice con el ordinal.</message><suggestion>decimotercera</suggestion></rule>
+    <rule><pattern><marker><token>catorceavo</token></marker><token regexp="yes">piso|lugar|puesto|capítulo|aniversario|día|mes|intento|pedido|cliente|grado|festival|congreso</token></pattern><message>«catorceavo» es una parte; el orden se dice con el ordinal.</message><suggestion>decimocuarto</suggestion></rule>
+    <rule><pattern><marker><token>catorceava</token></marker><token regexp="yes">planta|edición|posición|semana|vez|fila|cuota|sesión|reunión|versión</token></pattern><message>«catorceava» es una parte; el orden se dice con el ordinal.</message><suggestion>decimocuarta</suggestion></rule>
+    <rule><pattern><marker><token>quinceavo</token></marker><token regexp="yes">piso|lugar|puesto|capítulo|aniversario|día|mes|intento|pedido|cliente|grado|festival|congreso</token></pattern><message>«quinceavo» es una parte; el orden se dice con el ordinal.</message><suggestion>decimoquinto</suggestion></rule>
+    <rule><pattern><marker><token>quinceava</token></marker><token regexp="yes">planta|edición|posición|semana|vez|fila|cuota|sesión|reunión|versión</token></pattern><message>«quinceava» es una parte; el orden se dice con el ordinal.</message><suggestion>decimoquinta</suggestion></rule>
+    <rule><pattern><marker><token>veinteavo</token></marker><token regexp="yes">piso|lugar|puesto|capítulo|aniversario|día|mes|intento|pedido|cliente|grado|festival|congreso</token></pattern><message>«veinteavo» es una parte; el orden se dice con el ordinal.</message><suggestion>vigésimo</suggestion></rule>
+    <rule><pattern><marker><token>veinteava</token></marker><token regexp="yes">planta|edición|posición|semana|vez|fila|cuota|sesión|reunión|versión</token></pattern><message>«veinteava» es una parte; el orden se dice con el ordinal.</message><suggestion>vigésima</suggestion></rule>
+  </rulegroup>
+</category>

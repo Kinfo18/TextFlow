@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agreement between subject, verb and quantity (V0.2 H6.3), for what LanguageTool's Spanish rules leave out or ship turned
+     off. The filter conjugates the marked verb. Measured with spikes/corrector/inventario.py. -->
+<!DOCTYPE category [
+  <!-- Groups that also take a plural verb, and moments («la próxima semana abren»), are no subject to trust. -->
+  <!ENTITY nosujeto '<exception regexp="yes" inflected="yes">mayoría|minoría|resto|parte|grupo|mitad|total|equipo|conjunto|serie|par|número|cantidad|infinidad|docena|centenar|millar|montón|tipo|clase|vez|segundo|minuto|hora|día|semana|quincena|mes|trimestre|año|mañana|tarde|noche|madrugada|momento|fin|lunes|martes|miércoles|jueves|viernes|sábado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre</exception>'>
+  <!ENTITY noverbo '<exception postag="N.*|A.*|R.*|SP.*|CS|CC|D.*|P.*" postag_regexp="yes"/>'>
+  <!ENTITY inicio '<or><token postag="SENT_START"/><token postag="CS">que</token><token regexp="yes">porque|pero|aunque|cuando|si</token></or>'>
+  <!ENTITY atono '<token min="0" max="2" regexp="yes">no|ya|se|me|te|le|les|nos</token>'>
+  <!ENTITY asingular '<filter class="org.languagetool.rules.es.AdvancedSynthesizerFilter" args="lemmaFrom:marker lemmaSelect:V.* postagFrom:marker postagSelect:V(...)3P(.) postagReplace:V\b13S\b2"/>'>
+  <!ENTITY aplural '<filter class="org.languagetool.rules.es.AdvancedSynthesizerFilter" args="lemmaFrom:marker lemmaSelect:V.* postagFrom:marker postagSelect:V(...)3S(.) postagReplace:V\b13P\b2"/>'>
+]>
+<category id="TEXTFLOW_CONCORDANCIA" name="Concordancia (TextFlow)">
+  <rulegroup id="TF_SUJETO_VERBO" name="sujeto y verbo en distinto número">
+    <!-- «Su pasión han sido las fresas», «ese caso tienen que revisarlo», «ese pedido deben cancelarlo». -->
+    <antipattern><token inflected="yes">haber</token><token>sido</token></antipattern>
+    <antipattern><token postag="NC.*" postag_regexp="yes"/><token inflected="yes">tener</token><token>que</token></antipattern>
+    <antipattern><token postag="NC.*" postag_regexp="yes"/><token postag="V.*" postag_regexp="yes"/><token regexp="yes">\p{L}+r(lo|la|los|las)</token></antipattern>
+    <rule>
+      <pattern>
+        &inicio;
+        <token postag="D[ADP]..?.?S.*" postag_regexp="yes"><exception regexp="yes">lo|qué|cuánt[oa]</exception></token>
+        <token postag="NC.S.*" postag_regexp="yes">&nosujeto;<exception postag="NC.[PN].*" postag_regexp="yes"/></token>
+        &atono;
+        <marker><token postag="V.[IS].3P." postag_regexp="yes">&noverbo;<exception postag="V...3S." postag_regexp="yes"/><exception inflected="yes" regexp="yes">ser|parecer</exception></token></marker>
+      </pattern>
+      &asingular;
+      <message>El sujeto está en singular y el verbo en plural.</message>
+    </rule>
+    <rule>
+      <pattern>
+        &inicio;
+        <token postag="D[ADP]..?.?P.*" postag_regexp="yes"/>
+        <token postag="NC.P.*" postag_regexp="yes">&nosujeto;<exception postag="NC.[SN].*" postag_regexp="yes"/></token>
+        &atono;
+        <marker><token postag="V.[IS].3S." postag_regexp="yes">&noverbo;<exception postag="V...3P." postag_regexp="yes"/><exception regexp="yes">hay|había|hubo|habrá|habría|haya|falta|faltaba|es|era|fue|parece|parecía</exception></token></marker>
+      </pattern>
+      &aplural;
+      <message>El sujeto está en plural y el verbo en singular.</message>
+    </rule>
+  </rulegroup>
+  <rule id="TF_GENTE" name="«la gente están»">
+    <pattern>
+      <token>la<exception scope="previous" regexp="yes">a|de|con|para|por|en|según</exception></token>
+      <token>gente</token>
+      &atono;
+      <marker><token postag="V.[IS].3P." postag_regexp="yes"/></marker>
+    </pattern>
+    &asingular;
+    <message>«Gente» es singular.</message>
+  </rule>
+  <rule id="TF_VARIAS_DUDA" name="«varias duda»">
+    <pattern>
+      <token regexp="yes">varios|varias|muchos|muchas|algunos|algunas|pocos|pocas|demasiados|demasiadas|bastantes</token>
+      <marker><token postag="NC.S.*" postag_regexp="yes"><exception postag="NC.[PN].*|A.*|R.*|SP.*" postag_regexp="yes"/></token></marker>
+    </pattern>
+    <message>Después de «\1» va en plural.</message>
+    <suggestion><match no="2" postag="(NC.)S(.*)" postag_regexp="yes" postag_replace="$1P$2"/></suggestion>
+  </rule>
+  <rule id="TF_SE_VENDE" name="«se vende casas»">
+    <pattern>
+      <token>se<exception scope="previous" postag="N.*|P.*" postag_regexp="yes"/><exception scope="previous" regexp="yes">no|que|lo|la|le</exception></token>
+      <marker><token regexp="yes">vende|compra|alquila|arrienda|necesita|ofrece|acepta|repara|entrega|recibe|requiere|vendía|necesitaba</token></marker>
+      <token min="0" regexp="yes">los|las|unos|unas|varios|varias|muchos|muchas|dos|tres</token>
+      <token postag="NC.P.*" postag_regexp="yes"><exception postag="NC.[SN].*" postag_regexp="yes"/></token>
+    </pattern>
+    &aplural;
+    <message>El verbo concuerda con lo que sigue, que está en plural.</message>
+  </rule>
+  <rule id="TF_HACEN_DIAS" name="«hacen dos días que»">
+    <pattern>
+      <marker><token regexp="yes">hacen|hacían|harán</token></marker>
+      <token min="0" regexp="yes">ya|como|casi|unos|unas|más|de</token>
+      <token regexp="yes">\d+|unos|unas|varios|varias|muchos|muchas|pocos|pocas|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta</token>
+      <token regexp="yes">minutos|horas|días|semanas|meses|años</token>
+      <token regexp="yes">que|[.,]</token>
+    </pattern>
+    <message>Con el tiempo transcurrido, «hacer» va siempre en singular.</message>
+    <suggestion><match no="1" postag="(V.I.)3P(.)" postag_regexp="yes" postag_replace="$13S$2"/></suggestion>
+  </rule>
+  <rule id="TF_LES_A_EL" name="«les di … a él»">
+    <pattern>
+      <marker><token>les</token></marker>
+      <token postag="V.[IS].*" postag_regexp="yes"/>
+      <token min="0" max="3" regexp="yes">\p{L}+<exception regexp="yes">a|y|que|al</exception></token>
+      <token>a</token>
+      <token regexp="yes">él|ella|usted</token>
+      <token regexp="yes">[.,;?!]</token>
+    </pattern>
+    <message>Es una sola persona: «le».</message>
+    <suggestion>le</suggestion>
+  </rule>
+  <rule id="TF_MEDIA_CANSADA" name="«está media cansada»">
+    <pattern>
+      <token inflected="yes" regexp="yes">estar|quedar|sentir|parecer|andar|seguir</token>
+      <marker><token regexp="yes">media|medios|medias</token></marker>
+      <token postag="AQ.*|V.P.*" postag_regexp="yes"><exception postag="NC.*" postag_regexp="yes"/></token>
+    </pattern>
+    <message>Con el sentido de «un poco», «medio» no cambia.</message>
+    <suggestion>medio</suggestion>
+  </rule>
+  <rule id="TF_MAS_MEJOR" name="«más mejor»">
+    <pattern>
+      <token>más<exception scope="previous" regexp="yes">cuant[oa]s?|mientras</exception></token>
+      <token regexp="yes">mejor|peor|mejores|peores</token>
+    </pattern>
+    <message>«\2» ya es comparativo: sobra «más».</message>
+    <suggestion>\2</suggestion>
+  </rule>
+  <rulegroup id="TF_FRENTE_MIO" name="«al frente mío»">
+    <rule><pattern><token>al</token><token>frente</token><marker><token regexp="yes">mío|mía</token></marker></pattern><message>Con «frente» va «de mí».</message><suggestion>de mí</suggestion></rule>
+    <rule><pattern><token>al</token><token>frente</token><marker><token regexp="yes">tuyo|tuya</token></marker></pattern><message>Con «frente» va «de ti».</message><suggestion>de ti</suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_COMPARATIVO" name="«tan bueno que el otro»">
+    <rule>
+      <pattern>
+        <token>tan</token>
+        <token postag="A.*|R.*" postag_regexp="yes"/>
+        <marker><token>que</token></marker>
+        <token regexp="yes">el|la|los|las</token>
+        <token regexp="yes">otr[oa]s?|anterior|anteriores|mí[oa]s?|tuy[oa]s?|suy[oa]s?|primer[oa]s?|demás</token>
+        <token regexp="yes">[.,;?!]</token>
+      </pattern>
+      <message>Se compara con «tan … como».</message>
+      <suggestion>como</suggestion>
+    </rule>
+    <rule>
+      <pattern>
+        <token regexp="yes">más|menos</token>
+        <token postag="A.*" postag_regexp="yes"/>
+        <marker><token>como</token></marker>
+        <token regexp="yes">el|la|los|las</token>
+        <token regexp="yes">otr[oa]s?|anterior|anteriores|mí[oa]s?|tuy[oa]s?|suy[oa]s?|primer[oa]s?|demás</token>
+        <token regexp="yes">[.,;?!]</token>
+      </pattern>
+      <message>Se compara con «\1 … que».</message>
+      <suggestion>que</suggestion>
+    </rule>
+  </rulegroup>
+</category>

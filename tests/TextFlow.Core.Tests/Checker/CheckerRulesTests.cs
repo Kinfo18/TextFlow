@@ -7,7 +7,10 @@ namespace TextFlow.Core.Tests.Checker;
 /// <summary>The user's words and «Sugerir» rules as LanguageTool's custom files (V0.2 H6.3).</summary>
 public sealed class CheckerRulesTests
 {
-    private static readonly string[] Own = ["TEXTFLOW_PUNTUACION", "TEXTFLOW_GRAMATICA", "TEXTFLOW_PREGUNTAS"];
+    private static readonly string[] Own =
+    [
+        "TEXTFLOW_PUNTUACION", "TEXTFLOW_GRAMATICA", "TEXTFLOW_PREGUNTAS", "TEXTFLOW_CONCORDANCIA", "TEXTFLOW_VERBOS", "TEXTFLOW_CONSTRUCCION", "TEXTFLOW_CONFUSIONES", "TEXTFLOW_SIMBOLOS",
+    ];
 
     private static WordRule Suggest(string from, string to) => new(from, to, WordRuleMode.Suggest);
 
@@ -162,6 +165,19 @@ public sealed class CheckerRulesTests
         Assert.DoesNotContain("&w;", xml, StringComparison.Ordinal);
         var clause = categories[0].Elements("rulegroup").Single(g => g.Attribute("id")!.Value == "TF_PERO");
         Assert.Equal([2, 3, 4, 5, 6, 7, 8, 9], clause.Elements("rule").Select(r => r.Element("pattern")!.Descendants("token").Count() - 1));
+    }
+
+    [Fact]
+    public void Grammar_OwnRulesHaveTheirOwnNamesAndSayWhatToWrite()
+    {
+        var doc = XDocument.Parse(CheckerRules.Grammar([]));
+
+        var names = doc.Descendants("category").Elements().Select(r => r.Attribute("id")!.Value).ToArray();
+        Assert.Equal(names.Distinct(StringComparer.Ordinal), names);
+        Assert.All(names, name => Assert.StartsWith("TF_", name, StringComparison.Ordinal));
+        // A suggestion, or the filter that conjugates the verb.
+        Assert.All(doc.Descendants("rule"), r => Assert.True(r.Descendants("suggestion").Any() || r.Element("filter") is not null, r.ToString()));
+        Assert.All(doc.Descendants("rule"), r => Assert.NotNull(r.Element("message")));
     }
 
     [Fact]

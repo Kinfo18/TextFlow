@@ -86,6 +86,56 @@
     <suggestion>\2 \3,</suggestion>
     <example correction="No obstante,"><marker>No obstante</marker> seguimos esperando.</example>
   </rule>
+  <rule id="TF_GRACIAS" name="coma después de «gracias»">
+    <pattern>
+      <token postag="SENT_START"/>
+      <token min="0">muchas</token>
+      <marker><token>gracias</token></marker>
+      <token postag="NP.*" postag_regexp="yes" regexp="yes" case_sensitive="yes">\p{Lu}\p{Ll}+</token>
+    </pattern>
+    <message>El nombre de la persona a la que te diriges va entre comas.</message>
+    <suggestion>gracias,</suggestion>
+  </rule>
+  <rulegroup id="TF_MARCADOR" name="coma después de un conector">
+    <rule><pattern><token postag="SENT_START"/><marker><token>en</token><token regexp="yes">conclusión|resumen|consecuencia|cambio|definitiva|síntesis</token></marker><token regexp="yes">\p{L}+<exception regexp="yes">del?|y|a|por|que|con|se</exception></token></pattern><message>Después de este conector va una coma.</message><suggestion>\2 \3,</suggestion></rule>
+    <rule><pattern><token postag="SENT_START"/><marker><token>es</token><token>decir</token></marker><token regexp="yes">\p{L}+<exception regexp="yes">que|la|lo|las|los|algo|mucho|poco|mentiras</exception></token></pattern><message>Después de este conector va una coma.</message><suggestion>\2 \3,</suggestion></rule>
+    <rule><pattern><token postag="SENT_START"/><marker><token>por</token><token regexp="yes">ejemplo|último|consiguiente</token></marker><token regexp="yes">\p{L}+<exception regexp="yes">del?|y|que|a|lugar</exception></token></pattern><message>Después de este conector va una coma.</message><suggestion>\2 \3,</suggestion></rule>
+    <rule><pattern><token postag="SENT_START"/><marker><token>por</token><token regexp="yes">otro|otra</token><token regexp="yes">lado|parte</token></marker><token regexp="yes">\p{L}+<exception regexp="yes">del?|y|que</exception></token></pattern><message>Después de este conector va una coma.</message><suggestion>\2 \3 \4,</suggestion></rule>
+    <rule><pattern><token postag="SENT_START"/><marker><token>asimismo</token></marker><token regexp="yes">\p{L}+</token></pattern><message>Después de este conector va una coma.</message><suggestion>\2,</suggestion></rule>
+  </rulegroup>
+  <rule id="TF_SI_PIDE" name="coma entre la condición y lo que se pide">
+    <regexp type="exact">^([Ss]i(?: [\p{L}\p{N}]+){1,6})(?&lt;! (?:y|o|a|no|que|de|por|para)) ((?:escríbe|escríba|avísa|avíse|lláma|lláme|cuénta|cuénte|díga|mánda|mánde|envía|envíe|infórma|infórme|contácta|contácte|confírma|confírme|respónde|respónda|indíca|indíque|pregúnta|pregúnte|compárte|compárta|comuníca|comuníque|pása|páse|búsca|búsque|déja|déje|cáncela|cancéla|cancéle|solicíta|solicíte|hága)(?:me|nos|l[aeo]s?))(?!\p{L})</regexp>
+    <message>Si la condición va primero, se separa con coma.</message>
+    <suggestion>\1, \2</suggestion>
+  </rule>
+  <rule id="TF_COMA_Y" name="coma antes de la última «y» de una lista">
+    <pattern>
+      <token postag="NC.*" postag_regexp="yes"/>
+      <token>,</token>
+      <marker>
+        <token postag="NC.*" postag_regexp="yes"/>
+        <token>,</token>
+      </marker>
+      <token regexp="yes">y|e|o|u</token>
+      <token postag="NC.*" postag_regexp="yes"/>
+      <token regexp="yes">[.?!]</token>
+    </pattern>
+    <message>En una lista sencilla no va coma antes de «\5».</message>
+    <suggestion>\3</suggestion>
+  </rule>
+  <rule id="TF_PUNTO_TRAS_SIGNO" name="punto después de «?» o «!»">
+    <regexp type="exact">(?&lt;=\p{L})([?!])\.(?!\.)</regexp>
+    <message>El signo ya cierra la frase: sobra el punto.</message>
+    <suggestion>\1</suggestion>
+  </rule>
+  <rule id="TF_IDIOMA" name="idiomas en minúscula">
+    <pattern>
+      <token regexp="yes">hablo|hablas|habla|hablamos|hablan|hablar|en|idioma|aprendo|estudio|aprender|estudiar</token>
+      <marker><token regexp="yes" case_sensitive="yes">Español|Inglés|Francés|Alemán|Italiano|Portugués|Chino|Japonés|Ruso</token></marker>
+    </pattern>
+    <message>Los idiomas se escriben con minúscula.</message>
+    <suggestion><match no="2" case_conversion="alllower"/></suggestion>
+  </rule>
   <rulegroup id="TF_PERO" name="puntuación antes de «pero»">
     <rule><pattern><marker>&verbo;<token skip="6">pero&frase;</token></marker>&conjugado;</pattern><message>Antes de «pero» va una coma, o punto y coma si las frases son largas o ya llevan comas.</message><suggestion>\1, \2</suggestion><suggestion>\1; \2</suggestion></rule>
     <rule><pattern>&antes;<marker>&palabra;<token skip="6">pero&frase;</token></marker>&conjugado;</pattern><message>Antes de «pero» va una coma, o punto y coma si las frases son largas o ya llevan comas.</message><suggestion>\2, \3</suggestion><suggestion>\2; \3</suggestion></rule>

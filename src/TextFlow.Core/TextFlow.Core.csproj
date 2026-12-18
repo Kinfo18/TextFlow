@@ -16,6 +16,11 @@
     <EmbeddedResource Include="Checker\PunctuationRules.xml" LogicalName="PunctuationRules.xml" />
     <EmbeddedResource Include="Checker\GrammarRules.xml" LogicalName="GrammarRules.xml" />
     <EmbeddedResource Include="Checker\QuestionRules.xml" LogicalName="QuestionRules.xml" />
+    <EmbeddedResource Include="Checker\AgreementRules.xml" LogicalName="AgreementRules.xml" />
+    <EmbeddedResource Include="Checker\VerbRules.xml" LogicalName="VerbRules.xml" />
+    <EmbeddedResource Include="Checker\ConstructionRules.xml" LogicalName="ConstructionRules.xml" />
+    <EmbeddedResource Include="Checker\ConfusionRules.xml" LogicalName="ConfusionRules.xml" />
+    <EmbeddedResource Include="Checker\SymbolRules.xml" LogicalName="SymbolRules.xml" />
   </ItemGroup>
 
 </Project>

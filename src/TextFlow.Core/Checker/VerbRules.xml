@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verb forms, moods and periphrases (V0.2 H6.3). Measured with spikes/corrector/inventario.py. -->
+<!DOCTYPE category [
+  <!ENTITY atono '<token min="0" max="2" regexp="yes">no|se|me|te|le|les|lo|la|los|las|nos</token>'>
+  <!-- A present indicative that cannot also be a subjunctive; «halla» and «valla» are misspelt subjunctives. The filter puts it in the subjunctive. -->
+  <!ENTITY indicativo '<marker><token postag="V.IP[123][SP]." postag_regexp="yes"><exception postag="V.S.*|SP.*|R.*|P.*|D.*|C.*" postag_regexp="yes"/><exception regexp="yes">hallas?|hallan|vallas?|vallan</exception></token></marker>'>
+  <!ENTITY asubjuntivo '<filter class="org.languagetool.rules.es.AdvancedSynthesizerFilter" args="lemmaFrom:marker lemmaSelect:V.* postagFrom:marker postagSelect:V(.)IP(...) postagReplace:V\b1SP\b2"/>'>
+]>
+<category id="TEXTFLOW_VERBOS" name="Verbos (TextFlow)">
+  <!-- prio: over the spell checker, which offers words that only look alike. -->
+  <rulegroup id="TF_PARTICIPIO" name="participio irregular" prio="100">
+    <rule><pattern><token regexp="yes">\p{L}*scribid[oa]s?</token></pattern><message>El participio es irregular.</message><suggestion><match no="1" regexp_match="(?iu)scribid" regexp_replace="scrit"/></suggestion></rule>
+    <rule><pattern><token regexp="yes">(en|des|re|)cubrid[oa]s?</token></pattern><message>El participio es irregular.</message><suggestion><match no="1" regexp_match="(?iu)cubrid" regexp_replace="cubiert"/></suggestion></rule>
+    <rule><pattern><token regexp="yes">(re|entre|)abrid[oa]s?</token></pattern><message>El participio es irregular.</message><suggestion><match no="1" regexp_match="(?iu)abrid" regexp_replace="abiert"/></suggestion></rule>
+    <rule><pattern><token regexp="yes">rompid[oa]s?</token></pattern><message>El participio es irregular.</message><suggestion><match no="1" regexp_match="(?iu)rompid" regexp_replace="rot"/></suggestion></rule>
+    <rule><pattern><token regexp="yes">(des|re|)hacid[oa]s?</token></pattern><message>El participio es irregular.</message><suggestion><match no="1" regexp_match="(?iu)hacid" regexp_replace="hech"/></suggestion></rule>
+    <rule><pattern><token regexp="yes">(com|dis|ex|im|pro|su|re|o|pos|)ponid[oa]s?</token></pattern><message>El participio es irregular.</message><suggestion><match no="1" regexp_match="(?iu)ponid" regexp_replace="puest"/></suggestion></rule>
+    <rule><pattern><token regexp="yes">(de|en|re|)volvid[oa]s?</token></pattern><message>El participio es irregular.</message><suggestion><match no="1" regexp_match="(?iu)volvid" regexp_replace="vuelt"/></suggestion></rule>
+    <rule><pattern><token regexp="yes">resolvid[oa]s?</token></pattern><message>El participio es irregular.</message><suggestion><match no="1" regexp_match="(?iu)resolvid" regexp_replace="resuelt"/></suggestion></rule>
+    <rule><pattern><token regexp="yes">morid[oa]s?</token></pattern><message>El participio es irregular.</message><suggestion><match no="1" regexp_match="(?iu)morid" regexp_replace="muert"/></suggestion></rule>
+  </rulegroup>
+  <rulegroup id="TF_DUCIR" name="pasado de los verbos en -ducir" prio="100">
+    <rule><pattern><token regexp="yes">(tra|con|pro|re|de|in|intro|se|a|repro)duci[óo]</token></pattern><message>Los verbos en «-ducir» hacen el pasado en «-duje».</message><suggestion><match no="1" regexp_match="(?iu)duci[óo]$" regexp_replace="dujo"/></suggestion></rule>
+    <rule><pattern><token regexp="yes">(tra|con|pro|re|de|in|intro|se|a|repro)ducieron</token></pattern><message>Los verbos en «-ducir» hacen el pasado en «-duje».</message><suggestion><match no="1" regexp_match="(?iu)ducieron$" regexp_replace="dujeron"/></suggestion></rule>
+    <rule><pattern><token regexp="yes">(tra|con|pro|re|de|in|intro|se|a|repro)duciste</token></pattern><message>Los verbos en «-ducir» hacen el pasado en «-duje».</message><suggestion><match no="1" regexp_match="(?iu)duciste$" regexp_replace="dujiste"/></suggestion></rule>
+  </rulegroup>
+  <rule id="TF_SABO" name="«sabo»" prio="100">
+    <pattern><token>yo</token><token min="0">no</token><marker><token>sabo</token></marker></pattern>
+    <message>De «saber», «yo sé».</message>
+    <suggestion>sé</suggestion>
+  </rule>
+  <rulegroup id="TF_SUBJUNTIVO" name="subjuntivo después de deseo o necesidad">
+    <rule>
+      <pattern>
+        <token regexp="yes">espero|esperamos|quiero|queremos|quiere|quieren|necesito|necesitamos|necesita|necesitan|prefiero|preferimos|prefiere|deseo|deseamos|quisiera|ojalá</token>
+        <token>que</token>
+        &atono;
+        &indicativo;
+      </pattern>
+      &asubjuntivo;
+      <message>Después de «\1 que» va el subjuntivo.</message>
+    </rule>
+    <rule>
+      <pattern>
+        <token regexp="yes">es|era|será|sería|parece</token>
+        <token regexp="yes">necesario|importante|posible|imposible|probable|urgente|conveniente|preferible|indispensable|recomendable</token>
+        <token>que</token>
+        &atono;
+        &indicativo;
+      </pattern>
+      &asubjuntivo;
+      <message>Después de «\2 que» va el subjuntivo.</message>
+    </rule>
+    <rule>
+      <pattern>
+        <token>antes</token>
+        <token>de</token>
+        <token>que</token>
+        &indicativo;
+      </pattern>
+      &asubjuntivo;
+      <message>Después de «\1 de que» va el subjuntivo.</message>
+    </rule>
+    <rule>
+      <pattern>
+        <token>en</token>
+        <token>caso</token>
+        <token>de</token>
+        <token>que</token>
+        &atono;
+        &indicativo;
+      </pattern>
+      &asubjuntivo;
+      <message>Después de «en caso de que» va el subjuntivo.</message>
+    </rule>
+    <rule>
+      <pattern>
+        <token>ojalá</token>
+        &atono;
+        &indicativo;
+      </pattern>
+      &asubjuntivo;
+      <message>Después de «ojalá» va el subjuntivo.</message>
+    </rule>
+  </rulegroup>
+  <rule id="TF_ACABO_DE" name="«acabo recibir»">
+    <pattern>
+      <marker><token regexp="yes">acabo|acabas|acaba|acabamos|acaban|acababa|acababan</token></marker>
+      <token postag="V.N.*" postag_regexp="yes"/>
+    </pattern>
+    <message>Falta «de»: «\1 de \2».</message>
+    <suggestion>\1 de</suggestion>
+  </rule>
+  <rule id="TF_VUELVO_A" name="«vuelvo llamar»">
+    <pattern>
+      <marker><token regexp="yes">vuelvo|vuelves|vuelve|volvemos|vuelven|volví|volvió|volvieron|empiezo|empieza|empiezan|empecé|empezó|empezaron|comienzo|comienza|comenzó|comenzaron</token></marker>
+      <token postag="V.N.*" postag_regexp="yes"><exception postag="N.*" postag_regexp="yes"/></token>
+    </pattern>
+    <message>Falta «a»: «\1 a \2».</message>
+    <suggestion>\1 a</suggestion>
+  </rule>
+  <rule id="TF_TENGO_QUE" name="«tengo que revisando»">
+    <pattern>
+      <token regexp="yes">tengo|tienes|tiene|tenemos|tienen|tuve|tuvo|tuvimos|tuvieron|tenía|tenían|tendré|tendrá|tendría|hay|había|hubo|habrá|habría</token>
+      <token>que</token>
+      <marker><token postag="V.G.*" postag_regexp="yes"/></marker>
+    </pattern>
+    <message>Después de «\1 que» va el infinitivo.</message>
+    <suggestion><match no="3" postag="V(.)G.*" postag_regexp="yes" postag_replace="V$1N0000"/></suggestion>
+  </rule>
+</category>

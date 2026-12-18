@@ -127,7 +127,7 @@
       <suggestion>qué</suggestion>
     </rule>
   </rulegroup>
-  <rule id="TF_A_ECHO" name="«a echo» por «ha hecho»">
+  <rule id="TF_A_ECHO" prio="100" name="«a echo» por «ha hecho»">
     <pattern>
       <token regexp="yes">a|ha</token>
       <token>echo</token>

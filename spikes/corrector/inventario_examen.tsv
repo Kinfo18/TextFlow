@@ -1,0 +1,203 @@
+tipo	texto	esperado
+1 letras	Quiero resivir el paquete.	Quiero recibir el paquete.
+1 letras	El empleado no quizo ayudar.	El empleado no quiso ayudar.
+1 letras	Hay que conbencer al cliente.	Hay que convencer al cliente.
+1 letras	Dedució que era falso.	Dedujo que era falso.
+3 tildes	Tu eres el encargado.	Tú eres el encargado.
+3 tildes	El no quiere pagar.	Él no quiere pagar.
+3 tildes	Lo hizo por mi.	Lo hizo por mí.
+3 tildes	Yo creo que si.	Yo creo que sí.
+3 tildes	Yo no se la respuesta.	Yo no sé la respuesta.
+3 tildes	Ya se que tardó.	Ya sé que tardó.
+3 tildes	Dame mas tiempo.	Dame más tiempo.
+3 tildes	El rider llamo al local.	El rider llamó al local.
+3 tildes	La app esta caída.	La app está caída.
+3 tildes	Juan hablo con soporte ayer.	Juan habló con soporte ayer.
+3 tildes	El reembolso se hara mañana.	El reembolso se hará mañana.
+4 puntuación	Gracias Carlos.	Gracias, Carlos.
+4 puntuación	Asimismo el local confirmó el pago.	Asimismo, el local confirmó el pago.
+4 puntuación	En cambio el rider no respondió.	En cambio, el rider no respondió.
+4 puntuación	Por otro lado la dirección es correcta.	Por otro lado, la dirección es correcta.
+4 puntuación	Por último debes confirmar la orden.	Por último, debes confirmar la orden.
+4 puntuación	Si necesitas ayuda avísame.	Si necesitas ayuda, avísame.
+4 puntuación	Feliz día!	¡Feliz día!
+4 puntuación	¿Ya llegó?.	¿Ya llegó?
+4 puntuación	Pidió arroz, pollo, y jugo.	Pidió arroz, pollo y jugo.
+5 mayúsculas	La cita es el Viernes.	La cita es el viernes.
+5 mayúsculas	Vence en Marzo.	Vence en marzo.
+5 mayúsculas	El pedido va para medellín.	El pedido va para Medellín.
+6 unión y separación	Vamos haber el caso.	Vamos a ver el caso.
+6 unión y separación	Haber cuándo llega.	A ver cuándo llega.
+6 unión y separación	Ahí muchos errores en la app.	Hay muchos errores en la app.
+6 unión y separación	Puede que halla un retraso.	Puede que haya un retraso.
+6 unión y separación	El trabajo está echo.	El trabajo está hecho.
+6 unión y separación	Canceló por que tardaba mucho.	Canceló porque tardaba mucho.
+6 unión y separación	No entiendo porque se canceló.	No entiendo por qué se canceló.
+6 unión y separación	Explícame el por qué del cobro.	Explícame el porqué del cobro.
+6 unión y separación	No fue ayer si no hoy.	No fue ayer, sino hoy. || No fue ayer sino hoy.
+6 unión y separación	Osea ya no hay pedido.	O sea ya no hay pedido. || O sea, ya no hay pedido.
+6 unión y separación	Aveces falla la app.	A veces falla la app.
+7 abreviaturas y símbolos	La Dra Gómez llamó.	La Dra. Gómez llamó.
+7 abreviaturas y símbolos	Pesa 12kg.	Pesa 12 kg.
+7 abreviaturas y símbolos	Abre a las 9 am.	Abre a las 9 a. m.
+11 morfología	El área está cerrado.	El área está cerrada.
+11 morfología	Voy a el banco.	Voy al banco.
+11 morfología	Es el número de el pedido.	Es el número del pedido.
+11 morfología	Está media dormida.	Está medio dormida.
+11 morfología	Es más peor que antes.	Es peor que antes.
+11 morfología	El rider está delante mío.	El rider está delante de mí.
+11 morfología	Madre y hija llegaron.	Madre e hija llegaron.
+11 morfología	La dijo que volviera.	Le dijo que volviera.
+12 verbos	Han ponido la foto.	Han puesto la foto.
+12 verbos	Ya lo he hacido.	Ya lo he hecho.
+12 verbos	Ayer llegastes tarde.	Ayer llegaste tarde.
+12 verbos	Necesito que envías la foto.	Necesito que envíes la foto.
+12 verbos	Ojalá funciona la app.	Ojalá funcione la app.
+12 verbos	Espero que llegas bien.	Espero que llegues bien.
+12 verbos	Si habría llegado, lo sabría.	Si hubiera llegado, lo sabría. || Si hubiese llegado, lo sabría.
+12 verbos	Voy llamar al local.	Voy a llamar al local.
+14 concordancia	Los riders llegó tarde.	Los riders llegaron tarde.
+14 concordancia	Las fotos está borrosas.	Las fotos están borrosas.
+14 concordancia	El local cerraron temprano.	El local cerró temprano.
+14 concordancia	La solicitud fue aprobado.	La solicitud fue aprobada.
+14 concordancia	Los reembolsos fueron aprobadas.	Los reembolsos fueron aprobados.
+14 concordancia	Tengo muchas pregunta.	Tengo muchas preguntas.
+14 concordancia	Ellas quiere cancelar.	Ellas quieren cancelar.
+14 concordancia	Usted puedes llamar.	Usted puede llamar.
+14 concordancia	Esas orden ya llegaron.	Esas órdenes ya llegaron.
+14 concordancia	Nosotros tiene el dato.	Nosotros tenemos el dato.
+14 concordancia	La gente esperan afuera.	La gente espera afuera.
+16 construcciones	Habían dos pedidos pendientes.	Había dos pedidos pendientes.
+16 construcciones	Hubieron quejas del local.	Hubo quejas del local.
+16 construcciones	Deben haber más opciones.	Debe haber más opciones.
+16 construcciones	Hacen tres semanas que pedí.	Hace tres semanas que pedí.
+16 construcciones	Hace un mes atrás compré.	Hace un mes compré.
+16 construcciones	En base a tu respuesta, cierro el caso.	Con base en tu respuesta, cierro el caso. || Sobre la base de tu respuesta, cierro el caso.
+18 queísmo y dequeísmo	Se dio cuenta que era tarde.	Se dio cuenta de que era tarde.
+18 queísmo y dequeísmo	Estamos seguros que llegó.	Estamos seguros de que llegó.
+18 queísmo y dequeísmo	Considero de que es justo.	Considero que es justo.
+18 queísmo y dequeísmo	Nos informó de que no había stock y opinó de que era normal.	Nos informó de que no había stock y opinó que era normal.
+18 queísmo y dequeísmo	En caso que falle, llama.	En caso de que falle, llama.
+18 queísmo y dequeísmo	Estoy convencido que es un error.	Estoy convencido de que es un error.
+19 régimen	Consiste de dos pasos.	Consiste en dos pasos.
+19 régimen	No me acuerdo la clave.	No me acuerdo de la clave.
+20 confusiones	Has la prueba otra vez.	Haz la prueba otra vez.
+20 confusiones	Haz sido muy amable.	Has sido muy amable.
+20 confusiones	Es la última ves que pido.	Es la última vez que pido.
+20 confusiones	La app se calló.	La app se cayó.
+20 confusiones	Ellos tubieron un problema.	Ellos tuvieron un problema.
+20 confusiones	Espero que este bien.	Espero que esté bien.
+20 confusiones	Vamos hacía el centro.	Vamos hacia el centro.
+20 confusiones	No e recibido respuesta.	No he recibido respuesta.
+20 confusiones	El cliente a llamado dos veces.	El cliente ha llamado dos veces.
+20 confusiones	Voy ha cancelar la orden.	Voy a cancelar la orden.
+20 confusiones	Quedó gravado en el sistema.	Quedó grabado en el sistema.
+20 confusiones	Hecho de menos la oficina.	Echo de menos la oficina.
+23 redundancias	Entrar adentro del local.	Entrar al local.
+23 redundancias	Bajar abajo un momento.	Bajar un momento.
+23 redundancias	Lo revisé pero sin embargo falla.	Lo revisé, pero falla. || Lo revisé pero falla. || Lo revisé sin embargo falla.
+bien	Tu eres no sirve aquí.	
+bien	El no es una respuesta válida.	
+bien	Tu respuesta llegó ayer.	
+bien	El cliente llamó dos veces.	
+bien	El rider a cargo llamó.	
+bien	El cliente a veces llama.	
+bien	El acceso a Internet falla.	
+bien	Por mi parte, todo bien.	
+bien	Para mi equipo es importante.	
+bien	Ya se fue el rider.	
+bien	Ya se canceló la orden.	
+bien	No se la envié.	
+bien	Yo se la envié ayer.	
+bien	Llamo al cliente y cancelo la orden.	
+bien	Reviso el caso y le aviso.	
+bien	Hablo con soporte y le cuento.	
+bien	Gracias por la información.	
+bien	Muchas gracias por su paciencia.	
+bien	En cambio, el rider respondió.	
+bien	Recibió otro producto en cambio.	
+bien	Por otro lado del río.	
+bien	Si necesitas ayuda, avísame.	
+bien	Si quieres cancelar la orden, avísame.	
+bien	Pregunta si necesitas ayuda.	
+bien	Vence en marzo.	
+bien	La Semana Santa es en abril.	
+bien	Vivo en la Calle Enero.	
+bien	Va a haber un retraso.	
+bien	Tiene que haber un error.	
+bien	Puede que haya un retraso.	
+bien	Canceló porque tardaba mucho.	
+bien	Esa es la razón por la que canceló.	
+bien	Pregunta por qué se canceló.	
+bien	No fue ayer, sino hoy.	
+bien	Si no hoy, mañana.	
+bien	Si no responde, cierro el caso.	
+bien	El área está cerrada.	
+bien	El arma fue encontrada.	
+bien	El aula nueva es grande.	
+bien	El ave herida murió.	
+bien	La media noche fue larga.	
+bien	Comió media manzana.	
+bien	Está media hora tarde.	
+bien	Es peor que antes.	
+bien	Más mejoras llegarán pronto.	
+bien	La dijo en voz alta.	
+bien	La dijo el cliente.	
+bien	Han puesto la foto.	
+bien	Necesito que envíes la foto.	
+bien	Veo que envías la foto.	
+bien	Espero la foto que envías.	
+bien	El pedido que esperas llega hoy.	
+bien	Ojalá funcione la app.	
+bien	Si hubiera llegado, lo sabría.	
+bien	Pregunté si habría llegado.	
+bien	Voy llamando a los locales.	
+bien	Los riders del local llegaron tarde.	
+bien	El jefe de los riders llegó tarde.	
+bien	El número de los pedidos está mal.	
+bien	Las fotos del producto están borrosas.	
+bien	La calidad de las fotos es mala.	
+bien	El local y el cliente cerraron el trato.	
+bien	El local donde pidieron cerró.	
+bien	La solicitud de reembolso fue aprobada.	
+bien	El total de las órdenes fue aprobado.	
+bien	Muchas veces falla.	
+bien	Usted y tú pueden llamar.	
+bien	Si usted quiere, tú puedes llamar.	
+bien	Nosotros y ellos tienen el dato.	
+bien	La gente espera afuera.	
+bien	La gente de los locales esperan afuera.	
+bien	Había dos pedidos pendientes.	
+bien	Habían cancelado dos pedidos.	
+bien	Deben haber cancelado ya.	
+bien	Hacen tres entregas al día.	
+bien	Hace un mes compré.	
+bien	Se dio cuenta de que era tarde.	
+bien	Se dio cuenta tarde.	
+bien	Estoy segura de eso.	
+bien	Considero que es justo.	
+bien	La opinión de que era normal me sorprende.	
+bien	El caso de que hablamos está cerrado.	
+bien	Antes que él llegó otro.	
+bien	El pedido consta de dos partes.	
+bien	Has sido muy amable.	
+bien	Haz la prueba.	
+bien	Ves que no funciona.	
+bien	Se calló al oírme.	
+bien	Creo que este bien es público.	
+bien	Espero que este pedido llegue.	
+bien	Quiero que este caso se cierre.	
+bien	Hacía el trabajo en casa.	
+bien	El hecho de menos importancia fue ese.	
+bien	El impuesto gravado es alto.	
+bien	Dentro del local hace calor.	
+bien	Los pedidos que llegó a entregar fueron pocos.	
+bien	Ella canceló y ellos pagaron.	
+bien	Pagan los clientes y el local cobra.	
+bien	Son los clientes quienes pagan.	
+bien	Lo mejor son las fotos.	
+bien	El problema son los riders.	
+bien	Los lunes cierra el local.	
+bien	Los martes llega el pedido.	
+bien	Las tres llegó y nadie abrió.	
+bien	Los pedidos el local los cancela.	

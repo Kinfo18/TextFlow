@@ -12,8 +12,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ajuste, bench
 
 CHECKER = bench.HERE.parents[1] / "src" / "TextFlow.Core" / "Checker"
-RULES = [CHECKER / "PunctuationRules.xml", CHECKER / "GrammarRules.xml", CHECKER / "QuestionRules.xml"]
-CATEGORY = "TEXTFLOW_PUNTUACION,TEXTFLOW_GRAMATICA,TEXTFLOW_PREGUNTAS"
+RULES = [CHECKER / f"{name}Rules.xml" for name in (
+    "Punctuation", "Grammar", "Question", "Agreement", "Verb", "Construction", "Confusion", "Symbol")]
+CATEGORY = ",".join(ET.parse(path).getroot().get("id") for path in RULES)
 MAX_FLAGGED_EXAMPLES = 15
 
 
