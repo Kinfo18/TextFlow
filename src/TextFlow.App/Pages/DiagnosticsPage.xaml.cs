@@ -78,7 +78,9 @@ public sealed partial class DiagnosticsPage : Page, IRefreshable
         ShowMemory();
         try
         {
-            Show(DiagnosticSummary.From(_log.Read(_day)));
+            var events = _log.Read(_day);
+            Show(DiagnosticSummary.From(events));
+            ShowDictation(DictationSummary.From(events));
             ReadError.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

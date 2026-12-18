@@ -68,6 +68,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Border Style="{StaticResource Card}">
                     <StackPanel Spacing="6">
@@ -91,6 +92,18 @@
                     <StackPanel Spacing="6">
                         <TextBlock Text="Estabilidad" Style="{StaticResource BodyStrongTextBlockStyle}" />
                         <StackPanel x:Name="StabilityLines" Spacing="4" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="2" Style="{StaticResource Card}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Dictado" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <StackPanel x:Name="DictationLines" Spacing="4" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Card}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Rapidez y motor del dictado" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <StackPanel x:Name="DictationEngineLines" Spacing="4" />
                     </StackPanel>
                 </Border>
             </Grid>
