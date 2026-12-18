@@ -48,9 +48,6 @@ El dictado y el corrector son opcionales y se descargan una sola vez, al activar
 | Dictado con procesador | Configuración › Dictado | ~671 MB | Nada más; tarda cerca de 1 s por frase |
 | Corrector | Complementos › Corrector | ~160 MB | La extensión [LanguageTool](https://languagetool.org/) en modo **«Servidor local»** |
 
-> [!IMPORTANT]
-> El dictado con procesador falla en v0.1.5 y v0.1.6. Está corregido en el código y saldrá en v0.1.7.
-
 ## Privacidad
 
 - **El audio, los textos y las correcciones se procesan en tu equipo.** TextFlow solo usa internet para buscar actualizaciones y descargar los modelos.
