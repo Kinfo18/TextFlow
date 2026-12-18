@@ -143,6 +143,8 @@ No incluye:
 
 ### V0.3 — Redacción profesional
 
+> **Descartada por el usuario el 2026-12-18.** Tras la V0.2 se pasa a la beta cerrada y la V1.0. Se conserva como referencia.
+
 - Normalización determinista.
 - Modo Literal.
 - Modo Profesional como predeterminado.
@@ -152,6 +154,8 @@ No incluye:
 - Fallback a texto normalizado si el LLM falla o excede el tiempo.
 
 ### V0.4 — Automatización segura
+
+> **Descartada por el usuario el 2026-12-18.** Tras la V0.2 se pasa a la beta cerrada y la V1.0. Se conserva como referencia.
 
 - Abrir URL.
 - Abrir carpeta.
@@ -1056,7 +1060,7 @@ Construir expansión estable y utilizable diariamente.
 
 Añadir dictado local con destino bloqueado al inicio.
 
-### Fase 3 — V0.3
+### Fase 3 — V0.3 (descartada el 2026-12-18)
 
 Añadir Profesional + protección de entidades + LLM local opcional.
 

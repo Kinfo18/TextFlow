@@ -332,7 +332,7 @@ pero turbo en CPU tarda **23–27 s por frase** (4 frases). Inutilizable, como y
   detiene solo con la frase y reutiliza peticiones y respuestas. Solo cruza un número, y no se registra. Escala
   logarítmica: −40 dB (0,01, el umbral de silencio) deja el orbe casi quieto y −10 dB lo mueve al máximo. Si el nivel
   falla, el orbe respira como antes. Con los efectos de animación de Windows apagados no se ve.
-- H3.3 (texto parcial) sigue pendiente.
+- H3.3 (texto parcial): descartado por el usuario el 2026-12-18; el nivel en vivo ya dice que el micrófono oye.
 
 ### Rediseño: orbe + isla (V0.2 H3, 2026-12-14, a propuesta del usuario)
 - **Orbe** sin texto, abajo en el centro: esfera de puntos con enlaces tipo neurona, borde luminoso y núcleo oscuro
