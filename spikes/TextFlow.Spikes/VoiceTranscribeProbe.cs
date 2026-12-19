@@ -79,31 +79,17 @@ internal static class VoiceTranscribeProbe
         }
     }
 
-    /// <summary>16 kHz mono PCM16 WAV (what record-corpus.ps1 writes) as −1…1 floats.</summary>
+    /// <summary>As −1…1 floats, what the engines take.</summary>
     private static float[] ReadWav(string path)
     {
-        var bytes = File.ReadAllBytes(path);
-        var offset = 12;
-        while (offset + 8 <= bytes.Length)
+        var pcm = WavFile.ReadPcm16(path);
+        var samples = new float[pcm.Length / 2];
+        for (var i = 0; i < samples.Length; i++)
         {
-            var id = Encoding.ASCII.GetString(bytes, offset, 4);
-            var size = BitConverter.ToInt32(bytes, offset + 4);
-            if (id == "data")
-            {
-                var count = Math.Min(size, bytes.Length - offset - 8) / 2;
-                var samples = new float[count];
-                for (var i = 0; i < count; i++)
-                {
-                    samples[i] = BitConverter.ToInt16(bytes, offset + 8 + (i * 2)) / 32768f;
-                }
-
-                return samples;
-            }
-
-            offset += 8 + size + (size % 2);
+            samples[i] = BitConverter.ToInt16(pcm, i * 2) / 32768f;
         }
 
-        throw new InvalidDataException($"No data chunk in {path}");
+        return samples;
     }
 
     /// <summary>Same as spikes/asr/bench.py: digits spelled out, so "10 minutos" == "diez minutos".</summary>

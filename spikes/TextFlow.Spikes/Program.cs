@@ -34,6 +34,9 @@ return command switch
     "voice-download" => await TextFlow.Spikes.VoiceDownloadProbe.RunAsync(args.Skip(1).ToArray()),
     "voice-model" => await TextFlow.Spikes.VoiceModelProbe.RunAsync(args.Skip(1).ToArray()),
     "voice-transcribe" => await TextFlow.Spikes.VoiceTranscribeProbe.RunAsync(args.Skip(1).ToArray()),
+    "voice-stress" => await TextFlow.Spikes.VoiceStressRun.RunAsync(args.Skip(1).ToArray()),
+    TextFlow.Spikes.StressWindow.Command => TextFlow.Spikes.StressWindow.Run(),
+    TextFlow.Contracts.Voice.VoiceProtocol.PipeArgument => await TextFlow.Spikes.StressWorker.RunAsync(args), // started by voice-stress
     _ => Help(),
 };
 
@@ -55,6 +58,8 @@ static int Help()
           voice-download dir [solo-modelo] Descarga modelo y paquete GPU (reanudable, SHA-256) (V0.2 H1.4)
           voice-model [s] [bin] [gpu] [cpu] Carga el modelo, espera la liberación por inactividad y mide la VRAM (V0.2 H1.3)
           voice-transcribe tsv dir bin gpu [n] Transcribe el corpus con el Whisper del worker: WER y latencias (V0.2 H2.1)
+          voice-stress [n] [gpu|cpu|ensayo] [dir-wav] n dictados seguidos en una ventana propia, con fallos provocados (V0.2 H5.3)
+                                         "ensayo": sin modelo, ventana ni teclado, solo comprueba la herramienta
         """);
     return 0;
 }

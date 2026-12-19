@@ -30,7 +30,9 @@ internal static class WorkerHost
 
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
 
-    public static async Task<int> RunAsync(string[] args)
+    /// <param name="microphones">Null: Windows' own. The stress run (V0.2 H5.3) plays recordings instead.</param>
+    /// <param name="models">Null: the real engines.</param>
+    public static async Task<int> RunAsync(string[] args, IMicrophones? microphones = null, ISpeechModels? models = null)
     {
         if (args is [CheckArgument])
         {
@@ -64,7 +66,7 @@ internal static class WorkerHost
             return WorkerExitCode.ParentGone;
         }
 
-        using var loop = new WorkerLoop(pipe, new WasapiMicrophones(), new SpeechEngines());
+        using var loop = new WorkerLoop(pipe, microphones ?? new WasapiMicrophones(), models ?? new SpeechEngines());
         return await loop.RunAsync(parentGone.Token).ConfigureAwait(false);
     }
 
