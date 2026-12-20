@@ -472,3 +472,28 @@ pasaban. Arreglo: `Publish="true"` en la referencia. `publish-release.ps1` ejecu
 sobre lo publicado, que carga sherpa-onnx y el detector de voz, y se detiene si falla. Sin el runtime de Visual C++, que
 whisper necesita y el paquete no trae, Parakeet carga igual, pero sin detector de voz.
 
+
+## Velocidad del dictado sin cambiar el texto (2026-12-20)
+
+- **Tarjeta despierta mientras se habla:** entre frases la GPU baja a su reloj de reposo (210 MHz) y la frase pagaba la
+  subida. Ahora, entre `StartCapture` y `StopCapture`, el worker hace cada segundo una pasada de ~0,1 s sobre silencio
+  (`KeepAwakeAsync`, contexto de audio 128, procesador propio creado en el calentamiento). La transcripción sigue siendo
+  una sola, al soltar, con el contexto completo. Comparte `_decodeGate`: nunca corre a la vez que una frase.
+- **Solo con el equipo enchufado** (`MainsPower`): con batería no se ha medido. Si la pasada falla, no se repite con ese
+  modelo y el dictado sigue igual.
+- **Cada segundo, por medición** (8 frases, 4 s de habla simulada): nada 735 ms y 53 J; un toque 547 ms y 79 J; cada 2 s
+  583 ms y 83 J; **cada 1 s 439 ms y 83 J**; cada 0,5 s 433 ms y 88 J; continuo 396 ms y 156 J.
+- **Hilos de Parakeet** (`CpuCores`): uno por núcleo rápido, máximo 6; si todos son iguales y hay 4 o más, uno menos. Los
+  núcleos lentos frenan al resto. Medianas (búsqueda voraz): 4 rápidos + 4 lentos, 4 hilos 437 ms y 6 hilos 726; con 2
+  rápidos + 4 lentos (simulado con afinidad), 2 hilos 568 ms y 6 hilos 1 257.
+- **Descartado por perder precisión:** contexto de audio corto en la frase (WER 2,4 → 6–60 %) y búsqueda voraz en Parakeet
+  (4,3 → 6,2 %; con ruido 12,6 → 15 %).
+
+Worker anterior contra el nuevo, por el protocolo real, con las 55 grabaciones (i5-12450H, RTX 2050, enchufado). Tiempo de
+soltar a tener el texto, mediana. **Ningún texto distinto**; el pico de VRAM no cambia (877 MiB):
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| GPU tras 7 s de reposo (14 frases) | 1 486 ms | 433 ms |
+| GPU con frases seguidas (55) | 402 ms | 399 ms |
+| Procesador (55) | 865 ms | 435 ms |

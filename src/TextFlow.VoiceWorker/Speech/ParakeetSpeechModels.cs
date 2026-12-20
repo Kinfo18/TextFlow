@@ -17,9 +17,6 @@ internal static partial class ParakeetSpeechModels
     public static IReadOnlyList<string> Files { get; } =
         ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt", "bpe.vocab"];
 
-    /// <summary>The i5-12450H measured has 8 cores, 12 threads: 6 was the fastest.</summary>
-    private const int MaxThreads = 6;
-
     /// <summary>2.0 measured best: 13.3 → 9.9 % on the old revision, 9.4 → 7.3 % on this one; 4.0 was worse.</summary>
     private const float HotwordsScore = 2.0f;
 
@@ -83,7 +80,7 @@ internal static partial class ParakeetSpeechModels
         config.ModelConfig.Tokens = Path.Combine(folder, "tokens.txt");
         config.ModelConfig.ModelType = "nemo_transducer";
         config.ModelConfig.Provider = "cpu";
-        config.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount / 2, 1, MaxThreads);
+        config.ModelConfig.NumThreads = CpuCores.SpeechThreads();
         config.ModelConfig.Debug = 0;
         if (hotwordsFile is not null)
         {

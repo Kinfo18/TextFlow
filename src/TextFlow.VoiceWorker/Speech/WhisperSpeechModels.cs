@@ -16,6 +16,9 @@ internal sealed class WhisperSpeechModels
     /// <summary>One second of silence: enough for the first decode to start the CUDA kernels.</summary>
     private static readonly float[] WarmupAudio = new float[VoiceProtocol.SampleRate];
 
+    /// <summary>Of the 1500 whisper uses: only to keep the GPU busy ~0.1 s. Phrases use all: fewer lose accuracy (ADR-0009).</summary>
+    private const int KeepAwakeAudioContext = 128;
+
     private readonly Lock _gate = new();
     private bool _runtimeChosen;
 
@@ -50,8 +53,9 @@ internal sealed class WhisperSpeechModels
 
             watch.Restart();
             Warmup(factory);
+            var keepAwake = TryCreateKeepAwake(factory);
             var warmupMs = watch.Elapsed.TotalMilliseconds;
-            return new LoadedModel(factory, VoiceDetector.TryCreate(), VoiceRuntimes.Cuda12, loadMs, warmupMs);
+            return new LoadedModel(factory, VoiceDetector.TryCreate(), keepAwake, VoiceRuntimes.Cuda12, loadMs, warmupMs);
         }
         catch
         {
@@ -95,18 +99,66 @@ internal sealed class WhisperSpeechModels
         processor.Process(WarmupAudio); // only the decode matters: silence yields no text worth reading
     }
 
+    /// <summary>
+    /// The processor of the keep-awake passes, already used once: building it takes longer than a pass, and must not
+    /// happen with a phrase about to wait for it. Null when it fails, such as for lack of VRAM: dictation works without.
+    /// </summary>
+    private static WhisperProcessor? TryCreateKeepAwake(WhisperFactory factory)
+    {
+        WhisperProcessor? processor = null;
+        try
+        {
+            processor = factory.CreateBuilder().WithLanguage("es").WithAudioContextSize(KeepAwakeAudioContext).WithTemperatureInc(0).Build();
+            processor.Process(WarmupAudio);
+            return processor;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            processor?.Dispose();
+            return null;
+        }
+    }
+
     private sealed class LoadedModel(
-        WhisperFactory factory, VoiceDetector? detector, string runtime, double loadMs, double warmupMs) : ILoadedSpeechModel
+        WhisperFactory factory, VoiceDetector? detector, WhisperProcessor? keepAwake, string runtime, double loadMs, double warmupMs) : ILoadedSpeechModel
     {
         // One processor, rebuilt only when the prompt changes: building one allocates whisper's state on the GPU.
         private WhisperProcessor? _processor;
         private string? _processorPrompt;
+
+        // Its own processor: the phrases' one, and what it hears, are never touched. Null: not available, or it failed.
+        private WhisperProcessor? _keepAwake = keepAwake;
 
         public string Runtime => runtime;
 
         public double LoadMs => loadMs;
 
         public double WarmupMs => warmupMs;
+
+        public async Task<bool> KeepAwakeAsync(CancellationToken cancellationToken)
+        {
+            if (_keepAwake is not { } processor)
+            {
+                return false;
+            }
+
+            try
+            {
+                await foreach (var _ in processor.ProcessAsync(WarmupAudio, cancellationToken).ConfigureAwait(false))
+                {
+                    // Whatever it makes of silence is thrown away.
+                }
+
+                return true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Not tried again with this model: it would delay every phrase.
+                _keepAwake = null;
+                await processor.DisposeAsync().ConfigureAwait(false);
+                return false;
+            }
+        }
 
         public async Task<HeardSpeech> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken)
         {
@@ -134,6 +186,8 @@ internal sealed class WhisperSpeechModels
         {
             _processor?.Dispose();
             _processor = null;
+            _keepAwake?.Dispose();
+            _keepAwake = null;
             detector?.Dispose();
             factory.Dispose();
         }

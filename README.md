@@ -45,10 +45,8 @@ El dictado y el corrector son opcionales y se descargan una sola vez, al activar
 | Función | Dónde se activa | Descarga | Necesita |
 |---|---|---|---|
 | Dictado con tarjeta gráfica | Complementos › Dictado por voz | ~1,2 GB | NVIDIA con 3 GB de memoria o más y el driver actualizado |
-| Dictado con procesador | Complementos › Dictado por voz | ~671 MB | Nada más; tarda cerca de 1 s por frase |
+| Dictado con procesador | Complementos › Dictado por voz | ~671 MB | Nada más; tarda entre 0,5 y 1 s por frase, según el equipo |
 | Corrector | Complementos › Corrector | ~160 MB | La extensión [LanguageTool](https://languagetool.org/) en modo **«Servidor local»** |
-
-En la versión 0.1.9, el dictado se activa en Configuración › Dictado, y los números y horas en cifras aún no están: llegan en la siguiente.
 
 ## Privacidad
 
@@ -75,7 +73,7 @@ dotnet test -c Release --filter "Category!=Desktop"
 Las pruebas `Category=Desktop` abren ventanas y simulan el teclado: no toques el equipo mientras corren.
 
 ```powershell
-pwsh build/publish-release.ps1 -Version 0.1.9   # instalador en dist\releases, sin publicarlo
+pwsh build/publish-release.ps1 -Version 0.1.10   # instalador en dist\releases, sin publicarlo
 ```
 
 Al subir una etiqueta `v*.*.*`, GitHub Actions prueba, empaqueta y publica la versión.

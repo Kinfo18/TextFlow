@@ -54,6 +54,8 @@ internal sealed class SpeechEngines(
 
         public VoiceErrorCode? GpuFailure => reason;
 
+        public Task<bool> KeepAwakeAsync(CancellationToken cancellationToken) => model.KeepAwakeAsync(cancellationToken);
+
         public Task<HeardSpeech> TranscribeAsync(float[] samples, string? prompt, CancellationToken cancellationToken) =>
             model.TranscribeAsync(samples, prompt, cancellationToken);
 

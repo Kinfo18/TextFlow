@@ -18,13 +18,15 @@ public sealed class WorkerLoopTests : IAsyncDisposable
     private readonly Stream _appSide;
     private readonly WorkerLoop _loop;
     private readonly Task<int> _running;
+    private volatile bool _isPluggedIn; // off: only the keep-awake tests want those passes
     private long _nextId;
 
     public WorkerLoopTests()
     {
         _workerSide = new Duplex(new AnonymousPipeClientStream(PipeDirection.In, _toWorker.ClientSafePipeHandle), _toApp);
         _appSide = new Duplex(new AnonymousPipeClientStream(PipeDirection.In, _toApp.ClientSafePipeHandle), _toWorker);
-        _loop = new WorkerLoop(_workerSide, _microphones, _models, _buffer);
+        _loop = new WorkerLoop(
+            _workerSide, _microphones, _models, _buffer, () => _isPluggedIn, keepAwakeInterval: TimeSpan.FromMilliseconds(20));
         _running = Task.Run(() => _loop.RunAsync(CancellationToken.None));
     }
 
@@ -429,6 +431,93 @@ public sealed class WorkerLoopTests : IAsyncDisposable
         Assert.Equal(WorkerExitCode.Ok, await _running.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
+    [Fact]
+    public async Task WhileTheUserSpeaks_TheModelIsKeptAwake_AndNotAfterwards()
+    {
+        _isPluggedIn = true;
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "m.bin", "pack"));
+        var model = _models.Current!;
+        Assert.Equal(0, model.KeepAwakes);
+
+        await RequestAsync(id => new StartCaptureRequest(id, null));
+        await model.UntilKeptAwakeAsync(3);
+        await RequestAsync(id => new StopCaptureRequest(id));
+        await Task.Delay(60); // the pass that was running
+        var afterStop = model.KeepAwakes;
+        await Task.Delay(150);
+
+        Assert.Equal(afterStop, model.KeepAwakes);
+    }
+
+    [Fact]
+    public async Task OnBattery_TheModelIsNotKeptAwake()
+    {
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "m.bin", "pack"));
+
+        await RequestAsync(id => new StartCaptureRequest(id, null));
+        await Task.Delay(150);
+        await RequestAsync(id => new StopCaptureRequest(id));
+
+        Assert.Equal(0, _models.Current!.KeepAwakes);
+    }
+
+    [Fact]
+    public async Task EngineWithNothingToWake_IsAskedOnlyOnce()
+    {
+        _isPluggedIn = true;
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "m.bin", "pack"));
+        _models.Current!.CanKeepAwake = false;
+
+        await RequestAsync(id => new StartCaptureRequest(id, null));
+        await _models.Current.UntilKeptAwakeAsync(1);
+        await Task.Delay(150);
+
+        Assert.Equal(1, _models.Current.KeepAwakes);
+    }
+
+    [Fact]
+    public async Task KeepAwakeFailure_DoesNotSpoilThePhrase()
+    {
+        _isPluggedIn = true;
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "m.bin", "pack"));
+        _models.Current!.KeepAwakeError = new InvalidOperationException();
+
+        await RequestAsync(id => new StartCaptureRequest(id, null));
+        await _models.Current.UntilKeptAwakeAsync(1);
+        _microphones.Hear(new byte[8000]);
+        var stopped = Assert.IsType<CaptureStoppedReply>(await RequestAsync(id => new StopCaptureRequest(id, KeepAudio: true)));
+        var reply = await RequestAsync(id => new TranscribeRequest(id, stopped.Id, null));
+
+        Assert.Equal("hola mundo", Assert.IsType<TranscriptionReply>(reply).Text);
+    }
+
+    [Fact]
+    public async Task PhraseReleasedDuringAPass_WaitsForIt_NeverRunsBesideIt()
+    {
+        _isPluggedIn = true;
+        await HelloAsync();
+        await RequestAsync(id => new LoadModelRequest(id, "m.bin", "pack"));
+        var model = _models.Current!;
+        var pass = new TaskCompletionSource();
+        model.KeepAwakeHold = pass.Task;
+
+        await RequestAsync(id => new StartCaptureRequest(id, null));
+        await model.UntilKeptAwakeAsync(1);
+        _microphones.Hear(new byte[8000]);
+        var stopped = Assert.IsType<CaptureStoppedReply>(await RequestAsync(id => new StopCaptureRequest(id, KeepAudio: true)));
+        var transcribing = RequestAsync(id => new TranscribeRequest(id, stopped.Id, null));
+        await Task.Delay(100);
+        var heardDuringThePass = model.LastHeard;
+        pass.SetResult();
+
+        Assert.Null(heardDuringThePass);
+        Assert.Equal("hola mundo", Assert.IsType<TranscriptionReply>(await transcribing).Text);
+    }
+
     private async Task<ReadyMessage> HelloAsync()
     {
         await VoiceFrame.WriteAsync(_appSide, new HelloMessage(VoiceProtocol.Version), CancellationToken.None);
@@ -583,6 +672,32 @@ public sealed class WorkerLoopTests : IAsyncDisposable
         public (int Samples, float Peak, string? Prompt)? LastHeard { get; private set; }
 
         public float[]? LastSamples { get; private set; }
+
+        private int _keepAwakes;
+
+        public int KeepAwakes => Volatile.Read(ref _keepAwakes);
+
+        public bool CanKeepAwake { get; set; } = true;
+
+        public Exception? KeepAwakeError { get; set; }
+
+        public Task KeepAwakeHold { get; set; } = Task.CompletedTask;
+
+        public async Task UntilKeptAwakeAsync(int times)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (KeepAwakes < times)
+            {
+                await Task.Delay(5, timeout.Token);
+            }
+        }
+
+        public async Task<bool> KeepAwakeAsync(CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _keepAwakes);
+            await KeepAwakeHold;
+            return KeepAwakeError is null ? CanKeepAwake : throw KeepAwakeError;
+        }
 
         public void Dispose() => Disposed = true;
 

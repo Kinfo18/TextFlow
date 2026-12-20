@@ -25,14 +25,30 @@ internal sealed class WorkerLoop : IDisposable
     private readonly SemaphoreSlim _decodeGate = new(1, 1);
     private IMicrophoneCapture? _capture;
 
+    /// <summary>Measured (ADR-0009): every second, 735 → 439 ms per phrase; all the time, 396 ms for twice the energy.</summary>
+    private static readonly TimeSpan DefaultKeepAwakeInterval = TimeSpan.FromSeconds(1);
+
+    /// <summary>At the end, for a pass still running (~0.1 s): the model must not be freed under it.</summary>
+    private static readonly TimeSpan KeepAwakeStopTimeout = TimeSpan.FromSeconds(1);
+
+    private readonly Func<bool> _isPluggedIn;
+    private readonly TimeSpan _keepAwakeInterval;
+    private CancellationTokenSource? _keepAwakeStop; // only touched on the pipe loop, and by Dispose after it
+    private Task _keepAwake = Task.CompletedTask;
+
     // Phrases stopped with KeepAudio, by the stop's request id, oldest first, waiting for their TranscribeRequest.
     // Only touched on the pipe loop.
     private readonly List<(long Id, short[] Audio)> _kept = [];
     private Task<ILoadedSpeechModel>? _model;
     private LoadModelRequest? _modelFiles; // the files of _model; its Id is not compared
 
-    public WorkerLoop(Stream pipe, IMicrophones microphones, ISpeechModels models, CaptureBuffer? buffer = null)
+    /// <param name="isPluggedIn">On battery the GPU is left to sleep while the user speaks.</param>
+    public WorkerLoop(
+        Stream pipe, IMicrophones microphones, ISpeechModels models, CaptureBuffer? buffer = null,
+        Func<bool>? isPluggedIn = null, TimeSpan? keepAwakeInterval = null)
     {
+        _isPluggedIn = isPluggedIn ?? MainsPower.IsOn;
+        _keepAwakeInterval = keepAwakeInterval ?? DefaultKeepAwakeInterval;
         _pipe = pipe;
         _microphones = microphones;
         _models = models;
@@ -88,6 +104,8 @@ internal sealed class WorkerLoop : IDisposable
 
     public void Dispose()
     {
+        StopKeepingAwake();
+        var passEnded = _keepAwake.Wait(KeepAwakeStopTimeout); // never faults
         _capture?.Dispose();
         _capture = null;
         _buffer.Clear();
@@ -99,11 +117,16 @@ internal sealed class WorkerLoop : IDisposable
         _kept.Clear();
 
         // A load still running finishes on its own (native code cannot be interrupted); the process is ending anyway.
-        _model?.ContinueWith(
-            load => load.Result.Dispose(),
-            CancellationToken.None,
-            TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously,
-            TaskScheduler.Default);
+        // Nor is the model freed under a pass that got stuck: Windows frees it with the process.
+        if (passEnded)
+        {
+            _model?.ContinueWith(
+                load => load.Result.Dispose(),
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
+
         _model = null;
     }
 
@@ -135,6 +158,8 @@ internal sealed class WorkerLoop : IDisposable
 
     private CaptureStartedReply StartCapture(StartCaptureRequest request)
     {
+        StopKeepingAwake();
+
         // The app gave up on an earlier start (timeout): close that one instead of refusing, never leave it open.
         if (_capture is { } stale)
         {
@@ -145,11 +170,13 @@ internal sealed class WorkerLoop : IDisposable
         // Kept phrases stay: the user may press again before their TranscribeRequest arrives.
         _buffer.Clear();
         _capture = _microphones.Start(request.MicrophoneId, _buffer);
+        StartKeepingAwake();
         return new CaptureStartedReply(request.Id, _capture.Name);
     }
 
     private VoiceReply StopCapture(StopCaptureRequest request)
     {
+        StopKeepingAwake();
         if (_capture is not { } capture)
         {
             return new ErrorReply(request.Id, VoiceErrorCode.NotCapturing);
@@ -171,6 +198,77 @@ internal sealed class WorkerLoop : IDisposable
         {
             capture.Dispose();
             _buffer.Clear();
+        }
+    }
+
+    private void StartKeepingAwake()
+    {
+        var stop = new CancellationTokenSource();
+        _keepAwakeStop = stop;
+        var previous = _keepAwake;
+        _keepAwake = Task.Run(async () =>
+        {
+            await previous.ConfigureAwait(false);
+            await KeepAwakeAsync(stop.Token).ConfigureAwait(false);
+        });
+    }
+
+    private void StopKeepingAwake()
+    {
+        _keepAwakeStop?.Cancel(); // not disposed: without a timer it holds nothing native
+        _keepAwakeStop = null;
+    }
+
+    /// <summary>
+    /// While the user speaks, keeps the GPU from dropping to its idle clocks, so the phrase is decoded at full speed from
+    /// the release on. A pass already running then delays the phrase ~0.1 s at most. Never faults: it is only an aid.
+    /// </summary>
+    private async Task KeepAwakeAsync(CancellationToken stop)
+    {
+        try
+        {
+            // The longest capture bounds it, in case the app never sends the stop.
+            for (var left = TimeSpan.FromSeconds(VoiceProtocol.MaxCaptureSeconds); left > TimeSpan.Zero; left -= _keepAwakeInterval)
+            {
+                if (_isPluggedIn() && !await KeepAwakeOnceAsync(stop).ConfigureAwait(false))
+                {
+                    return;
+                }
+
+                await Task.Delay(_keepAwakeInterval, stop).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Stopped, or the engine failed: the phrase's own transcription says so if it matters.
+        }
+    }
+
+    /// <returns>False when the engine has nothing to wake.</returns>
+    private async Task<bool> KeepAwakeOnceAsync(CancellationToken stop)
+    {
+        // Busy means a phrase is being decoded (or a model freed): the GPU is awake already.
+        if (!await _decodeGate.WaitAsync(TimeSpan.Zero, stop).ConfigureAwait(false))
+        {
+            return true;
+        }
+
+        try
+        {
+            Task<ILoadedSpeechModel>? load;
+            lock (_modelGate)
+            {
+                load = _model;
+            }
+
+            // Still loading: that wakes it too. The gate is held, so this model is not freed meanwhile. A started pass is
+            // not cancelled: native code is left to finish its ~0.1 s.
+            return load is not { IsCompletedSuccessfully: true }
+                || await load.Result.KeepAwakeAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        finally
+        {
+            _decodeGate.Release();
         }
     }
 

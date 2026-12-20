@@ -24,6 +24,13 @@ internal interface ILoadedSpeechModel : IDisposable
     VoiceErrorCode? GpuFailure => null;
 
     /// <summary>
+    /// A moment of work on silence, so a GPU that slowed down between phrases is fast by the time the phrase ends. Same
+    /// rules as <see cref="TranscribeAsync"/>: one call at a time, never on the pipe loop.
+    /// </summary>
+    /// <returns>False when this engine has nothing to wake.</returns>
+    Task<bool> KeepAwakeAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+
+    /// <summary>
     /// Spanish speech to text (V0.2 H2.1). One call at a time: the worker serializes them. Slow (~0.4 s warm): never
     /// called on the pipe loop.
     /// </summary>
