@@ -28,9 +28,18 @@ internal sealed class CheckerPlugin : IPlugin
 
     public string Glyph => "\uF87B"; // CheckList
 
-    public PluginState State => new(_setup.Status.Wanted, Message: Message(_setup.Status));
+    public PluginState State => new(
+        _setup.Status.Wanted, Message: Message(_setup.Status), NeedsAttention: NeedsAttention(_setup.Status));
 
     public Task SetEnabledAsync(bool enabled) => enabled ? _setup.EnableAsync() : _setup.DisableAsync();
+
+    private bool NeedsAttention(CheckerSetupStatus status) => status.State switch
+    {
+        CheckerSetupState.Off => false,
+        CheckerSetupState.Downloading or CheckerSetupState.Failed => true,
+        _ => _setup.Server is CheckerState.Restarting or CheckerState.PortBusy or CheckerState.Faulted
+            || (_setup.Server is CheckerState.Ready && !_setup.IsUsed),
+    };
 
     private string? Message(CheckerSetupStatus status) => status.State switch
     {

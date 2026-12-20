@@ -1,9 +1,9 @@
 namespace TextFlow.Core.Voice;
 
-/// <summary>Which engine dictates on a PC with NVIDIA (V0.2 H4.2, Configuración › Dictado). Without NVIDIA: always the CPU.</summary>
+/// <summary>Which engine dictates on a PC with NVIDIA (V0.2 H4.2, Complementos › Dictado por voz). Without NVIDIA: always the CPU.</summary>
 public enum DictationEngine
 {
-    /// <summary>Whisper on the GPU (default): the most accurate and fastest.</summary>
+    /// <summary>Whisper on the GPU (default, except on small cards: <see cref="VoiceModelFiles.DefaultEngine"/>): the most accurate and fastest.</summary>
     Gpu,
 
     /// <summary>Whisper on the GPU; Parakeet on the CPU when the GPU fails or its memory is taken (~671 MB more).</summary>

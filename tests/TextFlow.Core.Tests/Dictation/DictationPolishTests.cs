@@ -11,10 +11,10 @@ public sealed class DictationPolishTests
     [InlineData("  Hola   mundo ", "Hola mundo")]
     [InlineData("Hola , mundo .", "Hola, mundo.")]
     [InlineData("¿ Cómo estás ?", "¿Cómo estás?")]
-    [InlineData("Uno ( dos ) tres", "Uno (dos) tres")]
+    [InlineData("Hoy ( martes ) no", "Hoy (martes) no")]
     [InlineData("Hola,mundo;adiós", "Hola, mundo; adiós")]
     [InlineData("Hola,, mundo", "Hola, mundo")]
-    [InlineData("Faltan dos cosas : pan y leche", "Faltan dos cosas: pan y leche")]
+    [InlineData("Faltan cosas : pan y leche", "Faltan cosas: pan y leche")]
     public void Spaces_AndSigns_AreTidied(string heard, string expected) => Assert.Equal(expected, Plain.Apply(heard));
 
     [Theory]
@@ -80,6 +80,10 @@ public sealed class DictationPolishTests
         Assert.Equal(heard, Always(("orden", "pedido"), ("3", "tres")).Apply(heard));
 
     [Fact]
+    public void RulesWithNumberWords_StillMatch_AndTheRestGoesInDigits() =>
+        Assert.Equal("Llama a Mesa Norte a las 3:30", Always(("mesa dos", "Mesa Norte")).Apply("Llama a mesa dos a las tres y media"));
+
+    [Fact]
     public void RuleText_IsLiteral_NotAPattern() =>
         Assert.Equal("Uso $1 y a.b", Always(("c++", "$1"), (".*", "todo")).Apply("Uso C++ y a.b"));
 
@@ -105,9 +109,9 @@ public sealed class DictationPolishTests
         Assert.True(watch.ElapsedMilliseconds < 1000, $"{watch.ElapsedMilliseconds} ms");
     }
 
-    /// <summary>The H0.2 phrases, written as they should come out: polishing must not touch a single one.</summary>
+    /// <summary>The H0.2 phrases, written as they should come out: polishing only puts their numbers in digits.</summary>
     [Fact]
-    public void CorpusPhrases_StayIdentical()
+    public void CorpusPhrases_OnlyChangeTheirNumbers()
     {
         var phrases = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Dictation", "corpus.tsv"))
             .Skip(1) // header
@@ -117,7 +121,19 @@ public sealed class DictationPolishTests
             .ToArray();
 
         Assert.True(phrases.Length >= 50);
-        Assert.All(phrases, phrase => Assert.Equal(phrase, Plain.Apply(phrase)));
+        var changed = phrases.Distinct().Select(Plain.Apply).Except(phrases).ToArray();
+        Assert.Equal(
+            [
+                "Solicito al rider dirigirse al pickup y esperar 10 minutos.",
+                "La orden lleva más de 20 minutos demorada en el restaurante.",
+                "El cliente no responde, realizo 2 llamadas sin éxito y dejo una nota.",
+                "Reasigno la orden porque la distancia al local es mayor a 3 kilómetros.",
+                "Hoy tenemos una reunión a las 4:30 para revisar el dashboard.",
+                "Te confirmo que el reembolso se verá reflejado en un plazo de 5 a 7 días hábiles.",
+                "El dropoff se realizó a las 3:15 según el registro de la app.",
+                "Mañana a las 9 hacemos el standup del equipo.",
+            ],
+            changed);
     }
 
     private static DictationPolish Always(params (string From, string To)[] rules) =>

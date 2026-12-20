@@ -7,12 +7,18 @@ using TextFlow.Core.Dictation;
 using TextFlow.Core.Voice;
 using Windows.System;
 
-namespace TextFlow.App.Pages;
+namespace TextFlow.App.Plugins;
 
-/// <summary>Configuración › Dictado (V0.2 H4.4, activation): on/off, the one-time download with progress, the state.</summary>
-public sealed partial class SettingsPage
+/// <summary>Complementos › Dictado por voz (V0.2 H4.4; in Configuración until 2026-12-20): on/off, the one-time download with progress, the state.</summary>
+internal sealed partial class DictationSettingsView : UserControl
 {
     private bool _voiceSyncing;
+
+    public DictationSettingsView()
+    {
+        InitializeComponent();
+        LoadVoice();
+    }
 
     private void LoadVoice()
     {
@@ -85,7 +91,7 @@ public sealed partial class SettingsPage
 
     private async void OnVoiceToggled(object sender, RoutedEventArgs e)
     {
-        if (_loading || _voiceSyncing || App.Current.DictationSetup is not { } setup)
+        if (_voiceSyncing || App.Current.DictationSetup is not { } setup)
         {
             return;
         }
@@ -161,6 +167,8 @@ public sealed partial class SettingsPage
             DictationEngine.GpuWithCpuFallback => string.Create(
                 CultureInfo.CurrentCulture,
                 $"Si la tarjeta está ocupada (un juego) o falla, dicta con el procesador, más lento y algo menos preciso. Descarga unos {DictationStatusText.CpuModelMegabytes:N0} MB más."),
+            DictationEngine.Cpu when setup is { CpuBySmallCard: true } =>
+                "El procesador, porque tu tarjeta tiene poca memoria y dictaría más lento. Puedes elegir la tarjeta si quieres probarla.",
             DictationEngine.Cpu => "Siempre con el procesador: no ocupa la tarjeta, pero es más lento y algo menos preciso.",
             _ => "La tarjeta NVIDIA: lo más rápido y preciso.",
         };
@@ -168,7 +176,7 @@ public sealed partial class SettingsPage
 
     private async void OnVoiceEngineChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_loading || _voiceSyncing || VoiceEngineBox.SelectedIndex < 0)
+        if (_voiceSyncing || VoiceEngineBox.SelectedIndex < 0)
         {
             return;
         }

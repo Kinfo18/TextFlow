@@ -7,7 +7,7 @@ namespace TextFlow.Core.Plugins;
 public sealed class PluginHost
 {
     private static readonly PluginState Unavailable = new(
-        IsOn: false, CanToggle: false, "Este complemento falló. Reinicia TextFlow para volver a usarlo.");
+        IsOn: false, CanToggle: false, "Este complemento falló. Reinicia TextFlow para volver a usarlo.", NeedsAttention: true);
 
     private readonly Action<Exception> _onFault;
 

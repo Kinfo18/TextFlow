@@ -32,9 +32,9 @@ public sealed class VoiceModelLifecycleTests : IAsyncDisposable
     public async ValueTask DisposeAsync() => await _supervisor.DisposeAsync();
 
     [Fact]
-    public void DefaultIdleTimeout_IsOneHour()
+    public void DefaultIdleTimeout_IsHalfAnHour()
     {
-        Assert.Equal(TimeSpan.FromHours(1), new VoiceWorkerOptions().ModelIdleTimeout);
+        Assert.Equal(TimeSpan.FromMinutes(30), new VoiceWorkerOptions().ModelIdleTimeout);
     }
 
     [Fact]

@@ -5,7 +5,7 @@ using TextFlow.Core.Plugins;
 
 namespace TextFlow.App.Plugins;
 
-/// <summary>A plugin's card in «Complementos»: icon, title, description, a switch and the state message (ADR-0010).</summary>
+/// <summary>The main card of a plugin's own screen in «Complementos»: icon, title, description, a switch and the state message (ADR-0010).</summary>
 internal sealed partial class PluginCard : UserControl
 {
     private readonly PluginHost _host;

@@ -22,7 +22,7 @@
 |---|---|
 | **Expansión de texto** | Escribe una abreviatura y aparece el texto completo. Con menús por grupo, plantillas con campos (`{{cliente}}`, `{{date:…}}`, `{{cursor}}`…), saludo y fechas automáticas e importación desde aText. |
 | **Paleta de comandos** | Un buscador de todos tus textos encima de la app en la que escribes. |
-| **Dictado por voz** | Mantén una tecla, habla y suelta: el texto se escribe donde estabas. Si no te entendió bien, te avisa en vez de escribir algo inventado. |
+| **Dictado por voz** | Mantén una tecla, habla y suelta: el texto se escribe donde estabas, con los números y las horas en cifras («a las 4:30»). Si no te entendió bien, te avisa en vez de escribir algo inventado. |
 | **Corrector** | Ortografía, gramática y puntuación en Chrome y Firefox con la extensión LanguageTool, conectada a un servidor en tu propio equipo. Incluye reglas propias para el español y las tuyas. |
 | **Inserción segura** | Comprueba el destino antes de escribir, nunca escribe en campos de contraseña, restaura el portapapeles y permite excluir apps. |
 
@@ -44,9 +44,11 @@ El dictado y el corrector son opcionales y se descargan una sola vez, al activar
 
 | Función | Dónde se activa | Descarga | Necesita |
 |---|---|---|---|
-| Dictado con tarjeta gráfica | Configuración › Dictado | ~1,2 GB | NVIDIA con el driver actualizado |
-| Dictado con procesador | Configuración › Dictado | ~671 MB | Nada más; tarda cerca de 1 s por frase |
+| Dictado con tarjeta gráfica | Complementos › Dictado por voz | ~1,2 GB | NVIDIA con 3 GB de memoria o más y el driver actualizado |
+| Dictado con procesador | Complementos › Dictado por voz | ~671 MB | Nada más; tarda cerca de 1 s por frase |
 | Corrector | Complementos › Corrector | ~160 MB | La extensión [LanguageTool](https://languagetool.org/) en modo **«Servidor local»** |
+
+En la versión 0.1.9, el dictado se activa en Configuración › Dictado, y los números y horas en cifras aún no están: llegan en la siguiente.
 
 ## Privacidad
 

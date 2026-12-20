@@ -17,8 +17,11 @@ mucho. El usuario quiere encenderlas y apagarlas por separado, sin que ninguna p
    complemento. No es un enum: una clave escrita por otra versión haría fallar la lectura de `settings.json` y, con ella,
    el arranque. Las claves desconocidas se conservan.
 5. **El dictado es la excepción.** `DictationPlugin` solo muestra y acciona `DictationSetup`, y su estado sigue en
-   `VoiceEnabled`. Así Configuración y Complementos no pueden contradecirse, y los textos salen de un único sitio
-   (`DictationStatusText`).
+   `VoiceEnabled`. Los textos salen de un único sitio (`DictationStatusText`).
+6. **Lista y pantalla propia** (2026-12-20, pedido por el usuario). Complementos muestra una fila por complemento, con su
+   estado; al entrar se ven su interruptor y sus ajustes. Los del dictado salieron de Configuración
+   (`DictationSettingsView`). «Mis reglas» está en Pulido y en Corrector: es la misma lista, y cada uno usa una parte.
+   Una fila solo enseña el mensaje si hay algo que atender (`PluginState.NeedsAttention`): descarga, fallo o paso pendiente.
 
 ## Consecuencias
 - El aislamiento cubre excepciones, no bloqueos ni consumo: un motor pesado irá en su propio proceso, como la voz.
@@ -37,7 +40,15 @@ mucho. El usuario quiere encenderlas y apagarlas por separado, sin que ninguna p
   vacío, se escribe el original y se registra solo el tipo de error.
 - El límite de 50 ms es por búsqueda (tiempo máximo de la expresión regular), no del conjunto: medir todo con reloj
   descartaría el primer dictado por el arranque en frío.
-- Las 55 frases de referencia del corpus (H0.2) salen idénticas.
+- **Números y horas en cifras** (2026-12-20, pedido por el usuario; `SpokenNumbers`, Core, puro): Parakeet siempre los
+  escribe con palabras y Whisper, a veces. «veinte minutos» → «20 minutos», «las cuatro y media» → «las 4:30», «las
+  cinco menos cuarto» → «las 4:45». También completa lo que Whisper deja a medias («las 3 y media»).
+  - Se deja como se oyó lo que no es claramente un número: «un», «una», «cada uno», «mil gracias», «un millón». «Uno»
+    solo cambia si está solo, junto a otro número o tras «opción», «paso»…
+  - Sin separador de miles (pueden ser códigos). Los dígitos dictados uno a uno no se juntan: «3 0 5».
+  - Las palabras que forman parte de una regla del usuario no se convierten antes: la regla sigue funcionando.
+  - `DictationTextCheck` ya no toma por bucle los números repetidos con palabras («uno, dos, tres, uno, dos, tres…»).
+- De las 55 frases de referencia del corpus (H0.2) solo cambian los números.
 - `AppSettings.WordRules`: máximo 200 reglas de 80 caracteres por lado. Son contenido del usuario: nunca van al registro.
 
 ## Variables extra (V0.2 H6.4, 2026-12-18)

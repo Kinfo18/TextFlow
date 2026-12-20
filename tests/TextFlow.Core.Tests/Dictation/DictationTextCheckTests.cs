@@ -50,6 +50,14 @@ public sealed class DictationTextCheckTests
     }
 
     [Theory]
+    [InlineData("Uno, dos, tres, uno, dos, tres, uno, dos, tres.")]
+    [InlineData("cero cero cero cero cero cero siete")]
+    public void RepeatedNumbers_SpelledOut_AreNotALoop(string text)
+    {
+        Assert.Equal(DictationDoubt.None, DictationTextCheck.Evaluate(text, Clear));
+    }
+
+    [Theory]
     [InlineData("el pedido del cliente el pedido del cliente el pedido del cliente")]
     [InlineData("Vale. Sí, sí, sí, sí, sí, sí, sí.")]
     public void Loops_AreDoubted(string text)

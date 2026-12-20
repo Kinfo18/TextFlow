@@ -1,11 +1,12 @@
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace TextFlow.Core.Dictation;
 
 /// <summary>
-/// Last touch on a dictated phrase before it is typed (V0.2 H6.1, H4.3): spaces, signs, the first capital and the user's
-/// <see cref="WordRuleMode.AlwaysWhenDictating"/> rules. It never rewrites, and never adds or removes the final period.
+/// Last touch on a dictated phrase before it is typed (V0.2 H6.1, H4.3): spaces, signs, the first capital, numbers and
+/// times in digits (<see cref="SpokenNumbers"/>) and the user's <see cref="WordRuleMode.AlwaysWhenDictating"/> rules. It never rewrites, and never adds or removes the final period.
 /// Mails, addresses and numbers such as 3.5 or 10:30 are left as heard. Pure and immutable: any thread.
 /// </summary>
 public sealed partial class DictationPolish
@@ -45,8 +46,27 @@ public sealed partial class DictationPolish
         ArgumentNullException.ThrowIfNull(text);
 
         // The capital goes before the rules: the user's own spelling ("iView") has the last word.
-        var tidy = Capitalize(TidySigns(text));
+        var tidy = Capitalize(WriteNumbers(TidySigns(text)));
         return _rules is null ? tidy : _rules.Replace(tidy, match => Replacement(tidy, match));
+    }
+
+    /// <summary>Numbers in digits, except in the words of the user's own rules: those must still match.</summary>
+    private string WriteNumbers(string text)
+    {
+        if (_rules is null)
+        {
+            return SpokenNumbers.Write(text);
+        }
+
+        var result = new StringBuilder(text.Length);
+        var from = 0;
+        foreach (Match match in _rules.Matches(text))
+        {
+            result.Append(SpokenNumbers.Write(text[from..match.Index])).Append(match.Value);
+            from = match.Index + match.Length;
+        }
+
+        return result.Append(SpokenNumbers.Write(text[from..])).ToString();
     }
 
     private static string Pattern(string from) => string.Join(@"\s+", from.Split(' ').Select(Regex.Escape));

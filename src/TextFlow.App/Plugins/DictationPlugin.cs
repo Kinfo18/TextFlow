@@ -4,8 +4,8 @@ using TextFlow.Core.Plugins;
 namespace TextFlow.App.Plugins;
 
 /// <summary>
-/// Dictation as a plugin: only a view of <see cref="DictationSetup"/>, which Configuración uses too. Its on/off lives in
-/// <c>VoiceEnabled</c>, never in <c>Plugins</c>, so the two places cannot disagree.
+/// Dictation as a plugin: only a view of <see cref="DictationSetup"/>, as <see cref="DictationSettingsView"/> is. Its
+/// on/off lives in <c>VoiceEnabled</c>, never in <c>Plugins</c>, so the two cannot disagree.
 /// </summary>
 internal sealed class DictationPlugin : IPlugin
 {
@@ -21,7 +21,9 @@ internal sealed class DictationPlugin : IPlugin
 
     public event Action? Changed;
 
-    public string Key => "dictation";
+    public const string PluginKey = "dictation";
+
+    public string Key => PluginKey;
 
     public string Title => "Dictado por voz";
 
@@ -37,7 +39,9 @@ internal sealed class DictationPlugin : IPlugin
             var message = status.State == DictationSetupState.Downloading
                 ? DictationStatusText.Progress(status)
                 : DictationStatusText.Message(status, _setup, _keyName());
-            return new PluginState(status.Wanted, Message: message);
+            return new PluginState(
+                status.Wanted, Message: message,
+                NeedsAttention: status.State is DictationSetupState.Downloading or DictationSetupState.Failed);
         }
     }
 

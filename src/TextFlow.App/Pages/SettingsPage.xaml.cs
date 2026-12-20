@@ -32,7 +32,6 @@ public sealed partial class SettingsPage : Page
         LoadHotkey();
         PrefixSlider.Value = App.Current.PrefixTimeoutMs;
         UpdatePrefixHeader();
-        LoadVoice();
         LoadExclusions();
         LoadAbout();
         _loading = false;

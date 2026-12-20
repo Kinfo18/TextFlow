@@ -200,6 +200,15 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>«Complementos» again while one is open goes back to the list: the selection does not change then.</summary>
+    private void OnNavigationItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        if (args.InvokedItemContainer is NavigationViewItem { Tag: "plugins" })
+        {
+            (ContentHost.Content as PluginsPage)?.ShowList();
+        }
+    }
+
     private void Navigate(string tag)
     {
         if (_current == tag || ContentHost is null)

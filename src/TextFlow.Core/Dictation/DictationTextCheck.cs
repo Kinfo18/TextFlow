@@ -130,6 +130,6 @@ public static class DictationTextCheck
         return false;
     }
 
-    /// <summary>Dictated phone or order numbers repeat digits legitimately.</summary>
-    private static bool IsNumber(string word) => word.All(char.IsDigit);
+    /// <summary>Dictated phone or order numbers repeat digits legitimately, spelled out too (the CPU engine does).</summary>
+    private static bool IsNumber(string word) => word.All(char.IsDigit) || SpokenNumbers.IsNumberWord(word);
 }

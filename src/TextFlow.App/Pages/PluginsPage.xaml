@@ -5,23 +5,45 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="Transparent">
 
-    <ScrollViewer Padding="36,24,36,24">
-        <!-- The column, not the panel, sets the width: the cards must not resize when a state message changes. -->
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="760" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Spacing="4">
-                <TextBlock Text="Complementos" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,8" />
-                <TextBlock Text="Funciones que enciendes y apagas cuando quieras. Si una falla, tus expansiones siguen funcionando."
-                           Style="{StaticResource SettingDescription}" Margin="0,0,0,8" />
-                <TextBlock x:Name="PluginsUnavailable" Style="{StaticResource SettingDescription}" Visibility="Collapsed"
-                           Text="Los complementos estarán disponibles cuando TextFlow termine de arrancar." />
-                <StackPanel x:Name="PluginList" Spacing="4" />
-                <StackPanel x:Name="WordRulesHost" Margin="0,16,0,0" />
-                <HyperlinkButton x:Name="DictationSettingsLink" Content="Ajustes del dictado" Margin="0,8,0,0"
-                                 Click="OnOpenDictationSettings" />
-            </StackPanel>
-        </Grid>
-    </ScrollViewer>
+    <Grid>
+        <ScrollViewer x:Name="ListView" Padding="36,24,36,24">
+            <!-- The column, not the panel, sets the width: the rows must not resize when a state message changes. -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="760" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Complementos" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,8" />
+                    <TextBlock Text="Entra en cada uno para encenderlo, apagarlo y configurarlo. Si uno falla, tus expansiones siguen funcionando."
+                               Style="{StaticResource SettingDescription}" Margin="0,0,0,8" />
+                    <TextBlock x:Name="PluginsUnavailable" Style="{StaticResource SettingDescription}" Visibility="Collapsed"
+                               Text="Los complementos estarán disponibles cuando TextFlow termine de arrancar." />
+                    <StackPanel x:Name="PluginList" Spacing="4" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <ScrollViewer x:Name="DetailView" Padding="36,24,36,24" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="760" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button x:Name="BackButton" Width="40" Height="36" Padding="0" Background="Transparent" BorderThickness="0"
+                                VerticalAlignment="Center" AutomationProperties.Name="Volver a Complementos"
+                                ToolTipService.ToolTip="Volver a Complementos" Click="OnBack">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Key="Left" Modifiers="Menu" />
+                            </Button.KeyboardAccelerators>
+                            <FontIcon Glyph="&#xE72B;" FontSize="16" />
+                        </Button>
+                        <TextBlock x:Name="DetailTitle" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center"
+                                   AutomationProperties.HeadingLevel="Level1" />
+                    </StackPanel>
+                    <StackPanel x:Name="DetailContent" Spacing="4" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
 </Page>

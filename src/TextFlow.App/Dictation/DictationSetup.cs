@@ -46,8 +46,8 @@ internal sealed record DictationSetupStatus(
 internal sealed class DictationSetup : IDisposable
 {
     private readonly string _dataDirectory;
-    private readonly Func<DictationEngine> _engine;
-    private readonly Task<bool> _nvidia;
+    private readonly Func<DictationEngine?> _engine;
+    private readonly Task<NvidiaCard> _nvidia;
     private readonly Func<VoiceModelFiles, Task> _start;
     private readonly Func<Task> _stop;
     private readonly Action<bool> _remember;
@@ -58,12 +58,13 @@ internal sealed class DictationSetup : IDisposable
     private bool _disposed;
 
     /// <param name="dataDirectory">Where the voice files go (<see cref="VoiceModelFiles.In"/>).</param>
-    /// <param name="engine">The engine chosen for a PC with NVIDIA (settings.json <c>DictationEngine</c>).</param>
+    /// <param name="engine">The engine chosen for a PC with NVIDIA (settings.json <c>DictationEngine</c>);
+    /// null while the user has not chosen.</param>
     /// <param name="start">Starts the voice worker and the dictation key with these files (installed).</param>
     /// <param name="stop">Stops them; safe to call when nothing runs.</param>
     /// <param name="remember">Saves whether dictation is on (settings.json <c>VoiceEnabled</c>).</param>
     public DictationSetup(
-        string dataDirectory, Func<DictationEngine> engine, Func<VoiceModelFiles, Task> start, Func<Task> stop, Action<bool> remember,
+        string dataDirectory, Func<DictationEngine?> engine, Func<VoiceModelFiles, Task> start, Func<Task> stop, Action<bool> remember,
         IDiagnosticSink sink)
     {
         ArgumentException.ThrowIfNullOrEmpty(dataDirectory);
@@ -74,18 +75,20 @@ internal sealed class DictationSetup : IDisposable
         _remember = remember ?? throw new ArgumentNullException(nameof(remember));
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
 
-        // Loads nvcuda.dll: off the UI thread, once. Until it answers the texts assume the GPU (the usual case).
+        // Loads nvcuda.dll and nvml.dll: off the UI thread, once. Until it answers the texts assume the GPU (the usual case).
         // A check that fails counts as no NVIDIA: the CPU still dictates.
         _nvidia = Task.Run(() =>
         {
             try
             {
-                return NvidiaDriver.SupportsCuda12();
+                return NvidiaDriver.SupportsCuda12()
+                    ? new NvidiaCard(Usable: true, NvidiaDriver.MemoryBytes())
+                    : new NvidiaCard(Usable: false, MemoryBytes: null);
             }
             catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException
                 or SEHException)
             {
-                return false;
+                return new NvidiaCard(Usable: false, MemoryBytes: null);
             }
         });
         if (SynchronizationContext.Current is not null)
@@ -107,13 +110,22 @@ internal sealed class DictationSetup : IDisposable
     public DictationSetupStatus Status { get; private set; } = DictationSetupStatus.Off;
 
     /// <summary>No NVIDIA GPU with CUDA 12 here (V0.2 H4.2): dictation runs on the CPU, slower and somewhat less accurate.</summary>
-    public bool NoNvidia => _nvidia is { IsCompletedSuccessfully: true, Result: false };
+    public bool NoNvidia => _nvidia is { IsCompletedSuccessfully: true, Result.Usable: false };
 
-    /// <summary>Dictation runs on the CPU only: no NVIDIA, or the user chose the CPU.</summary>
+    /// <summary>The user's engine, or the default for this PC's card while none was chosen.</summary>
+    public DictationEngine Engine => _engine() ?? DefaultEngine;
+
+    /// <summary>The CPU was picked for the user because the NVIDIA card has little memory.</summary>
+    public bool CpuBySmallCard => !NoNvidia && _engine() is null && DefaultEngine == DictationEngine.Cpu;
+
+    private DictationEngine DefaultEngine =>
+        VoiceModelFiles.DefaultEngine(_nvidia.IsCompletedSuccessfully ? _nvidia.Result.MemoryBytes : null);
+
+    /// <summary>Dictation runs on the CPU only: no NVIDIA, a card with little memory, or the user chose the CPU.</summary>
     public bool RunsOnCpu => Files.CpuOnly;
 
     /// <summary>The files dictation uses on this PC with the current settings.</summary>
-    public VoiceModelFiles Files => VoiceModelFiles.For(_dataDirectory, hasNvidia: !NoNvidia, _engine());
+    public VoiceModelFiles Files => VoiceModelFiles.For(_dataDirectory, hasNvidia: !NoNvidia, Engine);
 
     /// <summary>Whether all of <see cref="Files"/> are on disk (nothing left to download).</summary>
     public bool Installed => Installer(Files).Installed;
@@ -221,6 +233,9 @@ internal sealed class DictationSetup : IDisposable
 
         Set(new DictationSetupStatus(DictationSetupState.Ready));
     }
+
+    /// <param name="MemoryBytes">Null when the driver does not say.</param>
+    private sealed record NvidiaCard(bool Usable, long? MemoryBytes);
 
     private VoiceFilesInstaller Installer(VoiceModelFiles files) => new(new ResumableDownloader(_http), files);
 

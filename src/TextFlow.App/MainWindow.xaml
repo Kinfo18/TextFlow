@@ -32,6 +32,7 @@
             PaneDisplayMode="Auto"
             IsPaneOpen="False"
             OpenPaneLength="220"
+            ItemInvoked="OnNavigationItemInvoked"
             SelectionChanged="OnNavigationSelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Inicio" Tag="home" IsSelected="True">

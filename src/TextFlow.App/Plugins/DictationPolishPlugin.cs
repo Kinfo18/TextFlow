@@ -13,7 +13,7 @@ internal sealed class DictationPolishPlugin(Func<bool> isOn, Action<bool> setOn)
 
     public string Title => "Pulido del dictado";
 
-    public string Description => "Arregla espacios, signos y la mayúscula inicial, y aplica tus reglas antes de escribir";
+    public string Description => "Arregla espacios, signos y la mayúscula inicial, pone números y horas en cifras, y aplica tus reglas antes de escribir";
 
     public string Glyph => "\uE8D2"; // Font
 

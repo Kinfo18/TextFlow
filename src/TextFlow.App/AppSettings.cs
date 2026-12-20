@@ -26,7 +26,8 @@ namespace TextFlow.App;
 /// <param name="DictationWords">The user's words for dictation (V0.2 H2.4); null uses the default ones, empty none.</param>
 /// <param name="Plugins">Plugins turned on or off by key (V0.2 H6.0); a missing one uses its default. Dictation is not here: <c>VoiceEnabled</c>.</param>
 /// <param name="WordRules">«Mis reglas» (V0.2 H6.1): the user's own words to change or suggest; null means none.</param>
-/// <param name="DictationEngine">With NVIDIA, the GPU (default), the GPU with the CPU as fallback (~671 MB more), or the
+/// <param name="DictationEngine">Null until the user chooses: the GPU, or the CPU on a card with
+/// little memory. With NVIDIA: the GPU, the GPU with the CPU as fallback (~671 MB more), or the
 /// CPU only (V0.2 H4.2). Without NVIDIA the CPU is used anyway.</param>
 /// <param name="DictationMicrophone">The microphone to dictate with (V0.2 H4.4); null, or unplugged, uses Windows' default.</param>
 public sealed record AppSettings(
@@ -47,7 +48,7 @@ public sealed record AppSettings(
     IReadOnlyList<string>? DictationWords = null,
     IReadOnlyDictionary<string, bool>? Plugins = null,
     IReadOnlyList<WordRule>? WordRules = null,
-    DictationEngine DictationEngine = DictationEngine.Gpu,
+    DictationEngine? DictationEngine = null,
     DictationMicrophone? DictationMicrophone = null)
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };

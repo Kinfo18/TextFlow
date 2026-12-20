@@ -5,7 +5,7 @@ using TextFlow.Core.Voice;
 
 namespace TextFlow.App;
 
-/// <summary>The dictation choices of Configuración › Dictado (V0.2 H4.4): what they are, saving and applying them.</summary>
+/// <summary>The dictation choices of Complementos › Dictado por voz (V0.2 H4.4): what they are, saving and applying them.</summary>
 public partial class App
 {
     internal DictationKeyOptions DictationKey =>
@@ -57,8 +57,8 @@ public partial class App
         CheckerContentChanged();
     }
 
-    /// <summary>V0.2 H4.2: the engine chosen for a PC with NVIDIA (GPU, GPU with CPU fallback, CPU).</summary>
-    internal DictationEngine DictationEngine => _settings.DictationEngine;
+    /// <summary>V0.2 H4.2: the engine for a PC with NVIDIA: the chosen one, or this PC's default.</summary>
+    internal DictationEngine DictationEngine => _dictationSetup?.Engine ?? _settings.DictationEngine ?? DictationEngine.Gpu;
 
     internal Task SetDictationEngineAsync(DictationEngine engine)
     {

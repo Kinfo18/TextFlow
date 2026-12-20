@@ -26,6 +26,14 @@ public sealed class VoiceModelFilesTests
     }
 
     [Theory]
+    [InlineData(2048L, DictationEngine.Cpu)]
+    [InlineData(3019L, DictationEngine.Gpu)] // a 3 GB card
+    [InlineData(4096L, DictationEngine.Gpu)]
+    [InlineData(null, DictationEngine.Gpu)]
+    public void DefaultEngine_IsTheCpu_OnlyOnACardKnownToBeSmall(long? megabytes, DictationEngine expected) =>
+        Assert.Equal(expected, VoiceModelFiles.DefaultEngine(megabytes * 1024 * 1024));
+
+    [Theory]
     [InlineData(true, DictationEngine.Cpu)]
     [InlineData(false, DictationEngine.Gpu)]
     [InlineData(false, DictationEngine.GpuWithCpuFallback)]

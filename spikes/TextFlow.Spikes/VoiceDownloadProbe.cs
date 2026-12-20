@@ -23,6 +23,7 @@ internal static class VoiceDownloadProbe
         var files = VoiceModelFiles.In(Path.GetFullPath(args[0]));
         var modelOnly = args.Length > 1 && args[1] == "solo-modelo";
         var cuda = NvidiaDriver.CudaVersion();
+        Console.WriteLine($"Memoria de la tarjeta: {NvidiaDriver.MemoryBytes() / (1024 * 1024)} MiB");
         Console.WriteLine(cuda is { } v ? $"Driver NVIDIA con CUDA {v / 1000}.{v % 1000 / 10}" : "Sin driver NVIDIA");
 
         using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };

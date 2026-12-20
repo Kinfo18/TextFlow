@@ -4,10 +4,10 @@ using TextFlow.App.Dictation;
 using TextFlow.Core.Dictation;
 using TextFlow.Core.Input;
 
-namespace TextFlow.App.Pages;
+namespace TextFlow.App.Plugins;
 
-/// <summary>Configuración › Dictado (V0.2 H4.4): the key to hold and the microphone.</summary>
-public sealed partial class SettingsPage
+/// <summary>Complementos › Dictado por voz (V0.2 H4.4): the key to hold and the microphone.</summary>
+internal sealed partial class DictationSettingsView
 {
     private IReadOnlyList<uint> _voiceKeys = [];
     private IReadOnlyList<MicrophoneChoice> _microphones = [];
@@ -25,7 +25,7 @@ public sealed partial class SettingsPage
 
     private async void OnVoiceKeyChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_loading || _voiceSyncing || VoiceKeyBox.SelectedIndex < 0)
+        if (_voiceSyncing || VoiceKeyBox.SelectedIndex < 0)
         {
             return;
         }
@@ -75,7 +75,7 @@ public sealed partial class SettingsPage
 
     private void OnVoiceMicrophoneChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_loading && !_voiceSyncing && VoiceMicrophoneBox.SelectedIndex >= 0)
+        if (!_voiceSyncing && VoiceMicrophoneBox.SelectedIndex >= 0)
         {
             App.Current.SetDictationMicrophone(_microphones[VoiceMicrophoneBox.SelectedIndex].Microphone);
         }

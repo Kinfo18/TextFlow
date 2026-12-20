@@ -181,7 +181,7 @@ pero turbo en CPU tarda **23–27 s por frase** (4 frases). Inutilizable, como y
   pedirla al pulsar la tecla, en paralelo con la apertura del micrófono.
 - **Liberar = cambiar de worker.** Medido (RTX 2050, base 682 MiB): con el modelo cargado 1 303 MiB; liberando
   `WhisperFactory` dentro del proceso quedan **755 MiB** (el contexto de CUDA, ~70 MiB) y ~710 MB de RAM privada.
-  No vuelve a la base, así que tras **1 h sin uso** (`ModelIdleTimeout`; 15 min hasta el 2026-12-18) el supervisor cierra el worker con
+  No vuelve a la base, así que tras **30 min sin uso** (`ModelIdleTimeout`; 15 min hasta el 2026-12-18 y 1 h hasta el 2026-12-20) el supervisor cierra el worker con
   `shutdown` y arranca otro limpio al momento, sin modelo. No cuenta como caída (`VoiceWorkerExited` con motivo
   `ModelIdle`). El tiempo cuenta desde la última petición terminada y nunca corre con una petición en curso.
 - **Recarga transparente:** una petición que llega mientras el worker se está cambiando (o justo tras `Start()`)
@@ -446,6 +446,10 @@ reanudación, modelo cargado en 2,6 s y el primer dictado insertado bien. La pé
   procesador si falla» (además Parakeet) o «Procesador» (solo Parakeet, no ocupa VRAM). Cambiarlo con el dictado
   encendido lo reinicia y descarga lo que falte; los archivos del otro modo se quedan en disco. `VoiceFilesInstaller` descarga lo que nombran los archivos;
   cada archivo de Parakeet tiene su hash fijado y solo recibe su nombre final cuando el hash cuadra.
+- **Tarjetas con poca memoria (2026-12-20, decisión del usuario):** mientras no se elija motor (`DictationEngine` null),
+  con menos de ~3 GB se usa el procesador (`VoiceModelFiles.DefaultEngine`; la memoria la da `nvml.dll`). En un equipo
+  con 2 GB, la primera carga pasó de 55 s y una frase de 3,2 s tardó 4,1 s, contra 0,7 s por el procesador. Si la memoria
+  no se puede leer, se usa la tarjeta. Las versiones anteriores guardaban «Gpu» aunque nadie lo eligiera: ahí se respeta.
 - **Nativos aislados:** los DLL de sherpa-onnx van en `sherpa\` junto al worker y se cargan por ruta (`SherpaNative`):
   el Windows App SDK trae otro `onnxruntime.dll` que acababa con el mismo nombre junto a TextFlow.exe.
 - **Registro:** `DictationFinished.Runtime` y `VoiceModelLoaded.Runtime` valen `Cuda12` o `ParakeetCpu`;

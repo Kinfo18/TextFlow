@@ -29,6 +29,17 @@ public sealed record VoiceModelFiles(string ModelPath, string? GpuPackPath, stri
             cpu ? Path.Combine(dataDirectory, "models", CpuModelFolder) : null);
     }
 
+    /// <summary>
+    /// Below this the GPU is not the default: on a 2 GB card whisper took over 55 s to load the first time and 4.1 s for a
+    /// 3.2 s phrase, against 0.7 s on that PC's CPU (log of 2026-12-20). Under 3 GiB, as 3 GB cards report a bit less.
+    /// </summary>
+    public const long MinDefaultGpuMemory = 2816L * 1024 * 1024;
+
+    /// <summary>The engine while the user has not chosen one.</summary>
+    /// <param name="gpuMemoryBytes">The NVIDIA card's own memory; null when unknown, which keeps the GPU.</param>
+    public static DictationEngine DefaultEngine(long? gpuMemoryBytes) =>
+        gpuMemoryBytes < MinDefaultGpuMemory ? DictationEngine.Cpu : DictationEngine.Gpu;
+
     /// <summary>The files for the chosen engine (V0.2 H4.2); without NVIDIA only the CPU can dictate, whatever was chosen.</summary>
     public static VoiceModelFiles For(string dataDirectory, bool hasNvidia, DictationEngine engine) =>
         !hasNvidia || engine == DictationEngine.Cpu
