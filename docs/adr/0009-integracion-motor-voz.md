@@ -497,3 +497,15 @@ soltar a tener el texto, mediana. **Ningún texto distinto**; el pico de VRAM no
 | GPU tras 7 s de reposo (14 frases) | 1 486 ms | 433 ms |
 | GPU con frases seguidas (55) | 402 ms | 399 ms |
 | Procesador (55) | 865 ms | 435 ms |
+
+## Cola de grabación al soltar (2026-12-20)
+
+Tras v0.1.10 el usuario notó peor precisión en frases cortas dichas rápido. Medido: mantener la GPU despierta **no cambia
+nada** (55 grabaciones × 4 rondas alternas, textos y confianza idénticos letra por letra). La causa era otra, ya presente:
+el micrófono se paraba en el instante de soltar la tecla, y la tecla suele subir con la última sílaba (además, el búfer de
+captura aún guarda una fracción de segundo).
+
+Las 55 grabaciones cortadas donde acaba la voz (Whisper GPU): −150 ms WER 6,8 %; −50 ms 5,9 %; justo al final 5,7 %;
+**+300 ms 4,5 %** (grabación entera 4,3 %). Los fallos eran la última palabra ("salud" por "saludo", "esta ley" por
+"stock"). Decisión: `DictationSession` sigue grabando 300 ms tras soltar (`DefaultReleaseTail`), cancelable con Esc u otra
+tecla, que cierran el micrófono sin guardar nada. Coste: +0,3 s hasta el texto.

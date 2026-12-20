@@ -73,7 +73,7 @@ dotnet test -c Release --filter "Category!=Desktop"
 Las pruebas `Category=Desktop` abren ventanas y simulan el teclado: no toques el equipo mientras corren.
 
 ```powershell
-pwsh build/publish-release.ps1 -Version 0.1.10   # instalador en dist\releases, sin publicarlo
+pwsh build/publish-release.ps1 -Version 0.1.11   # instalador en dist\releases, sin publicarlo
 ```
 
 Al subir una etiqueta `v*.*.*`, GitHub Actions prueba, empaqueta y publica la versión.

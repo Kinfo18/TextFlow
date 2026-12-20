@@ -35,7 +35,8 @@ public sealed class DictationSessionTests
 
     public DictationSessionTests()
     {
-        _session = new DictationSession(_voice, _resolver, _insertion, _sink);
+        // No release tail here: these tests are about the order of things, the tail has its own below.
+        _session = new DictationSession(_voice, _resolver, _insertion, _sink, releaseTail: TimeSpan.Zero);
         _session.Finished += outcome => Interlocked.Increment(ref _finishedCount);
         _session.Finished += outcome =>
         {
@@ -422,6 +423,40 @@ public sealed class DictationSessionTests
         }
 
         Assert.Equal(DictationStatus.Inserted, (await ending)!.Status);
+    }
+
+    [Fact]
+    public async Task Release_KeepsRecordingTheTail_BeforeStopping()
+    {
+        var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        var session = new DictationSession(_voice, _resolver, _insertion, _sink, time);
+
+        await session.BeginAsync();
+        var ending = session.EndAsync();
+        await Task.Delay(100);
+        Assert.DoesNotContain("stop keep", _voice.Calls); // the last syllable may still be coming in
+
+        time.Advance(DictationSession.DefaultReleaseTail);
+
+        Assert.Equal(DictationStatus.Inserted, (await ending)!.Status);
+        Assert.Contains("stop keep", _voice.Calls);
+    }
+
+    [Fact]
+    public async Task CancelDuringTheTail_ClosesTheMicrophone_WithoutKeepingTheAudio()
+    {
+        var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        var session = new DictationSession(_voice, _resolver, _insertion, _sink, time);
+
+        await session.BeginAsync();
+        var ending = session.EndAsync();
+        await Task.Delay(50);
+        await session.CancelAsync();
+
+        Assert.Equal(DictationStatus.Cancelled, (await ending.WaitAsync(TimeSpan.FromSeconds(5)))!.Status);
+        Assert.Contains("stop drop", _voice.Calls);
+        Assert.DoesNotContain("stop keep", _voice.Calls);
+        Assert.Empty(_insertion.Requests);
     }
 
     [Fact]
