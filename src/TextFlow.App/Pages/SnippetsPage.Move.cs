@@ -87,6 +87,7 @@ public sealed partial class SnippetsPage
         };
         FillMoveMenu(move.Items, groups.Count == 1 ? groups[0] : null, target => MoveAsync([.. rows.Select(row => row.Snippet.Id)], target));
         menu.Items.Add(move);
+        AddCopyItems(menu.Items, rows, clicked.Item2);
         if (rows.Count == 1)
         {
             AddOrderItems(menu.Items, clicked.Item1.Id);

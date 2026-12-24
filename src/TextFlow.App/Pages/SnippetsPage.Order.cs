@@ -43,6 +43,7 @@ public sealed partial class SnippetsPage
         var ids = ListedIds();
         if (!ids.SequenceEqual(_filledIds, StringComparer.Ordinal))
         {
+            await LeaveDragEventAsync(); // rebuilding the list inside its own drag event can close the app (see OnGroupDragged)
             await ReorderAsync(groupId, ids); // a drop back in place stores nothing
         }
     }

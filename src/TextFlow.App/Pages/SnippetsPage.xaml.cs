@@ -42,15 +42,16 @@ public sealed partial class SnippetsPage : Page, IRefreshable
     /// <summary>Rebuilds from the stored library (after imports and edits), keeping expansion, selection and unsaved edits.</summary>
     public void Refresh()
     {
-        var expanded = _groups.Where(pair => pair.Key.IsExpanded).Select(pair => pair.Value.Id).ToHashSet(StringComparer.Ordinal);
-        GroupTree.RootNodes.Clear();
-        _groups.Clear();
         _rows.Clear();
+        if (_marked is { } marked)
+        {
+            marked.IsMarked = false; // a kept node keeps its row data: clear the old mark
+        }
+
         _marked = null;
 
         UpdateBlankHint();
-        var rootNode = Node(Library, expanded, isRoot: true);
-        GroupTree.RootNodes.Add(rootNode);
+        var rootNode = SyncTree(Library);
         var selected = _groups.FirstOrDefault(pair => pair.Value.Id == _selectedGroupId).Key ?? rootNode;
         GroupTree.SelectedNode = selected;
         MarkGroup(_groups[selected].Id);
@@ -69,16 +70,107 @@ public sealed partial class SnippetsPage : Page, IRefreshable
         }
     }
 
-    private TreeViewNode Node(LibraryGroup group, HashSet<string> expanded, bool isRoot = false)
+    /// <summary>
+    /// Brings the tree in line with the stored library. When the groups are already where the tree shows them (always
+    /// the case after a drag, which moved the nodes itself) the nodes are kept and only their groups and rows are
+    /// updated. Replacing every node after a drag left the TreeView's internal state broken, and the next drag closed the
+    /// app inside WinUI with E_INVALIDARG (2026-12-24).
+    /// </summary>
+    private TreeViewNode SyncTree(LibraryGroup root)
     {
-        var node = new TreeViewNode { Content = GroupRowContent(group, isRoot), IsExpanded = isRoot || expanded.Contains(group.Id) };
-        _groups[node] = group;
-        foreach (var child in group.Groups)
+        // A group dropped beside the root node sits in RootNodes: put it back under the root before reconciling.
+        if (GroupTree.RootNodes.Count > 0 && _groups.TryGetValue(GroupTree.RootNodes[0], out var shownRoot) && shownRoot.Id == root.Id)
         {
-            node.Children.Add(Node(child, expanded));
+            var rootNode = GroupTree.RootNodes[0];
+            while (GroupTree.RootNodes.Count > 1)
+            {
+                var stray = GroupTree.RootNodes[^1];
+                GroupTree.RootNodes.RemoveAt(GroupTree.RootNodes.Count - 1);
+                rootNode.Children.Add(stray);
+            }
+
+            var byId = _groups.ToDictionary(pair => pair.Value.Id, pair => pair.Key, StringComparer.Ordinal);
+            var kept = new Dictionary<TreeViewNode, LibraryGroup>();
+            Reconcile(rootNode, root, isRoot: true, byId, kept);
+            _groups.Clear();
+            foreach (var (node, group) in kept)
+            {
+                _groups[node] = group;
+            }
+
+            return rootNode;
         }
 
-        return node;
+        // First fill (or another library root): the only full build, before any drag has happened.
+        GroupTree.RootNodes.Clear();
+        _groups.Clear();
+        var fresh = new TreeViewNode { Content = GroupRowContent(root, isRoot: true) };
+        _groups[fresh] = root;
+        GroupTree.RootNodes.Add(fresh);
+        Reconcile(fresh, root, isRoot: true, new Dictionary<string, TreeViewNode>(StringComparer.Ordinal), _groups);
+        fresh.IsExpanded = true;
+        return fresh;
+    }
+
+    /// <summary>
+    /// Makes <paramref name="node"/>'s children match <paramref name="group"/>'s subgroups with the fewest changes: an
+    /// existing node is reused (moved if its group moved), a new group gets a node, a deleted group's node goes. The tree
+    /// is never emptied and rebuilt: after that, the next drag closed the app inside WinUI with E_INVALIDARG (2026-12-24).
+    /// </summary>
+    private void Reconcile(
+        TreeViewNode node, LibraryGroup group, bool isRoot, Dictionary<string, TreeViewNode> byId, Dictionary<TreeViewNode, LibraryGroup> kept)
+    {
+        if (!_groups.TryGetValue(node, out var shown) || !ReferenceEquals(shown, group))
+        {
+            node.Content = GroupRowContent(group, isRoot);
+        }
+        else if (node.Content is GroupRowItem row)
+        {
+            _rows[group.Id] = row; // the same group: keep its row data
+        }
+
+        kept[node] = group;
+        for (var i = 0; i < group.Groups.Count; i++)
+        {
+            var child = group.Groups[i];
+            if (i < node.Children.Count && _groups.TryGetValue(node.Children[i], out var there) && there.Id == child.Id)
+            {
+                continue; // already in place
+            }
+
+            var childNode = byId.TryGetValue(child.Id, out var existing) && !IsAncestorOf(existing, node)
+                ? existing
+                : new TreeViewNode();
+            if (childNode.Parent is { } oldParent)
+            {
+                oldParent.Children.Remove(childNode);
+            }
+
+            node.Children.Insert(i, childNode);
+        }
+
+        while (node.Children.Count > group.Groups.Count)
+        {
+            node.Children.RemoveAt(node.Children.Count - 1);
+        }
+
+        for (var i = 0; i < group.Groups.Count; i++)
+        {
+            Reconcile(node.Children[i], group.Groups[i], isRoot: false, byId, kept);
+        }
+    }
+
+    private static bool IsAncestorOf(TreeViewNode candidate, TreeViewNode node)
+    {
+        for (var current = node; current is not null; current = current.Parent)
+        {
+            if (ReferenceEquals(current, candidate))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void OnGroupInvoked(TreeView sender, TreeViewItemInvokedEventArgs args)
@@ -110,6 +202,8 @@ public sealed partial class SnippetsPage : Page, IRefreshable
         var isRoot = group.Id == Library.Id;
         EditGroupItem.IsEnabled = !isRoot;
         DeleteGroupItem.IsEnabled = !isRoot;
+        // Under the library a new group is a top-level group of its own, not a "subgroup" of anything (2026-12-24).
+        NewGroupItem.Text = isRoot ? "Nuevo grupo…" : "Nuevo subgrupo…";
         GroupButton.IsEnabled = true;
         ListTitle.Text = group.Name;
         ShowBreadcrumb(group);
@@ -353,6 +447,7 @@ public sealed partial class SnippetsPage : Page, IRefreshable
             DetailFlags.Text = draft.IsRichText ? "En aText tenía formato; se inserta como texto." : string.Empty;
             EditorMessage.Text = string.Empty;
             DeleteButton.IsEnabled = !isNew;
+            DuplicateButton.IsEnabled = !isNew;
             EmptyState.Visibility = Visibility.Collapsed;
             MultiState.Visibility = Visibility.Collapsed;
             EditorScroll.Visibility = Visibility.Visible;
@@ -717,8 +812,59 @@ public sealed partial class SnippetsPage : Page, IRefreshable
     /// A dropped group keeps exactly the place it was dropped at: moved under its new parent if that changed, and the
     /// new order among its siblings stored as shown.
     /// </summary>
-    /// <remarks>async void: every failure is caught and shown; an escaping exception freezes WinUI.</remarks>
+    /// <remarks>
+    /// async void: every failure is caught and shown; an escaping exception freezes WinUI. The drop is read first, and
+    /// the tree is rebuilt only once the TreeView has finished its own drag handling: SQLite completes synchronously, so
+    /// rebuilding inside this event cleared the nodes under the TreeView and closed the app (moving a subgroup out of
+    /// its group, 2026-12-24).
+    /// </remarks>
     private async void OnGroupDragged(TreeView sender, TreeViewDragItemsCompletedEventArgs args)
+    {
+        var drop = ReadDrop(args);
+        await LeaveDragEventAsync();
+        string? failure = null;
+        try
+        {
+            if (drop is not null)
+            {
+                await SaveDropAsync(drop);
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Current.RecordFault(ex);
+            failure = $"No se pudo mover el grupo: {ex.Message}";
+        }
+
+        try
+        {
+            Refresh(); // the tree shows what was stored (a cancelled move or a drop that changed nothing snaps back)
+            if (failure is not null)
+            {
+                ListSubtitle.Text = failure; // after Refresh, which rewrites the subtitle
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Current.RecordFault(ex);
+        }
+    }
+
+    private sealed record GroupDrop(LibraryGroup NewParent, LibraryGroup[] Moved, string[]? Siblings, Dictionary<string, string> Parents);
+
+    /// <summary>Lets the TreeView finish the drop before the tree is touched: the continuation runs on a later dispatcher pass.</summary>
+    private Task LeaveDragEventAsync()
+    {
+        var done = new TaskCompletionSource();
+        if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, done.SetResult))
+        {
+            done.SetResult();
+        }
+
+        return done.Task;
+    }
+
+    private GroupDrop? ReadDrop(TreeViewDragItemsCompletedEventArgs args)
     {
         try
         {
@@ -732,36 +878,40 @@ public sealed partial class SnippetsPage : Page, IRefreshable
                 .Where(g => g.Id != root.Id)
                 .ToArray();
 
-            // Dropped beside the root node there is no visible order to keep: the group goes last under the root.
+            // Dropped beside the root node there is no visible order to keep: a group from elsewhere goes last under the
+            // root. The root itself can never be a sibling (dragging it into a group changes nothing).
             var siblings = parentNode?.Children
                 .Select(n => _groups.TryGetValue(n, out var group) ? group.Id : null)
                 .OfType<string>()
+                .Where(id => id != root.Id)
                 .ToArray();
+            var reparents = moved.Any(g => parents.GetValueOrDefault(g.Id) != newParent.Id);
+            var reorders = siblings is { Length: > 0 } && !siblings.SequenceEqual(newParent.Groups.Select(g => g.Id), StringComparer.Ordinal);
 
-            await App.Current.EditLibraryAsync(XamlRoot, async service =>
-            {
-                foreach (var group in moved.Where(g => parents.GetValueOrDefault(g.Id) != newParent.Id))
-                {
-                    await service.SaveGroupAsync(
-                        new GroupInfo(group.Id, newParent.Id, group.Name, group.Abbreviation, group.IgnoreCase), CancellationToken.None);
-                }
-
-                if (siblings is { Length: > 0 })
-                {
-                    await service.ReorderGroupsAsync(newParent.Id, siblings, CancellationToken.None);
-                }
-            });
+            // Nothing changed (a cancelled drag, a drop back in place): store nothing, so no "Editar en TextFlow" question.
+            return moved.Length > 0 && (reparents || reorders) ? new GroupDrop(newParent, moved, siblings, parents) : null;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or Microsoft.Data.Sqlite.SqliteException or IOException)
+        catch (Exception ex)
         {
             App.Current.RecordFault(ex);
-            ListSubtitle.Text = $"No se pudo mover el grupo: {ex.Message}";
-        }
-        finally
-        {
-            Refresh(); // the tree shows what was stored (a cancelled move snaps back)
+            return null;
         }
     }
+
+    private Task<bool> SaveDropAsync(GroupDrop drop) =>
+        App.Current.EditLibraryAsync(XamlRoot, async service =>
+        {
+            foreach (var group in drop.Moved.Where(g => drop.Parents.GetValueOrDefault(g.Id) != drop.NewParent.Id))
+            {
+                await service.SaveGroupAsync(
+                    new GroupInfo(group.Id, drop.NewParent.Id, group.Name, group.Abbreviation, group.IgnoreCase), CancellationToken.None);
+            }
+
+            if (drop.Siblings is { Length: > 0 })
+            {
+                await service.ReorderGroupsAsync(drop.NewParent.Id, drop.Siblings, CancellationToken.None);
+            }
+        });
 
     private static Dictionary<string, string> ParentIds(LibraryGroup root)
     {

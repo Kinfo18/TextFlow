@@ -27,6 +27,7 @@
 ## Notas de versión
 
 - [v0.1.11](release-notes-v0.1.11.md)
+- [v0.1.12](release-notes-v0.1.12.md)
 - [v0.1.10](release-notes-v0.1.10.md)
 - [v0.1.9](release-notes-v0.1.9.md)
 - [v0.1.8](release-notes-v0.1.8.md)

@@ -3,15 +3,19 @@
     x:Class="TextFlow.App.Pages.SnippetsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:pages="using:TextFlow.App.Pages"
     Background="Transparent">
 
     <Page.Resources>
-        <MenuFlyout x:Key="GroupActions" x:Name="GroupActions">
+        <MenuFlyout x:Key="GroupActions" x:Name="GroupActions" Opening="OnGroupActionsOpening">
             <MenuFlyoutItem x:Name="NewGroupItem" Text="Nuevo subgrupo…" Click="OnNewGroup">
                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8F4;" /></MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem x:Name="EditGroupItem" Text="Editar grupo…" Click="OnEditGroup">
                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE70F;" /></MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem x:Name="PasteGroupItem" Text="Pegar comandos aquí" Click="OnPasteIntoGroup" KeyboardAcceleratorTextOverride="Ctrl+V">
+                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE77F;" /></MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem x:Name="DeleteGroupItem" Text="Eliminar grupo…" Click="OnDeleteGroup">
@@ -81,12 +85,15 @@
                         <TextBlock Text="Comandos" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.65" HorizontalAlignment="Right" />
                     </Grid>
                     <!-- Each row: folder, name, the abbreviation that opens its menu and its command count (SnippetsPage.Groups.cs) -->
-                    <TreeView x:Name="GroupTree" Grid.Row="1" SelectionMode="Single" CanDragItems="True" AllowDrop="True" CanReorderItems="True"
+                    <TreeView x:Name="GroupTree" Grid.Row="1" KeyboardAcceleratorPlacementMode="Hidden" SelectionMode="Single" CanDragItems="True" AllowDrop="True" CanReorderItems="True"
                               ItemInvoked="OnGroupInvoked" DragItemsCompleted="OnGroupDragged" ContextRequested="OnTreeContextRequested">
+                        <TreeView.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="V" Modifiers="Control" Invoked="OnPasteInvoked" />
+                        </TreeView.KeyboardAccelerators>
                         <TreeView.ItemTemplate>
-                            <!-- Node.Content is the row built in code -->
+                            <!-- Node.Content is the row's data (GroupRowItem); each row builds its own controls -->
                             <DataTemplate>
-                                <ContentPresenter Content="{Binding Content}" HorizontalAlignment="Stretch" />
+                                <pages:GroupRowView Item="{Binding Content}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
                             </DataTemplate>
                         </TreeView.ItemTemplate>
                         <TreeView.ItemContainerStyle>
@@ -131,11 +138,14 @@
             </Grid>
             <Border Grid.Row="1" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="4">
-                <ListView x:Name="SnippetList" SelectionMode="Extended" SelectionChanged="OnSnippetSelected"
+                <ListView x:Name="SnippetList" KeyboardAcceleratorPlacementMode="Hidden" SelectionMode="Extended" SelectionChanged="OnSnippetSelected"
                           ContextRequested="OnListContextRequested" DragItemsCompleted="OnSnippetsDragged">
                     <ListView.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Up" Modifiers="Menu" Invoked="OnMoveUpInvoked" />
                         <KeyboardAccelerator Key="Down" Modifiers="Menu" Invoked="OnMoveDownInvoked" />
+                        <KeyboardAccelerator Key="C" Modifiers="Control" Invoked="OnCopyInvoked" />
+                        <KeyboardAccelerator Key="V" Modifiers="Control" Invoked="OnPasteInvoked" />
+                        <KeyboardAccelerator Key="D" Modifiers="Control" Invoked="OnDuplicateInvoked" />
                     </ListView.KeyboardAccelerators>
                 </ListView>
             </Border>
@@ -161,8 +171,10 @@
                 <!-- Several commands selected: the only thing to do with them together is move them -->
                 <StackPanel x:Name="MultiState" Padding="20" Spacing="10" Visibility="Collapsed">
                     <TextBlock x:Name="MultiTitle" Style="{StaticResource SubtitleTextBlockStyle}" />
-                    <TextBlock Text="Se moverán juntos, en el orden de la lista, al final del grupo que elijas." TextWrapping="Wrap" Opacity="0.7" />
-                    <DropDownButton HorizontalAlignment="Left" AutomationProperties.Name="Mover los comandos seleccionados a otro grupo">
+                    <TextBlock Text="Muévelos juntos, en el orden de la lista, al final del grupo que elijas, o duplícalos. Con Ctrl+C los copias para pegarlos en otro grupo con Ctrl+V."
+                               TextWrapping="Wrap" Opacity="0.7" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <DropDownButton AutomationProperties.Name="Mover los comandos seleccionados a otro grupo">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xE8DE;" FontSize="12" />
                             <TextBlock Text="Mover a" />
@@ -171,6 +183,14 @@
                             <MenuFlyout x:Name="MultiMoveFlyout" Placement="BottomEdgeAlignedLeft" Opening="OnMultiMoveOpening" />
                         </DropDownButton.Flyout>
                     </DropDownButton>
+                    <Button AutomationProperties.Name="Duplicar los comandos seleccionados" Click="OnDuplicateSelected"
+                            ToolTipService.ToolTip="Crea una copia de cada uno en su grupo, sin abreviatura (Ctrl+D)">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xF413;" FontSize="12" />
+                            <TextBlock Text="Duplicar" />
+                        </StackPanel>
+                    </Button>
+                    </StackPanel>
                 </StackPanel>
 
                 <ScrollViewer x:Name="EditorScroll" Visibility="Collapsed" Padding="20,16,20,8">
@@ -253,6 +273,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Button x:Name="SaveButton" Style="{StaticResource AccentButtonStyle}" Click="OnSave" IsEnabled="False">
                         <Button.KeyboardAccelerators>
@@ -263,7 +284,14 @@
                     <Button x:Name="DiscardButton" Grid.Column="1" Click="OnDiscard" IsEnabled="False">Descartar</Button>
                     <TextBlock x:Name="EditorMessage" Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"
                                Foreground="{ThemeResource SystemFillColorCriticalBrush}" Margin="8,0,8,0" />
-                    <Button x:Name="DeleteButton" AutomationProperties.Name="Eliminar comando" Grid.Column="3" Click="OnDelete">
+                    <Button x:Name="DuplicateButton" AutomationProperties.Name="Duplicar comando" Grid.Column="3" Click="OnDuplicateSelected"
+                            ToolTipService.ToolTip="Crea una copia en este grupo, sin abreviatura (Ctrl+D)">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xF413;" FontSize="12" />
+                            <TextBlock Text="Duplicar" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="DeleteButton" AutomationProperties.Name="Eliminar comando" Grid.Column="4" Click="OnDelete">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xE74D;" FontSize="12" />
                             <TextBlock Text="Eliminar" />

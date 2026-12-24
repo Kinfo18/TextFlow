@@ -16,90 +16,21 @@ public sealed partial class SnippetsPage
     private const string LibraryGlyph = "";
     private const string FolderGlyph = "";
     private const string OpenFolderGlyph = "";
-    private const double IdleIconOpacity = 0.7;
-    private const double ChipMaxWidth = 64;
-
-    private readonly Dictionary<string, GroupRow> _rows = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, GroupRowItem> _rows = new(StringComparer.Ordinal);
     private readonly List<string> _crumbIds = [];
-    private GroupRow? _marked;
+    private GroupRowItem? _marked;
 
-    /// <summary>The parts of a tree row that change when it becomes the current group.</summary>
-    private sealed record GroupRow(FontIcon Icon, TextBlock Name, string Glyph, string ActiveGlyph);
-
-    private Grid GroupRowContent(LibraryGroup group, bool isRoot)
+    /// <summary>The row's data only: <see cref="GroupRowView"/> builds the controls inside each tree row.</summary>
+    private GroupRowItem GroupRowContent(LibraryGroup group, bool isRoot)
     {
-        var glyph = isRoot ? LibraryGlyph : FolderGlyph;
-        var icon = new FontIcon { Glyph = glyph, FontSize = 14, Opacity = IdleIconOpacity, VerticalAlignment = VerticalAlignment.Center };
-        var name = new TextBlock { Text = group.Name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        var grid = new Grid { ColumnSpacing = 8, Padding = new Thickness(0, 3, 6, 3) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.Children.Add(icon);
-        Grid.SetColumn(name, 1);
-        grid.Children.Add(name);
-
-        if (group.Abbreviation is { } abbreviation)
-        {
-            var chip = AbbreviationChip(abbreviation);
-            Grid.SetColumn(chip, 2);
-            grid.Children.Add(chip);
-        }
-
         // Everything inside, subgroups included: a parent group with no commands of its own is not "empty".
         var total = Count(group).Commands;
-        var count = new TextBlock
-        {
-            Text = total.ToString(System.Globalization.CultureInfo.CurrentCulture),
-            FontSize = 12,
-            Opacity = 0.6,
-            MinWidth = 22,
-            TextAlignment = TextAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(count, 3);
-        grid.Children.Add(count);
-
-        var description = Describe(group, group.Snippets.Count, total);
-        ToolTipService.SetToolTip(grid, description);
-        // Screen readers read the row's container, which would otherwise announce the node's type name.
-        grid.Loaded += (_, _) => NameContainer(grid, description);
-        _rows[group.Id] = new GroupRow(icon, name, glyph, isRoot ? LibraryGlyph : OpenFolderGlyph);
-        return grid;
+        var row = new GroupRowItem(
+            group.Name, group.Abbreviation, total, Describe(group, group.Snippets.Count, total),
+            isRoot ? LibraryGlyph : FolderGlyph, isRoot ? LibraryGlyph : OpenFolderGlyph);
+        _rows[group.Id] = row;
+        return row;
     }
-
-    private static void NameContainer(DependencyObject content, string name)
-    {
-        var container = VisualTreeHelper.GetParent(content);
-        while (container is not null and not TreeViewItem)
-        {
-            container = VisualTreeHelper.GetParent(container);
-        }
-
-        if (container is TreeViewItem item)
-        {
-            AutomationProperties.SetName(item, name);
-        }
-    }
-
-    /// <summary>The abbreviation that opens a group's menu, drawn as a small tag.</summary>
-    private static Border AbbreviationChip(string abbreviation) => new()
-    {
-        CornerRadius = new CornerRadius(4),
-        Padding = new Thickness(6, 1, 6, 2),
-        VerticalAlignment = VerticalAlignment.Center,
-        Background = ThemeBrushes.Get("SubtleFillColorSecondaryBrush"),
-        MaxWidth = ChipMaxWidth, // a long abbreviation is cut before the group's name is
-        Child = new TextBlock
-        {
-            Text = abbreviation,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            FontSize = 12,
-            FontFamily = new FontFamily("Cascadia Mono, Consolas"),
-            Foreground = ThemeBrushes.Get("AccentTextFillColorPrimaryBrush"),
-        },
-    };
 
     private static string Describe(LibraryGroup group, int own, int total)
     {
@@ -114,19 +45,13 @@ public sealed partial class SnippetsPage
     {
         if (_marked is { } old)
         {
-            old.Name.FontWeight = FontWeights.Normal;
-            old.Icon.Glyph = old.Glyph;
-            old.Icon.Opacity = IdleIconOpacity;
-            old.Icon.ClearValue(IconElement.ForegroundProperty);
+            old.IsMarked = false;
         }
 
         _marked = _rows.GetValueOrDefault(groupId);
         if (_marked is { } row)
         {
-            row.Name.FontWeight = FontWeights.SemiBold;
-            row.Icon.Glyph = row.ActiveGlyph;
-            row.Icon.Opacity = 1;
-            row.Icon.Foreground = ThemeBrushes.Get("AccentTextFillColorPrimaryBrush");
+            row.IsMarked = true;
         }
     }
 
