@@ -267,7 +267,7 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <Grid x:Name="EditorActions" Grid.Row="1" Visibility="Collapsed" Padding="20,10,20,16" ColumnSpacing="8"
+                <Grid x:Name="EditorActions" Grid.Row="1" Visibility="Collapsed" Padding="20,10,20,16" ColumnSpacing="8" SizeChanged="OnEditorActionsSizeChanged"
                       BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -276,26 +276,31 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="SaveButton" Style="{StaticResource AccentButtonStyle}" Click="OnSave" IsEnabled="False">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="EditorMessage" app:LiveText.IsAnnounced="True" Grid.ColumnSpan="5" TextWrapping="Wrap" FontSize="12"
+                               Visibility="{x:Bind pages:SnippetsPage.VisibleIfAny(EditorMessage.Text), Mode=OneWay}"
+                               Foreground="{ThemeResource SystemFillColorCriticalBrush}" Margin="0,0,0,10" />
+                    <Button x:Name="SaveButton" Grid.Row="1" Content="Guardar" Style="{StaticResource AccentButtonStyle}" Click="OnSave" IsEnabled="False">
                         <Button.KeyboardAccelerators>
                             <KeyboardAccelerator Modifiers="Control" Key="S" />
                         </Button.KeyboardAccelerators>
-                        Guardar
                     </Button>
-                    <Button x:Name="DiscardButton" Grid.Column="1" Click="OnDiscard" IsEnabled="False">Descartar</Button>
-                    <TextBlock x:Name="EditorMessage" app:LiveText.IsAnnounced="True" Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"
-                               Foreground="{ThemeResource SystemFillColorCriticalBrush}" Margin="8,0,8,0" />
-                    <Button x:Name="DuplicateButton" AutomationProperties.Name="Duplicar comando" Grid.Column="3" Click="OnDuplicateSelected"
-                            ToolTipService.ToolTip="Crea una copia en este grupo, sin abreviatura (Ctrl+D)">
+                    <Button x:Name="DiscardButton" Grid.Row="1" Grid.Column="1" Click="OnDiscard" IsEnabled="False">Descartar</Button>
+                    <Button x:Name="DuplicateButton" AutomationProperties.Name="Duplicar comando" Grid.Row="1" Grid.Column="3" Click="OnDuplicateSelected"
+                            ToolTipService.ToolTip="Duplicar: crea una copia en este grupo, sin abreviatura (Ctrl+D)">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xF413;" FontSize="12" />
-                            <TextBlock Text="Duplicar" />
+                            <TextBlock x:Name="DuplicateLabel" Text="Duplicar" />
                         </StackPanel>
                     </Button>
-                    <Button x:Name="DeleteButton" AutomationProperties.Name="Eliminar comando" Grid.Column="4" Click="OnDelete">
+                    <Button x:Name="DeleteButton" AutomationProperties.Name="Eliminar comando" Grid.Row="1" Grid.Column="4" Click="OnDelete"
+                            ToolTipService.ToolTip="Eliminar este comando">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xE74D;" FontSize="12" />
-                            <TextBlock Text="Eliminar" />
+                            <TextBlock x:Name="DeleteLabel" Text="Eliminar" />
                         </StackPanel>
                     </Button>
                 </Grid>

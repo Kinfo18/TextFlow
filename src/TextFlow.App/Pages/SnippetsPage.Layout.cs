@@ -12,10 +12,22 @@ public sealed partial class SnippetsPage
 
     private const int UnusedDays = 30;
 
+    /// <summary>Below this width the editor's four buttons do not fit with their text: two keep only the icon.</summary>
+    private const double EditorButtonsWidth = 430;
+
     private IReadOnlyDictionary<string, SnippetUsage> _usage = new Dictionary<string, SnippetUsage>();
     private bool? _threeColumns;
 
     private void OnRootSizeChanged(object sender, SizeChangedEventArgs e) => ApplyLayout(e.NewSize.Width >= ThreeColumnWidth);
+
+    private void OnEditorActionsSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var labels = e.NewSize.Width >= EditorButtonsWidth ? Visibility.Visible : Visibility.Collapsed;
+        DuplicateLabel.Visibility = labels;
+        DeleteLabel.Visibility = labels;
+    }
+
+    internal static Visibility VisibleIfAny(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     private void ApplyLayout(bool threeColumns)
     {
@@ -42,7 +54,7 @@ public sealed partial class SnippetsPage
         }
         else
         {
-            GroupColumn.Width = new GridLength(2, GridUnitType.Star);
+            GroupColumn.Width = new GridLength(220); // a star column with a minimum pushed the list out of a narrow window
             GroupColumn.MinWidth = 220;
             ListColumn.Width = new GridLength(5, GridUnitType.Star);
             ListColumn.MinWidth = 320;
