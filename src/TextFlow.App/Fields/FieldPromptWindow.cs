@@ -326,8 +326,17 @@ internal sealed partial class FieldPromptWindow : Window
         _current = index;
         for (var i = 0; i < _boxes.Count; i++)
         {
-            _boxes[i].BorderBrush = i == index ? new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0x3B, 0x82, 0xF6)) : null;
-            _boxes[i].BorderThickness = i == index ? new Thickness(2) : new Thickness(1);
+            if (i == index)
+            {
+                _boxes[i].BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0x3B, 0x82, 0xF6));
+                _boxes[i].BorderThickness = new Thickness(2);
+            }
+            else
+            {
+                // Back to the theme's own border: null left the box without one, invisible in high contrast.
+                _boxes[i].ClearValue(Control.BorderBrushProperty);
+                _boxes[i].ClearValue(Control.BorderThicknessProperty);
+            }
         }
     }
 

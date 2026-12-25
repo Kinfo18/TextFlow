@@ -57,6 +57,8 @@ internal sealed partial class MenuPopup : Window
     private readonly List<Border> _rowViews = [];
     private readonly SystemBackdropConfiguration _backdrop = new() { IsInputActive = true }; // never active: force it
     private SolidColorBrush _numberBrush = NumberOnLight;
+    private AppTheme _theme;
+    private bool _highContrast;
     private int _selected = -1;
 
     public MenuPopup()
@@ -143,6 +145,7 @@ internal sealed partial class MenuPopup : Window
     /// <summary>Follows the theme chosen in Configuración (text, acrylic tint and header gradient).</summary>
     public void ApplyTheme(AppTheme theme)
     {
+        _theme = theme;
         _layout.RequestedTheme = theme switch
         {
             AppTheme.Light => ElementTheme.Light,
@@ -160,11 +163,27 @@ internal sealed partial class MenuPopup : Window
             || (theme == AppTheme.System && Application.Current.RequestedTheme == ApplicationTheme.Dark);
         _numberBrush = dark ? NumberOnDark : NumberOnLight; // the rows are built again on every opening
         _header.Background = dark ? Gradient(Blue, Violet, 0x55, 0x26) : Gradient(Blue, Violet, 0x38, 0x14);
+
+        _highContrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
+        _layout.HighContrastAdjustment = _highContrast ? ElementHighContrastAdjustment.None : ElementHighContrastAdjustment.Auto;
+        _layout.Background = _highContrast ? SystemBrush(Windows.UI.ViewManagement.UIElementType.Window) : null;
+        if (_highContrast)
+        {
+            _header.Background = null; // the colors the user chose in Windows, not the app's
+        }
     }
+
+    private static SolidColorBrush SystemBrush(Windows.UI.ViewManagement.UIElementType type) =>
+        new(new Windows.UI.ViewManagement.UISettings().UIElementColor(type));
 
     /// <summary>Rebuilds the rows for <paramref name="state"/>'s visible level and returns the window size in physical pixels.</summary>
     public SizeInt32 Present(MenuState state, double scale)
     {
+        if (_highContrast || new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast)
+        {
+            ApplyTheme(_theme); // turned on, off or changed since the last opening
+        }
+
         var level = state.Current;
         _breadcrumb.Text = string.Join("  ›  ", state.Path.Select(p => p.Title));
         _rows.Children.Clear();
@@ -174,6 +193,7 @@ internal sealed partial class MenuPopup : Window
         {
             var row = CreateRow(level, i);
             _rowViews.Add(row);
+            Highlight(row, selected: false); // gives the row its colors, also in high contrast
             _rows.Children.Add(row);
         }
 
@@ -266,7 +286,7 @@ internal sealed partial class MenuPopup : Window
         visual.StartAnimation("Offset", rise);
     }
 
-    private sealed record RowParts(Rectangle AccentBar, Border? Pill, TextBlock? Number);
+    private sealed record RowParts(Rectangle AccentBar, Border? Pill, TextBlock? Number, TextBlock Label, FontIcon? Chevron);
 
     private Border CreateRow(MenuLevel level, int index)
     {
@@ -347,9 +367,10 @@ internal sealed partial class MenuPopup : Window
         Grid.SetColumn(label, 1);
         grid.Children.Add(label);
 
+        FontIcon? chevron = null;
         if (entry is MenuGroupEntry)
         {
-            var chevron = new FontIcon { Glyph = Chevron, FontSize = 11, Opacity = 0.7 };
+            chevron = new FontIcon { Glyph = Chevron, FontSize = 11, Opacity = 0.7 };
             Grid.SetColumn(chevron, 2);
             grid.Children.Add(chevron);
         }
@@ -360,7 +381,7 @@ internal sealed partial class MenuPopup : Window
             CornerRadius = new CornerRadius(6),
             Child = grid,
             Background = Transparent,
-            Tag = new RowParts(accentBar, pill, numberText),
+            Tag = new RowParts(accentBar, pill, numberText, label, chevron),
         };
         if (entry.IsSelectable)
         {
@@ -375,12 +396,37 @@ internal sealed partial class MenuPopup : Window
     private void Highlight(Border row, bool selected)
     {
         var parts = (RowParts)row.Tag;
+        if (_highContrast)
+        {
+            HighlightInSystemColors(row, parts, selected);
+            return;
+        }
+
         row.Background = selected ? SelectedBrush : Transparent;
         parts.AccentBar.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
         if (parts.Pill is not null && parts.Number is not null)
         {
             parts.Pill.Background = selected ? SelectedPillBrush : PillBrush;
             parts.Number.Foreground = selected ? White : _numberBrush;
+        }
+    }
+
+    private static void HighlightInSystemColors(Border row, RowParts parts, bool selected)
+    {
+        var text = SystemBrush(selected
+            ? Windows.UI.ViewManagement.UIElementType.HighlightText
+            : Windows.UI.ViewManagement.UIElementType.WindowText);
+        row.Background = selected ? SystemBrush(Windows.UI.ViewManagement.UIElementType.Highlight) : Transparent;
+        parts.Label.Foreground = text;
+        if (parts.Pill is not null && parts.Number is not null)
+        {
+            parts.Pill.Background = Transparent;
+            parts.Number.Foreground = text;
+        }
+
+        if (parts.Chevron is not null)
+        {
+            parts.Chevron.Foreground = text;
         }
     }
 
