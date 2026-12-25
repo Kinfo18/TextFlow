@@ -4,6 +4,7 @@
 
 | Documento | Contenido |
 |---|---|
+| [Guía para probadores](guia-probadores.md) | Instalar, qué probar y cómo contar un fallo |
 | [Especificación](textflow_especificacion_v2.md) | Qué debe hacer TextFlow y por qué |
 | [Plan de V0.2](v0.2-plan.md) | Plan en curso: dictado, corrector y complementos |
 | [Plan de complementos](plugins-plan.md) | Diseño de las funciones opcionales |
