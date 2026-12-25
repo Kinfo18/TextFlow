@@ -52,7 +52,7 @@
                 </NavigationViewItem>
             </NavigationView.MenuItems>
 
-            <ContentControl x:Name="ContentHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+            <ContentControl x:Name="ContentHost" IsTabStop="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
         </NavigationView>
     </Grid>
 </Window>

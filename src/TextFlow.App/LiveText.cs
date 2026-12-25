@@ -27,6 +27,19 @@ public static class LiveText
         element.SetValue(IsAnnouncedProperty, value);
     }
 
+    /// <summary>
+    /// Has Narrator say <paramref name="text"/> for something that changed while the focus stayed on
+    /// <paramref name="source"/>. A new one replaces the one still being read, so holding an arrow key does not queue.
+    /// </summary>
+    public static void Say(UIElement source, string text)
+    {
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            FrameworkElementAutomationPeer.CreatePeerForElement(source)?.RaiseNotificationEvent(
+                AutomationNotificationKind.Other, AutomationNotificationProcessing.MostRecent, text, "TextFlow");
+        }
+    }
+
     private static void OnIsAnnouncedChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     {
         if (sender is not TextBlock text || e.NewValue is not true)

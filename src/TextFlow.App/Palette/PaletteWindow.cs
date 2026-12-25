@@ -43,9 +43,18 @@ internal sealed partial class PaletteWindow : Window
 
     public PaletteWindow()
     {
+        Title = "Paleta de comandos"; // no title bar shows it: Narrator does
+        LiveText.SetIsAnnounced(_empty, true);
         AutomationProperties.SetName(_search, "Buscar en la paleta de comandos");
         AutomationProperties.SetName(_list, "Resultados");
-        _search.TextChanged += (_, _) => Fill(_search.Text);
+        _search.TextChanged += (_, _) =>
+        {
+            Fill(_search.Text);
+            if (IsOpen && _search.Text.Length > 0)
+            {
+                SaySelected();
+            }
+        };
         _search.PreviewKeyDown += OnSearchKeyDown;
         _list.ItemClick += (_, e) => Choose(((FrameworkElement)e.ClickedItem).Tag as PaletteItem);
 
@@ -211,6 +220,16 @@ internal sealed partial class PaletteWindow : Window
 
         _list.SelectedIndex = Math.Clamp(_list.SelectedIndex + step, 0, _list.Items.Count - 1);
         _list.ScrollIntoView(_list.SelectedItem);
+        SaySelected();
+    }
+
+    /// <summary>The focus stays in the search box, so Narrator would not know which result Enter inserts.</summary>
+    private void SaySelected()
+    {
+        if (_list.SelectedItem is ListViewItem row)
+        {
+            LiveText.Say(_search, $"{AutomationProperties.GetName(row)}, {_list.SelectedIndex + 1} de {_list.Items.Count}");
+        }
     }
 
     private void Choose(PaletteItem? item)

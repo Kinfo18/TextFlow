@@ -30,6 +30,7 @@ internal static class GroupDialog
             Foreground = ThemeBrushes.Get("SystemFillColorCriticalBrush"),
             TextWrapping = TextWrapping.Wrap,
         };
+        LiveText.SetIsAnnounced(error, true);
 
         var warnings = new StackPanel { Spacing = 4, Visibility = Visibility.Collapsed };
         void UpdateWarnings() => AbbreviationWarningsView.Render(

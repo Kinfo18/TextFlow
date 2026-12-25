@@ -2,6 +2,8 @@ using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -64,6 +66,9 @@ internal sealed partial class FieldPromptWindow : Window
     public FieldPromptWindow()
     {
         var header = new StackPanel { Spacing = 2, Padding = new Thickness(16, 12, 16, 8) };
+        AutomationProperties.SetHeadingLevel(_title, AutomationHeadingLevel.Level1);
+        LiveText.SetIsAnnounced(_title, true); // the messages do not take the focus
+        LiveText.SetIsAnnounced(_hint, true);
         header.Children.Add(_title);
         header.Children.Add(_hint);
 
@@ -393,12 +398,15 @@ internal sealed partial class FieldPromptWindow : Window
             e.Handled = true;
             Finish(null);
         }
-        else if (e.Key == VirtualKey.Enter)
+        else if (e.Key == VirtualKey.Enter && !IsOnSecondary())
         {
             e.Handled = true;
             OnPrimary();
         }
     }
+
+    /// <summary>Enter on "Cancelar" must cancel: it is left to the button.</summary>
+    private bool IsOnSecondary() => ReferenceEquals(FocusManager.GetFocusedElement(_layout.XamlRoot), _secondary);
 
     private void OnPrimary()
     {
@@ -445,6 +453,7 @@ internal sealed partial class FieldPromptWindow : Window
 
     private void ShowAt(RectInt32 bounds, bool activate = true)
     {
+        Title = _title.Text; // no title bar shows it: Narrator and Alt+Tab do
         AppWindow.MoveAndResize(bounds);
         if (AppWindow.Size.Width != bounds.Width || AppWindow.Size.Height != bounds.Height)
         {

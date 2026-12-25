@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
@@ -80,9 +81,10 @@ internal static class BlankConversionDialog
                 Background = ThemeBrushes.Get("CardBackgroundFillColorDefaultBrush"),
             };
 
+            var title = snippet.TypeableAbbreviations is [var first, ..] ? first : snippet.Name;
             card.Children.Add(new TextBlock
             {
-                Text = snippet.TypeableAbbreviations is [var first, ..] ? first : snippet.Name,
+                Text = title,
                 Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
             });
             card.Children.Add(Preview(snippet.Content));
@@ -97,6 +99,7 @@ internal static class BlankConversionDialog
                     PlaceholderText = "sin convertir",
                     Text = candidate.Blanks == 1 ? "cliente" : string.Empty, // one blank is the client's name for this user
                 };
+                AutomationProperties.SetName(box, $"XXX {i + 1} de {title}"); // every command has its own "XXX 1"
                 box.TextChanged += (_, _) => OnChanged();
                 _names.Add(box);
                 names.Children.Add(box);
@@ -114,6 +117,7 @@ internal static class BlankConversionDialog
                 TextWrapping = TextWrapping.Wrap,
                 Visibility = Visibility.Collapsed,
             };
+            LiveText.SetIsAnnounced(_error, true);
             card.Children.Add(_error);
         }
 
