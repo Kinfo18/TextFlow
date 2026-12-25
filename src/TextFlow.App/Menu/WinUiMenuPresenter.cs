@@ -89,6 +89,7 @@ internal sealed class WinUiMenuPresenter : IMenuPresenter
         {
             _state = step.State;
             _popup.Select(step.State.Current.Selected);
+            _popup.Say(MenuSpeech.Selected(step.State.Current));
         }
     }
 
@@ -100,6 +101,7 @@ internal sealed class WinUiMenuPresenter : IMenuPresenter
         var (x, y) = MenuPlacement.Place(_anchor, monitor.Bounds, size.Width, size.Height, (int)Math.Round(GapDip * monitor.Scale));
         _popup.ShowAt(new RectInt32(x, y, size.Width, size.Height));
         SetBounds(new PixelRect(x, y, x + size.Width, y + size.Height));
+        _popup.Say(MenuSpeech.Level(state.Current));
     }
 
     private void Hide()

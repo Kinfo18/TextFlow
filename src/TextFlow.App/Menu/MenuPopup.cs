@@ -39,6 +39,10 @@ internal sealed partial class MenuPopup : Window
     private static readonly Windows.UI.Color Blue = ColorHelper.FromArgb(0xFF, 0x3B, 0x82, 0xF6);
     private static readonly Windows.UI.Color Violet = ColorHelper.FromArgb(0xFF, 0x8B, 0x5C, 0xF6);
     private static readonly SolidColorBrush AccentBrush = new(Blue);
+    // Small digits need 4.5:1 against their pill; the accent blue only gives 3:1 in either theme.
+    private static readonly SolidColorBrush NumberOnLight = new(ColorHelper.FromArgb(0xFF, 0x1D, 0x4E, 0xD8));
+    private static readonly SolidColorBrush NumberOnDark = new(ColorHelper.FromArgb(0xFF, 0x93, 0xC5, 0xFD));
+    private static readonly SolidColorBrush SelectedPillBrush = new(ColorHelper.FromArgb(0xFF, 0x25, 0x63, 0xEB));
     private static readonly SolidColorBrush SelectedBrush = new(ColorHelper.FromArgb(0x33, 0x3B, 0x82, 0xF6));
     private static readonly SolidColorBrush HoverBrush = new(ColorHelper.FromArgb(0x16, 0x80, 0x80, 0x80));
     private static readonly SolidColorBrush PillBrush = new(ColorHelper.FromArgb(0x24, 0x3B, 0x82, 0xF6));
@@ -52,6 +56,7 @@ internal sealed partial class MenuPopup : Window
     private readonly ScrollViewer _scroller;
     private readonly List<Border> _rowViews = [];
     private readonly SystemBackdropConfiguration _backdrop = new() { IsInputActive = true }; // never active: force it
+    private SolidColorBrush _numberBrush = NumberOnLight;
     private int _selected = -1;
 
     public MenuPopup()
@@ -153,6 +158,7 @@ internal sealed partial class MenuPopup : Window
 
         var dark = _layout.ActualTheme == ElementTheme.Dark
             || (theme == AppTheme.System && Application.Current.RequestedTheme == ApplicationTheme.Dark);
+        _numberBrush = dark ? NumberOnDark : NumberOnLight; // the rows are built again on every opening
         _header.Background = dark ? Gradient(Blue, Violet, 0x55, 0x26) : Gradient(Blue, Violet, 0x38, 0x14);
     }
 
@@ -227,6 +233,11 @@ internal sealed partial class MenuPopup : Window
         }
     }
 
+    /// <summary>
+    /// Has Narrator read the menu, which never takes the focus. Only once it is shown: a hidden window is not heard.
+    /// </summary>
+    public void Say(string text) => LiveText.Say(_breadcrumb, text);
+
     public void HidePopup() => AppWindow.Hide();
 
     /// <summary>Fade in while rising a few pixels; respects "Animation effects" off in Windows (reduced motion).</summary>
@@ -291,7 +302,7 @@ internal sealed partial class MenuPopup : Window
                 Text = number.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = AccentBrush,
+                Foreground = _numberBrush,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalTextAlignment = TextAlignment.Center,
@@ -361,15 +372,15 @@ internal sealed partial class MenuPopup : Window
         return row;
     }
 
-    private static void Highlight(Border row, bool selected)
+    private void Highlight(Border row, bool selected)
     {
         var parts = (RowParts)row.Tag;
         row.Background = selected ? SelectedBrush : Transparent;
         parts.AccentBar.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
         if (parts.Pill is not null && parts.Number is not null)
         {
-            parts.Pill.Background = selected ? AccentBrush : PillBrush;
-            parts.Number.Foreground = selected ? White : AccentBrush;
+            parts.Pill.Background = selected ? SelectedPillBrush : PillBrush;
+            parts.Number.Foreground = selected ? White : _numberBrush;
         }
     }
 
