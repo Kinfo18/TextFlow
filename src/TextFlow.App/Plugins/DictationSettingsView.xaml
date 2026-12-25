@@ -2,7 +2,8 @@
 <UserControl
     x:Class="TextFlow.App.Plugins.DictationSettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:TextFlow.App">
 
     <Border Style="{StaticResource SettingCard}">
         <StackPanel Spacing="12">
@@ -33,7 +34,7 @@
                             AutomationProperties.Name="Cancelar la descarga del dictado" />
                 </Grid>
             </StackPanel>
-            <TextBlock x:Name="VoiceStatus" Style="{StaticResource SettingDescription}" Margin="40,0,0,0" TextWrapping="Wrap"
+            <TextBlock x:Name="VoiceStatus" app:LiveText.IsAnnounced="True" Style="{StaticResource SettingDescription}" Margin="40,0,0,0" TextWrapping="Wrap"
                        Visibility="Collapsed" />
             <Grid x:Name="VoiceEnginePanel" Margin="40,4,0,0" ColumnSpacing="16" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
@@ -88,7 +89,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="12">
                     <Button Content="Restablecer" Click="OnResetVoiceWords"
                             AutomationProperties.Name="Restablecer las palabras del dictado" />
-                    <TextBlock x:Name="VoiceWordsStatus" Style="{StaticResource SettingDescription}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="VoiceWordsStatus" app:LiveText.IsAnnounced="True" Style="{StaticResource SettingDescription}" VerticalAlignment="Center" />
                 </StackPanel>
             </StackPanel>
         </StackPanel>

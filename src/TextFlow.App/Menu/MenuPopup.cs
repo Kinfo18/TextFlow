@@ -90,7 +90,7 @@ internal sealed partial class MenuPopup : Window
             {
                 Text = "↑↓ elegir  ·  Enter insertar  ·  ← volver  ·  Esc cerrar",
                 FontSize = 11,
-                Opacity = 0.6,
+                Opacity = 0.7,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(14, 0, 14, 0),
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -173,7 +173,7 @@ internal sealed partial class MenuPopup : Window
 
         if (level.Entries.Count == 0)
         {
-            _rows.Children.Add(new TextBlock { Text = "(grupo vacío)", FontStyle = Windows.UI.Text.FontStyle.Italic, Opacity = 0.6, Margin = new Thickness(12, 8, 12, 8) });
+            _rows.Children.Add(new TextBlock { Text = "(grupo vacío)", FontStyle = Windows.UI.Text.FontStyle.Italic, Opacity = 0.7, Margin = new Thickness(12, 8, 12, 8) });
         }
 
         _selected = -1;
@@ -314,7 +314,7 @@ internal sealed partial class MenuPopup : Window
             grid.Children.Add(new TextBlock
             {
                 Text = "ⓘ",
-                Opacity = 0.55,
+                Opacity = 0.7,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             });
@@ -330,7 +330,7 @@ internal sealed partial class MenuPopup : Window
         if (!entry.IsSelectable)
         {
             label.FontStyle = Windows.UI.Text.FontStyle.Italic;
-            label.Opacity = 0.6;
+            label.Opacity = 0.7;
         }
 
         Grid.SetColumn(label, 1);
@@ -338,7 +338,7 @@ internal sealed partial class MenuPopup : Window
 
         if (entry is MenuGroupEntry)
         {
-            var chevron = new FontIcon { Glyph = Chevron, FontSize = 11, Opacity = 0.6 };
+            var chevron = new FontIcon { Glyph = Chevron, FontSize = 11, Opacity = 0.7 };
             Grid.SetColumn(chevron, 2);
             grid.Children.Add(chevron);
         }

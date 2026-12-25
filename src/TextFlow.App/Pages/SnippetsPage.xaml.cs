@@ -33,8 +33,25 @@ public sealed partial class SnippetsPage : Page, IRefreshable
     public SnippetsPage()
     {
         InitializeComponent();
+        GroupTree.Loaded += (_, _) => NameGroupList(GroupTree);
         Refresh();
         _ = LoadUsageAsync();
+    }
+
+    /// <summary>What Narrator meets is the list inside the tree, which does not take the tree's own name.</summary>
+    private static void NameGroupList(DependencyObject parent)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is TreeViewList list)
+            {
+                AutomationProperties.SetName(list, "Grupos");
+                return;
+            }
+
+            NameGroupList(child);
+        }
     }
 
     private static LibraryGroup Library =>
@@ -295,7 +312,7 @@ public sealed partial class SnippetsPage : Page, IRefreshable
             title.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = $"   {snippet.Name}" });
         }
 
-        var secondLine = new TextBlock { Text = path is null ? Preview(snippet) : ShortPath(path), Opacity = 0.65, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+        var secondLine = new TextBlock { Text = path is null ? Preview(snippet) : ShortPath(path), Opacity = 0.7, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
         if (path is not null)
         {
             ToolTipService.SetToolTip(secondLine, path);
@@ -310,7 +327,7 @@ public sealed partial class SnippetsPage : Page, IRefreshable
         stack.Children.Add(text);
         if (uses is not null)
         {
-            var badge = new TextBlock { Text = uses, FontSize = 12, Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center };
+            var badge = new TextBlock { Text = uses, FontSize = 12, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(badge, 1);
             stack.Children.Add(badge);
         }

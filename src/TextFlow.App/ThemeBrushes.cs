@@ -21,8 +21,7 @@ internal static class ThemeBrushes
                 {
                     if (dictionary.ThemeDictionaries.TryGetValue(themeKey, out var theme)
                         && theme is ResourceDictionary themed
-                        && themed.TryGetValue(key, out var value)
-                        && value is Brush brush)
+                        && Find(themed, key) is { } brush)
                     {
                         return brush;
                     }
@@ -31,6 +30,22 @@ internal static class ThemeBrushes
         }
 
         return (Brush)resources[key]; // high contrast follows Windows, as the rest of the UI does
+    }
+
+    /// <summary>
+    /// WinUI's own brushes point at a color ("SystemFillColorSuccess" + "Brush") that they look up in the Windows theme
+    /// even when the brush comes from the other one, so the color is taken from the same dictionary.
+    /// </summary>
+    private static Brush? Find(ResourceDictionary themed, string key)
+    {
+        const string suffix = "Brush";
+        if (key.EndsWith(suffix, StringComparison.Ordinal)
+            && themed.TryGetValue(key[..^suffix.Length], out var value) && value is Windows.UI.Color color)
+        {
+            return new SolidColorBrush(color);
+        }
+
+        return themed.TryGetValue(key, out var brush) ? brush as Brush : null;
     }
 
     private static string[] ThemeKeys() => EffectiveTheme() == ApplicationTheme.Light ? ["Light"] : ["Dark", "Default"];

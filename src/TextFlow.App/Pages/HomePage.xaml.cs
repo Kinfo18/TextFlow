@@ -161,7 +161,7 @@ public sealed partial class HomePage : Page, IRefreshable
             Foreground = ThemeBrushes.Get("AccentTextFillColorPrimaryBrush"),
             TextTrimming = TextTrimming.CharacterEllipsis,
         });
-        label.Children.Add(new TextBlock { Text = where, FontSize = 12, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis });
+        label.Children.Add(new TextBlock { Text = where, FontSize = 12, Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis });
         var count = new TextBlock
         {
             Text = used.Uses == 1 ? "1 vez" : $"{used.Uses.ToString("N0", Es)} veces",

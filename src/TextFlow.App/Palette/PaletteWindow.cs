@@ -36,7 +36,7 @@ internal sealed partial class PaletteWindow : Window
     };
 
     private readonly ListView _list = new() { SelectionMode = ListViewSelectionMode.Single, IsItemClickEnabled = true };
-    private readonly TextBlock _empty = new() { Opacity = 0.65, Margin = new Thickness(20, 8, 20, 8), TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _empty = new() { Opacity = 0.7, Margin = new Thickness(20, 8, 20, 8), TextWrapping = TextWrapping.Wrap };
     private readonly Grid _layout;
     private Func<string, IReadOnlyList<PaletteItem>> _items = _ => [];
     private bool _closing;
@@ -60,7 +60,7 @@ internal sealed partial class PaletteWindow : Window
         {
             Text = "↑↓ elegir · Enter insertar en el campo donde estabas · Esc cerrar",
             FontSize = 12,
-            Opacity = 0.6,
+            Opacity = 0.7,
             Margin = new Thickness(20, 6, 20, 10),
         };
 
@@ -171,7 +171,7 @@ internal sealed partial class PaletteWindow : Window
         });
         var text = new StackPanel();
         text.Children.Add(new TextBlock { Text = item.Title, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-        text.Children.Add(new TextBlock { Text = item.Detail, FontSize = 12, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis });
+        text.Children.Add(new TextBlock { Text = item.Detail, FontSize = 12, Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis });
         Grid.SetColumn(text, 1);
         panel.Children.Add(text);
         var row = new ListViewItem { Content = panel, Tag = item };

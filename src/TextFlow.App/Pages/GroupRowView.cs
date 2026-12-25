@@ -131,7 +131,7 @@ public sealed partial class GroupRowView : UserControl
         {
             Text = row.Commands.ToString(System.Globalization.CultureInfo.CurrentCulture),
             FontSize = 12,
-            Opacity = 0.6,
+            Opacity = 0.7,
             MinWidth = 22,
             TextAlignment = TextAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,

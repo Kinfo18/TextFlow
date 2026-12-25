@@ -13,7 +13,7 @@
                     <ColumnDefinition Width="*" MaxWidth="760" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Complementos" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,8" />
+                    <TextBlock Text="Complementos" Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1" Margin="0,0,0,8" />
                     <TextBlock Text="Entra en cada uno para encenderlo, apagarlo y configurarlo. Si uno falla, tus expansiones siguen funcionando."
                                Style="{StaticResource SettingDescription}" Margin="0,0,0,8" />
                     <TextBlock x:Name="PluginsUnavailable" Style="{StaticResource SettingDescription}" Visibility="Collapsed"
