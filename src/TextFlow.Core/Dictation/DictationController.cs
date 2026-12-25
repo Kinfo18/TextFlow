@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using TextFlow.Contracts.Voice;
 using TextFlow.Core.Diagnostics;
@@ -174,7 +175,7 @@ public sealed class DictationController(
         }
         catch (Exception ex)
         {
-            _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+            _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex));
         }
     }
 
@@ -357,7 +358,7 @@ public sealed class DictationController(
     }
 
     /// <summary>The session reports how phrases end; anything escaping it is logged by type only, never its message.</summary>
-    private void Observe(Task task)
+    private void Observe(Task task, [CallerArgumentExpression(nameof(task))] string what = "")
     {
         if (task.IsCompletedSuccessfully)
         {
@@ -365,7 +366,7 @@ public sealed class DictationController(
         }
 
         task.ContinueWith(
-            t => _sink.Record(new EngineFault(DateTimeOffset.UtcNow, t.Exception!.GetBaseException().GetType().Name)),
+            t => _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, t.Exception!.GetBaseException(), what)),
             CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);

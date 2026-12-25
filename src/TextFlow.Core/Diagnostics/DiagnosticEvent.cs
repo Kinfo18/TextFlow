@@ -65,9 +65,6 @@ public sealed record SystemResumed(DateTimeOffset At) : DiagnosticEvent(At);
 /// <summary>A library was installed in the engine (startup, file changed, user picked another backup).</summary>
 public sealed record LibraryLoaded(DateTimeOffset At, int Menus, int Commands, int DirectTriggers, int Issues) : DiagnosticEvent(At);
 
-/// <summary>An event failed and was skipped; the engine keeps running. Only the exception type, never its message.</summary>
-public sealed record EngineFault(DateTimeOffset At, [property: SafeToLog] string ExceptionType) : DiagnosticEvent(At);
-
 public enum FieldsCloseReason
 {
     Inserted,

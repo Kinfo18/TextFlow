@@ -128,7 +128,7 @@ public sealed class CheckerSupervisor : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _sink.Record(new EngineFault(_time.GetUtcNow(), ex.GetType().Name));
+            _sink.Record(EngineFault.From(_time.GetUtcNow(), ex));
             Set(CheckerState.Faulted);
         }
     }
@@ -148,7 +148,7 @@ public sealed class CheckerSupervisor : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _sink.Record(new EngineFault(_time.GetUtcNow(), ex.GetType().Name));
+            _sink.Record(EngineFault.From(_time.GetUtcNow(), ex));
             return CheckerExitReason.LaunchFailed;
         }
 
@@ -176,7 +176,7 @@ public sealed class CheckerSupervisor : IAsyncDisposable
             }
             catch (TimeoutException ex)
             {
-                _sink.Record(new EngineFault(_time.GetUtcNow(), ex.GetType().Name)); // the job object ends it with TextFlow
+                _sink.Record(EngineFault.From(_time.GetUtcNow(), ex)); // the job object ends it with TextFlow
             }
 
             process.Dispose();
@@ -264,7 +264,7 @@ public sealed class CheckerSupervisor : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _sink.Record(new EngineFault(_time.GetUtcNow(), ex.GetType().Name)); // a listener must not end the supervision
+            _sink.Record(EngineFault.From(_time.GetUtcNow(), ex)); // a listener must not end the supervision
         }
     }
 }

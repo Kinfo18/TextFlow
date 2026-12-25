@@ -226,7 +226,7 @@ public sealed partial class ExpansionEngine
                 await HandleSafelyAsync(work).ConfigureAwait(false);
             }
 
-            Record(new EngineFault(Now, nameof(ChannelClosedException))); // the hook stopped: nothing more can expand
+            Record(new EngineFault(Now, nameof(ChannelClosedException), Site: nameof(RunAsync))); // the hook stopped: nothing more can expand
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -302,7 +302,7 @@ public sealed partial class ExpansionEngine
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Record(new EngineFault(Now, ex.GetType().Name));
+            Record(EngineFault.From(Now, ex));
             CancelMenu(reason: null);
         }
     }

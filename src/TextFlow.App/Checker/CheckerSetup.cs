@@ -178,7 +178,7 @@ internal sealed class CheckerSetup : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+            _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex));
             if (!cancel.IsCancellationRequested)
             {
                 // Stays saved as on: a file held for a moment must not turn it off for good.
@@ -227,13 +227,13 @@ internal sealed class CheckerSetup : IAsyncDisposable
         }
         catch (InvalidDataException ex)
         {
-            _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+            _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex));
             Fail("El paquete descargado está dañado. Vuelve a activarlo para descargarlo de nuevo.", cancel);
         }
         catch (Exception ex) when (ex is DownloadException or HttpRequestException or IOException or UnauthorizedAccessException
             || (ex is TaskCanceledException && !cancel.IsCancellationRequested))
         {
-            _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+            _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex));
             Fail("Se cortó la descarga. Vuelve a activarlo: seguirá donde se quedó.", cancel);
         }
 

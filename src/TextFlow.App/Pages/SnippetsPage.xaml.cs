@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -675,9 +676,9 @@ public sealed partial class SnippetsPage : Page, IRefreshable
         _ => "No se puede guardar.",
     };
 
-    private void Fail(Exception ex)
+    private void Fail(Exception ex, [CallerMemberName] string site = "")
     {
-        App.Current.RecordFault(ex);
+        App.Current.RecordFault(ex, site);
         EditorMessage.Text = $"No se pudo guardar: {ex.Message}";
     }
 
@@ -802,9 +803,9 @@ public sealed partial class SnippetsPage : Page, IRefreshable
     private static (int Subgroups, int Commands) Count(LibraryGroup group) =>
         group.Groups.Select(Count).Aggregate((group.Groups.Count, group.Snippets.Count), (sum, child) => (sum.Item1 + child.Subgroups, sum.Item2 + child.Commands));
 
-    private void GroupFail(Exception ex)
+    private void GroupFail(Exception ex, [CallerMemberName] string site = "")
     {
-        App.Current.RecordFault(ex);
+        App.Current.RecordFault(ex, site);
         ListSubtitle.Text = $"No se pudo guardar el grupo: {ex.Message}";
     }
 

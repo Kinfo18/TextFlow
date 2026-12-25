@@ -529,7 +529,7 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
         catch (Exception ex)
         {
             // A bug here must not take the app down: report it and stay faulted; Start() launches a new loop.
-            _sink.Record(new EngineFault(_time.GetUtcNow(), ex.GetType().Name));
+            _sink.Record(EngineFault.From(_time.GetUtcNow(), ex));
             lock (_gate)
             {
                 if (_run?.Token == stop)
@@ -797,7 +797,7 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
         catch (Exception ex)
         {
             // A faulty subscriber must not kill the loop.
-            _sink.Record(new EngineFault(_time.GetUtcNow(), ex.GetType().Name));
+            _sink.Record(EngineFault.From(_time.GetUtcNow(), ex));
         }
     }
 }

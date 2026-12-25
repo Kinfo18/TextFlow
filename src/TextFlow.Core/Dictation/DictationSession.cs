@@ -424,7 +424,7 @@ public sealed class DictationSession : IDictationPhrases
         }
         catch (Exception ex)
         {
-            Record(new EngineFault(_time.GetUtcNow(), ex.GetType().Name));
+            Record(EngineFault.From(_time.GetUtcNow(), ex));
             return text;
         }
     }
@@ -571,7 +571,7 @@ public sealed class DictationSession : IDictationPhrases
                 return outcome with { Failure = DictationFailure.Voice, VoiceError = request.Code };
             default:
                 // A bug, not a worker problem: reported, and this phrase ends without inserting anything.
-                Record(new EngineFault(_time.GetUtcNow(), ex.GetType().Name));
+                Record(EngineFault.From(_time.GetUtcNow(), ex));
                 return outcome with { Failure = DictationFailure.Unknown };
         }
     }
@@ -634,7 +634,7 @@ public sealed class DictationSession : IDictationPhrases
         catch (Exception ex)
         {
             // A faulty subscriber (the ORB) must not stop a dictation.
-            Record(new EngineFault(_time.GetUtcNow(), ex.GetType().Name));
+            Record(EngineFault.From(_time.GetUtcNow(), ex));
         }
     }
 

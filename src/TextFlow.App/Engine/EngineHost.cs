@@ -91,7 +91,7 @@ public sealed class EngineHost : IAsyncDisposable
             _sink.Record(new HookReinstalled(
                 DateTimeOffset.UtcNow, info.TimesThisSession, info.MissedInputMs, _hook.Stats.MaxCallbackMs, InputProbe.ForegroundProcessName()));
         };
-        _watchdog.ReinstallFailed += ex => _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+        _watchdog.ReinstallFailed += ex => _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex, "HookReinstall"));
     }
 
     /// <summary>Raised (any thread) with the new paused state.</summary>

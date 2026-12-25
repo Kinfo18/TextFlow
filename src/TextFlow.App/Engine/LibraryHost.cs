@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using TextFlow.Core.Diagnostics;
 using TextFlow.Core.Import;
 using TextFlow.Core.Library;
@@ -226,9 +227,9 @@ public sealed class LibraryHost : IAsyncDisposable
         StatusChanged?.Invoke();
     }
 
-    private void Fail(Exception ex)
+    private void Fail(Exception ex, [CallerMemberName] string site = "")
     {
-        _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+        _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex, site));
         Status = Status with { Error = ex.Message };
         StatusChanged?.Invoke();
     }
@@ -283,7 +284,7 @@ public sealed class LibraryHost : IAsyncDisposable
         catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or InvalidOperationException)
         {
             Usage.Restore(batch);
-            _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+            _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex));
         }
     }
 

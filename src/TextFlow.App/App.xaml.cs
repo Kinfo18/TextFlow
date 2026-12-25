@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.UI.Dispatching;
@@ -61,7 +62,7 @@ public partial class App : Application, IDisposable
         UnhandledException += (_, e) =>
         {
             // Last resort for UI-thread exceptions: log the type and keep TextFlow (and its hook) alive.
-            RecordFault(e.Exception);
+            RecordFault(e.Exception, nameof(UnhandledException));
             e.Handled = true;
         };
         _host = Host.CreateDefaultBuilder()
@@ -72,6 +73,14 @@ public partial class App : Application, IDisposable
                 services.AddSingleton<IDiagnosticSink>(sp => sp.GetRequiredService<DiagnosticFileSink>());
             })
             .Build();
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            // Any other thread: the process ends now, and with crash dumps off this line is what is left to look at.
+            if (e.ExceptionObject is Exception ex)
+            {
+                RecordFault(ex, "BackgroundThread");
+            }
+        };
     }
 
     public static new App Current => (App)Application.Current;
@@ -284,7 +293,7 @@ public partial class App : Application, IDisposable
         StartDictationSetup(sink);
         StartResumeNotifier(sink);
 
-        var updater = new AppUpdater(RecordFault);
+        var updater = new AppUpdater(ex => RecordFault(ex, "Updater"));
         updater.UpdateReady += () => ui.TryEnqueue(() =>
         {
             tray.SetUpdateVersion(updater.ReadyVersion);
@@ -773,12 +782,12 @@ public partial class App : Application, IDisposable
         }
     }
 
-    /// <summary>Content-free: only the exception type reaches the log.</summary>
-    internal void RecordFault(Exception ex)
+    /// <summary>Content-free: the log gets the type and where it happened, never the message (<see cref="EngineFault"/>).</summary>
+    internal void RecordFault(Exception ex, [CallerMemberName] string site = "")
     {
         try
         {
-            Services.GetService<IDiagnosticSink>()?.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+            Services.GetService<IDiagnosticSink>()?.Record(EngineFault.From(DateTimeOffset.UtcNow, ex, site));
         }
         catch (Exception logging) when (logging is IOException or ObjectDisposedException or UnauthorizedAccessException)
         {

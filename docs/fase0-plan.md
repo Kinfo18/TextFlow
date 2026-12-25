@@ -68,7 +68,7 @@ Ejecutar `spikes` desde una terminal: la terminal está excluida por política, 
    - submenús multinivel (`CROSS` → Reasignación → No gestionable → …);
    - snippets vacíos = notas informativas visibles en el menú, no insertan nada;
    - teclado: flechas, Enter, Esc cierra; números para elegir rápido (mejora sobre aText).
-6. Volcados WER sin heap (ADR-0006).
+6. ✅ Volcados de Windows: desactivados (2026-12-25, ADR-0006).
 
 ## Cierre
 Fase 0 cerrada el 2026-10-02: ver [`fase0-informe.md`](fase0-informe.md). Siguiente: [`v0.1-plan.md`](v0.1-plan.md), empezando por H0.1 (popup WinUI 3 no activable).

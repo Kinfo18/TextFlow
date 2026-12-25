@@ -1,3 +1,4 @@
+using TextFlow.Contracts.Privacy;
 using TextFlow.Infrastructure.Windows;
 using Velopack;
 
@@ -12,6 +13,7 @@ public static class Program
     [STAThread]
     private static void Main()
     {
+        CrashDumps.KeepDisabled(); // first: a crash in any later line must already leave no dump
         VelopackApp.Build()
             .OnBeforeUninstallFastCallback(_ => RemoveStartWithWindows())
             .Run();

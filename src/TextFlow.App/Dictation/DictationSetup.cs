@@ -157,7 +157,7 @@ internal sealed class DictationSetup : IDisposable
         }
         catch (Exception ex)
         {
-            _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+            _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex));
             if (!attempt.IsCancellationRequested)
             {
                 await StopQuietlyAsync().ConfigureAwait(true);
@@ -257,12 +257,12 @@ internal sealed class DictationSetup : IDisposable
         catch (Exception ex) when (ex is DownloadException or HttpRequestException or IOException or UnauthorizedAccessException
             || (ex is TaskCanceledException && !cancel.IsCancellationRequested))
         {
-            _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+            _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex));
             Fail("Se cortó la descarga. Vuelve a activarlo: seguirá donde se quedó.");
         }
         catch (InvalidDataException ex)
         {
-            _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+            _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex));
             Fail("El paquete descargado está dañado. Vuelve a activarlo para descargarlo de nuevo.");
         }
 
@@ -277,7 +277,7 @@ internal sealed class DictationSetup : IDisposable
         }
         catch (Exception ex)
         {
-            _sink.Record(new EngineFault(DateTimeOffset.UtcNow, ex.GetType().Name));
+            _sink.Record(EngineFault.From(DateTimeOffset.UtcNow, ex));
         }
     }
 

@@ -10,7 +10,11 @@ namespace TextFlow.Core.Tests.Diagnostics;
 /// </summary>
 public class DiagnosticPrivacyTests
 {
-    private static readonly HashSet<string> SafeStringProperties = ["TargetProcess", "Reason", "ExceptionType", "Runtime"];
+    private static readonly HashSet<string> SafeStringProperties =
+    [
+        "TargetProcess", "Reason", "ExceptionType", "Runtime",
+        "Site", "Stack", "InnerTypes", // names from the code (EngineFault); EngineFaultTests checks that no message gets in
+    ];
 
     private static readonly Type[] EventTypes = typeof(DiagnosticEvent).Assembly.GetTypes()
         .Where(t => t.IsSubclassOf(typeof(DiagnosticEvent)) && !t.IsAbstract)

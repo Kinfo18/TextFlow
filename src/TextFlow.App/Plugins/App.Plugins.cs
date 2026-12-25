@@ -45,7 +45,7 @@ public partial class App
                 new ExtraVariablesPlugin(() => ExtraVariablesPlugin.IsEnabled(_settings), SetExtraVariablesOn),
                 new CheckerPlugin(_checker),
             ],
-            RecordFault);
+            ex => RecordFault(ex, "Plugins"));
         ApplyDictationPolish();
         if (PluginSettings.IsEnabled(_settings.Plugins, CheckerPlugin.PluginKey, byDefault: false))
         {

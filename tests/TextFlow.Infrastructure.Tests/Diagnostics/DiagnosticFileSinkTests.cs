@@ -136,6 +136,17 @@ public sealed class DiagnosticFileSinkTests : IDisposable
     }
 
     [Fact]
+    public void Read_UnderstandsFaultsWrittenBeforeTheyHadDetail()
+    {
+        using var sink = Sink();
+        File.WriteAllText(
+            Path.Combine(_directory, "textflow-20261002.jsonl"),
+            """{"event":"EngineFault","ExceptionType":"IOException","At":"2026-10-02T09:30:00-05:00"}""");
+
+        Assert.Equal([new EngineFault(Day1, "IOException")], sink.Read(new DateOnly(2026, 10, 2)));
+    }
+
+    [Fact]
     public void Read_DayWithoutLog_IsEmpty()
     {
         using var sink = Sink();
