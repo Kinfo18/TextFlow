@@ -25,9 +25,6 @@ public sealed record DictationSummary(
     double? LoadMs,
     int VoiceFaults)
 {
-    /// <summary>The exit code of a process ended because Windows is shutting down or the user signs out.</summary>
-    private const int EndedByWindows = 0x40010004;
-
     public static DictationSummary From(IEnumerable<DiagnosticEvent> events)
     {
         ArgumentNullException.ThrowIfNull(events);
@@ -53,7 +50,7 @@ public sealed record DictationSummary(
 
     /// <summary>A worker replaced as ModelFailed already shows as a failed load or a failed phrase.</summary>
     private static bool IsFault(VoiceWorkerExited exit) =>
-        exit.ExitCode != EndedByWindows
+        exit.ExitCode != VoiceWorkerExited.EndedByWindowsCode // by code: logs up to v0.1.12 say Crashed
         && exit.Reason is not (VoiceWorkerExitReason.Stopped or VoiceWorkerExitReason.ModelIdle
             or VoiceWorkerExitReason.ModelFailed or VoiceWorkerExitReason.Resumed);
 }

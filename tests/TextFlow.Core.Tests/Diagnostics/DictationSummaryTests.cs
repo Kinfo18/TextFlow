@@ -8,7 +8,7 @@ namespace TextFlow.Core.Tests.Diagnostics;
 /// <summary>Diagnóstico › Dictado (V0.2 H5.2).</summary>
 public sealed class DictationSummaryTests
 {
-    private const int WindowsShutdown = 0x40010004;
+    private const int WindowsShutdown = VoiceWorkerExited.EndedByWindowsCode;
     private static readonly DateTimeOffset T0 = new(2026, 12, 18, 9, 0, 0, TimeSpan.FromHours(-5));
 
     private static DictationFinished Phrase(
@@ -90,7 +90,8 @@ public sealed class DictationSummaryTests
             new VoiceModelLoadFailed(T0, VoiceErrorCode.Unknown, TimedOut: false),
             Exit(VoiceWorkerExitReason.ModelFailed),
             Exit(VoiceWorkerExitReason.Crashed),
-            Exit(VoiceWorkerExitReason.Crashed, WindowsShutdown),
+            Exit(VoiceWorkerExitReason.Crashed, WindowsShutdown), // as logged up to v0.1.12
+            Exit(VoiceWorkerExitReason.EndedByWindows, WindowsShutdown),
             Exit(VoiceWorkerExitReason.ModelIdle, 0),
             Exit(VoiceWorkerExitReason.Resumed, 0),
             Exit(VoiceWorkerExitReason.Stopped, 0),

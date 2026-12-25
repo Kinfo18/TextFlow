@@ -34,6 +34,8 @@ public enum VoiceWorkerExitReason
     ModelFailed,
     /// <summary>The PC came back from sleep with the model loaded: TextFlow replaced it, the GPU may have been reset (H5.1).</summary>
     Resumed,
+    /// <summary>Windows ended it because the PC is shutting down or the user signs out.</summary>
+    EndedByWindows,
 }
 
 /// <summary>The voice worker is up and answered the handshake.</summary>
@@ -41,7 +43,11 @@ public sealed record VoiceWorkerStarted(DateTimeOffset At, int ProcessId, double
 
 /// <param name="ExitCode">Null when the process could not be started or its exit code was not known in time.</param>
 public sealed record VoiceWorkerExited(DateTimeOffset At, VoiceWorkerExitReason Reason, int? ExitCode, double UptimeSeconds)
-    : DiagnosticEvent(At);
+    : DiagnosticEvent(At)
+{
+    /// <summary>The exit code Windows gives a process it ends at shutdown or sign-out (DBG_TERMINATE_PROCESS).</summary>
+    public const int EndedByWindowsCode = 0x40010004;
+}
 
 /// <summary>The supervisor gave up after <paramref name="Crashes"/> crashes in a short time.</summary>
 public sealed record VoiceWorkerFaulted(DateTimeOffset At, int Crashes) : DiagnosticEvent(At);

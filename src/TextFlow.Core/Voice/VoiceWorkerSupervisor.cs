@@ -761,8 +761,14 @@ public sealed class VoiceWorkerSupervisor : IAsyncDisposable
         return delay < _options.MaxRestartDelay ? delay : _options.MaxRestartDelay;
     }
 
-    private void RecordExit(VoiceWorkerExitReason reason, int? exitCode, long since) =>
-        _sink.Record(new VoiceWorkerExited(_time.GetUtcNow(), reason, exitCode, _time.GetElapsedTime(since).TotalSeconds));
+    /// <summary>Only the log tells a Windows shutdown from a crash: if it is cancelled, the worker must come back the same way.</summary>
+    private void RecordExit(VoiceWorkerExitReason reason, int? exitCode, long since)
+    {
+        var logged = reason == VoiceWorkerExitReason.Crashed && exitCode == VoiceWorkerExited.EndedByWindowsCode
+            ? VoiceWorkerExitReason.EndedByWindows
+            : reason;
+        _sink.Record(new VoiceWorkerExited(_time.GetUtcNow(), logged, exitCode, _time.GetElapsedTime(since).TotalSeconds));
+    }
 
     private void SetState(VoiceWorkerState state)
     {

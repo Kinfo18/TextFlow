@@ -39,6 +39,20 @@ public sealed class VoiceWorkerSupervisorTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task WorkerEndedByAWindowsShutdown_IsNotLoggedAsACrash_AndComesBackIfTheShutdownIsCancelled()
+    {
+        _supervisor.Start();
+        await ReadyAsync(launches: 1);
+
+        _launcher.Last.Crash(exitCode: VoiceWorkerExited.EndedByWindowsCode);
+        await Eventually.TrueAsync(() => _supervisor.State == VoiceWorkerState.Restarting, "it waits to restart");
+
+        Assert.Equal(VoiceWorkerExitReason.EndedByWindows, Assert.Single(_sink.Events.OfType<VoiceWorkerExited>()).Reason);
+        await AdvanceUntilAsync(() => _launcher.Workers.Count == 2, "it restarts");
+        await ReadyAsync(launches: 2);
+    }
+
+    [Fact]
     public async Task WorkerCrash_IsLogged_AndTheWorkerIsRestarted()
     {
         _supervisor.Start();
