@@ -674,6 +674,69 @@ public sealed class DictationSessionTests
         Assert.DoesNotContain("privado", finished.ToString(), StringComparison.Ordinal);
     }
 
+    /// <summary>V0.2 H2.5: whatever the end of a phrase, nothing that reaches the log file quotes it.</summary>
+    [Theory]
+    [InlineData(DictationStatus.Inserted)]
+    [InlineData(DictationStatus.Empty)]
+    [InlineData(DictationStatus.Doubtful)]
+    [InlineData(DictationStatus.TargetLost)]
+    [InlineData(DictationStatus.Failed)]
+    public async Task TheLogNeverQuotesThePhrase_HoweverItEnds(DictationStatus end)
+    {
+        _voice.Text = "algo privado";
+        switch (end)
+        {
+            case DictationStatus.Empty:
+                _voice.PeakLevel = 0;
+                break;
+            case DictationStatus.Doubtful:
+                _voice.Quality = new TranscriptionQuality(0.5, 900);
+                break;
+            case DictationStatus.TargetLost:
+                _insertion.NextStatus = InsertionStatus.TargetChanged;
+                break;
+            case DictationStatus.Failed:
+                _voice.TranscribeError = new InvalidOperationException("algo privado");
+                break;
+        }
+
+        await _session.BeginAsync();
+        var outcome = await _session.EndAsync();
+
+        Assert.Equal(end, outcome!.Status);
+        Assert.Equal(end, Assert.Single(_sink.Events.OfType<DictationFinished>()).Status);
+        Assert.All(_sink.Events, e => Assert.DoesNotContain(
+            "privado", System.Text.Json.JsonSerializer.Serialize(e, e.GetType()), StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Diagnostics_SayHowLongTheInsertionTook()
+    {
+        var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        var session = new DictationSession(_voice, _resolver, _insertion, _sink, time, releaseTail: TimeSpan.Zero);
+        _insertion.HoldAfterDelivery = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await session.BeginAsync();
+        var ending = session.EndAsync();
+        await _insertion.Delivered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        time.Advance(TimeSpan.FromMilliseconds(120));
+        _insertion.HoldAfterDelivery.SetResult();
+        await ending;
+
+        Assert.Equal(120, Assert.Single(_sink.Events.OfType<DictationFinished>()).InsertMs);
+    }
+
+    [Fact]
+    public async Task Diagnostics_HaveNoInsertionTime_WhenNothingWasTyped()
+    {
+        _voice.Text = string.Empty;
+
+        await _session.BeginAsync();
+        await _session.EndAsync();
+
+        Assert.Null(Assert.Single(_sink.Events.OfType<DictationFinished>()).InsertMs);
+    }
+
     [Fact]
     public async Task ThrowingSubscriber_DoesNotStopTheDictation()
     {

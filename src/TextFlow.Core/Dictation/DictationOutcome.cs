@@ -79,6 +79,7 @@ public enum DictationFailure
 /// or should not be without a look (<see cref="DictationStatus.Doubtful"/>); otherwise null. User content: never log it.</param>
 /// <param name="AudioMs">Audio transcribed; 0 when it never got that far.</param>
 /// <param name="DecodeMs">Whisper's time, without waiting for the model.</param>
+/// <param name="InsertMs">Time to put the text in the field, waiting for its turn included; null when it was not tried.</param>
 /// <param name="TotalMs">From the key release to the end; 0 when it ended before the release.</param>
 /// <param name="Doubt">Why the text was not trusted; <see cref="DictationDoubt.None"/> otherwise.</param>
 /// <param name="Hearing">How well it was heard; null when it never got that far.</param>
@@ -95,7 +96,8 @@ public sealed record DictationOutcome(
     double TotalMs = 0,
     DictationDoubt Doubt = DictationDoubt.None,
     DictationHearing? Hearing = null,
-    bool Truncated = false);
+    bool Truncated = false,
+    double? InsertMs = null);
 
 /// <summary>How well a phrase was heard (V0.2 H4.1), to tell from the log why a dictation came out wrong. Numbers only.</summary>
 /// <param name="PeakLevel">Loudest sample, 0–1: near 0 means the microphone barely heard anything.</param>
@@ -120,7 +122,8 @@ public sealed record DictationFinished(
     double? Confidence = null,
     double? SpeechMs = null,
     bool Truncated = false,
-    [property: SafeToLog] string? Runtime = null) : DiagnosticEvent(At);
+    [property: SafeToLog] string? Runtime = null,
+    double? InsertMs = null) : DiagnosticEvent(At);
 
 /// <summary>A dictation that could not be inserted was handed to the user (V0.2 H2.3). Content-free.</summary>
 /// <param name="Shown">False when the template fields window was busy and the text could not be offered.</param>

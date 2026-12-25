@@ -397,7 +397,9 @@ public sealed class DictationSession : IDictationPhrases
             // Waiting behind a stuck insertion ends in a cancel, and the text is offered instead of typed late.
             using var turn = new CancellationTokenSource(InsertTurnTimeout, _time);
             var request = new InsertionRequest(phrase.Target!, text, CheckElement: true);
+            var insertingSince = _time.GetTimestamp();
             var result = await _insertion.InsertAsync(request, turn.Token).ConfigureAwait(false);
+            phrase.InsertMs = _time.GetElapsedTime(insertingSince).TotalMilliseconds;
             return Finish(phrase, Inserted(phrase, result, text));
         }
         catch (OperationCanceledException) when (phrase.Token.IsCancellationRequested)
@@ -542,7 +544,7 @@ public sealed class DictationSession : IDictationPhrases
                 _time.GetUtcNow(), outcome.Target?.ProcessName ?? string.Empty, outcome.Status, outcome.Failure,
                 outcome.VoiceError, outcome.Insertion, outcome.AudioMs, outcome.DecodeMs, outcome.TotalMs,
                 outcome.Doubt, outcome.Hearing?.PeakLevel, outcome.Hearing?.Words, outcome.Hearing?.Confidence,
-                outcome.Hearing?.SpeechMs, outcome.Truncated, phrase.Runtime));
+                outcome.Hearing?.SpeechMs, outcome.Truncated, phrase.Runtime, outcome.InsertMs));
             Raise(Finished, outcome);
             RaiseStateIfChanged();
         }
@@ -556,7 +558,7 @@ public sealed class DictationSession : IDictationPhrases
 
     private static DictationOutcome Outcome(Phrase phrase, DictationStatus status) =>
         new(status, phrase.Target, AudioMs: phrase.AudioMs, DecodeMs: phrase.DecodeMs, Hearing: phrase.Hearing,
-            Truncated: phrase.Stopped?.Truncated ?? false);
+            Truncated: phrase.Stopped?.Truncated ?? false, InsertMs: phrase.InsertMs);
 
     private DictationOutcome Failed(Phrase phrase, Exception ex)
     {
@@ -687,6 +689,8 @@ public sealed class DictationSession : IDictationPhrases
         public double DecodeMs { get; set; }
 
         public DictationHearing? Hearing { get; set; }
+
+        public double? InsertMs { get; set; }
 
         // Guarded by the session's lock.
         public bool IsCancelled { get; set; }

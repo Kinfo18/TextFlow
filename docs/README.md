@@ -9,6 +9,7 @@
 | [Plan de complementos](plugins-plan.md) | Diseño de las funciones opcionales |
 | [Plan de V0.1](v0.1-plan.md) | Expansión de texto, ya publicada |
 | [Incidencias de V0.1](v0.1-incidencias.md) | Problemas encontrados en el uso diario |
+| [Incidencias de V0.2](v0.2-incidencias.md) | Lista abierta de la semana de uso real |
 | [Fase 0: plan](fase0-plan.md) e [informe](fase0-informe.md) | Ensayos previos |
 
 ## Decisiones de arquitectura (ADR)
