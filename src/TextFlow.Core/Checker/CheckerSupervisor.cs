@@ -96,7 +96,7 @@ public sealed class CheckerSupervisor : IAsyncDisposable
         {
             while (true)
             {
-                var reason = await RunOnceAsync(stop).ConfigureAwait(false);
+                var (reason, exitCode) = await RunOnceAsync(stop).ConfigureAwait(false);
                 if (reason == CheckerExitReason.PortBusy)
                 {
                     // Not a failure of the server: it starts by itself once the other program closes.
@@ -111,7 +111,7 @@ public sealed class CheckerSupervisor : IAsyncDisposable
                 }
 
                 var failures = CountFailure();
-                _sink.Record(new CheckerExited(_time.GetUtcNow(), reason, failures));
+                _sink.Record(new CheckerExited(_time.GetUtcNow(), reason, failures, exitCode));
                 if (failures >= _options.MaxFailures)
                 {
                     Set(CheckerState.Faulted);
@@ -134,7 +134,7 @@ public sealed class CheckerSupervisor : IAsyncDisposable
     }
 
     /// <summary>One server from start to end. Its process is gone when this returns or throws.</summary>
-    private async Task<CheckerExitReason> RunOnceAsync(CancellationToken stop)
+    private async Task<(CheckerExitReason Reason, int? ExitCode)> RunOnceAsync(CancellationToken stop)
     {
         stop.ThrowIfCancellationRequested();
         ICheckerProcess process;
@@ -144,12 +144,12 @@ public sealed class CheckerSupervisor : IAsyncDisposable
         }
         catch (CheckerPortBusyException)
         {
-            return CheckerExitReason.PortBusy;
+            return (CheckerExitReason.PortBusy, null);
         }
         catch (Exception ex)
         {
             _sink.Record(EngineFault.From(_time.GetUtcNow(), ex));
-            return CheckerExitReason.LaunchFailed;
+            return (CheckerExitReason.LaunchFailed, null);
         }
 
         _process = process;
@@ -158,13 +158,13 @@ public sealed class CheckerSupervisor : IAsyncDisposable
             var started = _time.GetTimestamp();
             if (await WaitUntilHealthyAsync(process, started, stop).ConfigureAwait(false) is { } failure)
             {
-                return failure;
+                return Ended(failure, process);
             }
 
             _sink.Record(new CheckerStarted(_time.GetUtcNow(), (int)_time.GetElapsedTime(started).TotalMilliseconds));
             Set(CheckerState.Ready);
             _ = NotifyWhenUsedAsync(process);
-            return await WatchAsync(process, stop).ConfigureAwait(false);
+            return Ended(await WatchAsync(process, stop).ConfigureAwait(false), process);
         }
         finally
         {
@@ -181,6 +181,18 @@ public sealed class CheckerSupervisor : IAsyncDisposable
 
             process.Dispose();
         }
+    }
+
+    /// <summary>Only the log tells a Windows shutdown from a crash: if it is cancelled, the server must come back the same way.</summary>
+    private static (CheckerExitReason Reason, int? ExitCode) Ended(CheckerExitReason reason, ICheckerProcess process)
+    {
+        if (reason != CheckerExitReason.Crashed)
+        {
+            return (reason, null); // still running: TextFlow is about to kill it
+        }
+
+        var exitCode = process.ExitCode;
+        return (exitCode is CheckerExited.EndedByWindowsCode or CheckerExited.ConsoleClosedCode ? CheckerExitReason.EndedByWindows : reason, exitCode);
     }
 
     private async Task<CheckerExitReason?> WaitUntilHealthyAsync(ICheckerProcess process, long started, CancellationToken stop)

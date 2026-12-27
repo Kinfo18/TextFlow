@@ -32,7 +32,7 @@ internal sealed record CheckerSetupStatus(CheckerSetupState State, long Done = 0
 internal sealed class CheckerSetup : IAsyncDisposable
 {
     /// <summary>Several rules are usually changed in a row: one restart for all of them.</summary>
-    private static readonly TimeSpan RulesDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan RestartDelay = TimeSpan.FromSeconds(2);
 
     private static readonly TimeSpan ExitWait = TimeSpan.FromSeconds(5);
 
@@ -48,14 +48,16 @@ internal sealed class CheckerSetup : IAsyncDisposable
 
     /// <summary>Cancelled by the next wish. Not disposed: whoever waits for its turn still reads its token.</summary>
     private CancellationTokenSource _attempt = new();
-    private CancellationTokenSource _rulesWait = new();
+    private CancellationTokenSource _restartWait = new();
 
     /// <param name="content">The user's words and rules as they are now.</param>
+    /// <param name="moreMemory">Whether the server may use more memory; read at each start, from any thread.</param>
     /// <param name="remember">Saves whether the checker is on.</param>
     /// <param name="onUi">Runs something on the UI thread.</param>
     public CheckerSetup(
         CheckerFiles files,
         Func<(IReadOnlyList<string> Words, IReadOnlyList<WordRule> Rules)> content,
+        Func<bool> moreMemory,
         Action<bool> remember,
         Action<Action> onUi,
         IDiagnosticSink sink)
@@ -66,7 +68,7 @@ internal sealed class CheckerSetup : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(onUi);
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
         _installer = CheckerDownloads.Pack is { } pack ? new CheckerInstaller(new ResumableDownloader(_http), files, pack) : null;
-        _launcher = new JavaCheckerLauncher(files);
+        _launcher = new JavaCheckerLauncher(files, moreMemory);
         _server = new CheckerSupervisor(_launcher, sink);
         _server.StateChanged += _ => onUi(() => Changed?.Invoke());
     }
@@ -120,15 +122,15 @@ internal sealed class CheckerSetup : IAsyncDisposable
         await InTurnAsync(_server.StopAsync, cancel).ConfigureAwait(true);
     }
 
-    /// <summary>The user's words or rules changed: the server only reads them when it starts.</summary>
-    public async Task RulesChangedAsync()
+    /// <summary>The user's words, rules or memory choice changed: the server only takes them when it starts.</summary>
+    public async Task SettingsChangedAsync()
     {
-        await _rulesWait.CancelAsync().ConfigureAwait(true);
+        await _restartWait.CancelAsync().ConfigureAwait(true);
         var wait = new CancellationTokenSource();
-        _rulesWait = wait;
+        _restartWait = wait;
         try
         {
-            await Task.Delay(RulesDelay, wait.Token).ConfigureAwait(true);
+            await Task.Delay(RestartDelay, wait.Token).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -145,7 +147,7 @@ internal sealed class CheckerSetup : IAsyncDisposable
     /// <summary>At exit: what was on stays saved as on.</summary>
     public async ValueTask DisposeAsync()
     {
-        await _rulesWait.CancelAsync().ConfigureAwait(true);
+        await _restartWait.CancelAsync().ConfigureAwait(true);
         await _attempt.CancelAsync().ConfigureAwait(true);
         // Not released: nothing starts after this. Unpacking cannot be cut short, and leaving does not wait for it.
         await _turn.WaitAsync(ExitWait, CancellationToken.None).ConfigureAwait(true);

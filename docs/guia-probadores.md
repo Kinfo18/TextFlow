@@ -54,6 +54,7 @@ El primer dictado tarda unos segundos más, porque carga el modelo. Si tu teclad
 1. Actívalo en **Complementos › Corrector** (unos 160 MB).
 2. Instala la extensión [LanguageTool](https://languagetool.org/) en Chrome o Firefox.
 3. En los ajustes de la extensión, elige **«Servidor local»**. **Sin este paso, la extensión envía lo que escribes a internet.**
+4. Si tarda en revisar o se detiene, activa **Más memoria para el corrector** en esa misma pantalla (usa unos 970 MB en vez de 700).
 
 ## 4. Tu privacidad
 

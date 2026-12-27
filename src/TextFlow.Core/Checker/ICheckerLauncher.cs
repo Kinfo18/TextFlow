@@ -13,6 +13,9 @@ public interface ICheckerProcess : IDisposable
     /// <summary>Ends when the process does; never fails.</summary>
     Task Exited { get; }
 
+    /// <summary>Null until <see cref="Exited"/> ends, or when it cannot be known.</summary>
+    int? ExitCode { get; }
+
     /// <summary>Ends when somebody first asks it to check a text; stays pending if nobody does.</summary>
     Task Used { get; }
 

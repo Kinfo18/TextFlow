@@ -30,6 +30,7 @@ namespace TextFlow.App;
 /// little memory. With NVIDIA: the GPU, the GPU with the CPU as fallback (~671 MB more), or the
 /// CPU only (V0.2 H4.2). Without NVIDIA the CPU is used anyway.</param>
 /// <param name="DictationMicrophone">The microphone to dictate with (V0.2 H4.4); null, or unplugged, uses Windows' default.</param>
+/// <param name="CheckerMoreMemory">Lets the checker's server use 768 MB for its data instead of 512 (2026-12-27).</param>
 public sealed record AppSettings(
     string? ATextBackupPath = null,
     double ChimeVolume = 1.0,
@@ -49,7 +50,8 @@ public sealed record AppSettings(
     IReadOnlyDictionary<string, bool>? Plugins = null,
     IReadOnlyList<WordRule>? WordRules = null,
     DictationEngine? DictationEngine = null,
-    DictationMicrophone? DictationMicrophone = null)
+    DictationMicrophone? DictationMicrophone = null,
+    bool CheckerMoreMemory = false)
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 

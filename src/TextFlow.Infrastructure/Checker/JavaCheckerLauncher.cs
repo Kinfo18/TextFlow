@@ -17,7 +17,13 @@ public sealed class JavaCheckerLauncher : ICheckerLauncher, IDisposable
     public const int DefaultPort = 8081;
 
     /// <summary>With 256 MB, detecting a third language ran out of memory (H6.2).</summary>
-    private const string MaxHeap = "-Xmx512m";
+    private const string NormalHeap = "-Xmx512m";
+
+    /// <summary>
+    /// The user's choice (2026-12-27): with four languages loaded, 512 MB leaves so little free that a check of 2,000
+    /// characters takes 12.4 s, and 0.8 s with this. The process then uses up to about 970 MB instead of 700.
+    /// </summary>
+    private const string LargeHeap = "-Xmx768m";
 
     /// <summary>What LanguageTool prints for each request to check; the text is not in it.</summary>
     private const string CheckRequested = "Handling POST /v2/check";
@@ -28,13 +34,16 @@ public sealed class JavaCheckerLauncher : ICheckerLauncher, IDisposable
     private static readonly string[] JavaVariables = ["JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH"];
 
     private readonly CheckerFiles _files;
+    private readonly Func<bool> _moreMemory;
     private readonly int _port;
     private readonly KillOnCloseJob _job = new();
     private readonly HttpClient _http = new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = HealthTimeout };
 
-    public JavaCheckerLauncher(CheckerFiles files, int port = DefaultPort)
+    /// <param name="moreMemory">Read at each start, from any thread: whether it may use more memory. Null never does.</param>
+    public JavaCheckerLauncher(CheckerFiles files, Func<bool>? moreMemory = null, int port = DefaultPort)
     {
         _files = files ?? throw new ArgumentNullException(nameof(files));
+        _moreMemory = moreMemory ?? (() => false);
         _port = port;
     }
 
@@ -85,7 +94,7 @@ public sealed class JavaCheckerLauncher : ICheckerLauncher, IDisposable
         }
     }
 
-    private ProcessStartInfo StartInfo()
+    internal ProcessStartInfo StartInfo()
     {
         var start = new ProcessStartInfo(_files.Java)
         {
@@ -96,7 +105,7 @@ public sealed class JavaCheckerLauncher : ICheckerLauncher, IDisposable
             WorkingDirectory = _files.PackPath,
             ArgumentList =
             {
-                MaxHeap,
+                _moreMemory() ? LargeHeap : NormalHeap,
                 "-XX:+UseSerialGC",
                 "-XX:+ExitOnOutOfMemoryError", // half dead otherwise: it stays up and stops answering
                 "-XX:-CreateCoredumpOnCrash", // a dump would hold the text being checked
@@ -134,6 +143,21 @@ public sealed class JavaCheckerLauncher : ICheckerLauncher, IDisposable
         public Task Exited { get; }
 
         public Task Used { get; }
+
+        public int? ExitCode
+        {
+            get
+            {
+                try
+                {
+                    return _process.HasExited ? _process.ExitCode : null;
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+                {
+                    return null; // disposed, or Windows does not say
+                }
+            }
+        }
 
         public long MemoryBytes
         {

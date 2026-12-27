@@ -19,6 +19,8 @@ public partial class App
     /// <summary>«Mis reglas», ready to use: what a hand-edited file got wrong is left out.</summary>
     internal IReadOnlyList<WordRule> WordRuleList => WordRules.Clean(_settings.WordRules);
 
+    internal bool CheckerMoreMemory => _settings.CheckerMoreMemory;
+
     private bool IsPolishOn => PluginSettings.IsEnabled(_settings.Plugins, DictationPolishPlugin.PluginKey, byDefault: true);
 
     /// <summary>Saves the rules; the next dictation uses them, and so does the checker after a restart of its server.</summary>
@@ -27,7 +29,20 @@ public partial class App
         _settings = _settings with { WordRules = WordRules.Clean(rules) };
         SaveSettings();
         ApplyDictationPolish();
-        CheckerContentChanged();
+        CheckerSettingsChanged();
+    }
+
+    /// <summary>Saves it; if the checker is on, its server restarts to take it.</summary>
+    internal void SetCheckerMoreMemory(bool moreMemory)
+    {
+        if (moreMemory == _settings.CheckerMoreMemory)
+        {
+            return;
+        }
+
+        _settings = _settings with { CheckerMoreMemory = moreMemory };
+        SaveSettings();
+        CheckerSettingsChanged();
     }
 
     private void StartPlugins(DictationSetup dictation, AppPaths paths, IDiagnosticSink sink)
@@ -35,6 +50,7 @@ public partial class App
         _checker = new CheckerSetup(
             CheckerFiles.In(paths.Root),
             () => (DictationWords, WordRuleList),
+            () => CheckerMoreMemory,
             enabled => SetPluginOn(CheckerPlugin.PluginKey, enabled),
             action => _ui!.TryEnqueue(() => action()),
             sink);
@@ -59,7 +75,7 @@ public partial class App
         SaveSettings();
     }
 
-    private void CheckerContentChanged() => _ = _checker?.RulesChangedAsync();
+    private void CheckerSettingsChanged() => _ = _checker?.SettingsChangedAsync();
 
     private void SetPolishOn(bool enabled)
     {

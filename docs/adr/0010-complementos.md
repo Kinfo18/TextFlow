@@ -73,6 +73,10 @@ mucho. El usuario quiere encenderlas y apagarlas por separado, sin que ninguna p
   El servidor solo los lee al arrancar: cambiarlos lo reinicia, 2 segundos después del último cambio.
 - **Privacidad:** lo que imprime el servidor se lee y se descarta, porque un error podría llevar el texto revisado. Sin
   volcados de memoria. Si falta memoria, el proceso termina y arranca otro.
+- **Memoria (2026-12-27, decisión del usuario):** 512 MB por defecto y 768 MB con «Más memoria para el corrector». Medido
+  con los cuatro idiomas cargados y tres peticiones a la vez de 2.000 caracteres: 12,4 s por revisión (p50) con 512 MB y
+  0,8 s con 768 MB. El proceso usa unos 700 MB y 970 MB, por encima del umbral de 800 MB de H6.2; por eso es opcional.
+  El log guarda el código de salida: 3 es falta de memoria; `0x40010004` y `0xC000013A`, un cierre de Windows.
 - **Sin `--allow-origin`:** así ninguna página web puede leer las respuestas, que revelarían palabras y reglas del usuario
   (comprobado: sin la opción, el servidor no envía la cabecera CORS).
 - **Riesgos aceptados:** otro programa o cuenta de Windows del mismo equipo puede preguntar al servidor, y una página

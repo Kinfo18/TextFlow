@@ -54,7 +54,7 @@ public partial class App
         _settings = _settings with { DictationWords = words };
         SaveSettings();
         _engine?.SetDictationWords(words);
-        CheckerContentChanged();
+        CheckerSettingsChanged();
     }
 
     /// <summary>V0.2 H4.2: the engine for a PC with NVIDIA: the chosen one, or this PC's default.</summary>

@@ -98,7 +98,7 @@ public sealed class CheckerSupervisorTests : IAsyncDisposable
         await _supervisor.StartAsync();
         await ReadyAsync(launches: 1);
 
-        _launcher.Last.Crash();
+        _launcher.Last.Crash(exitCode: 3);
         await Eventually.TrueAsync(() => _supervisor.State == CheckerState.Restarting, "it waits to restart");
         await AdvanceUntilAsync(() => _launcher.Processes.Count == 2, "it restarts");
         await ReadyAsync(launches: 2);
@@ -106,7 +106,25 @@ public sealed class CheckerSupervisorTests : IAsyncDisposable
         var exited = Assert.Single(_sink.Events.OfType<CheckerExited>());
         Assert.Equal(CheckerExitReason.Crashed, exited.Reason);
         Assert.Equal(1, exited.Failures);
+        Assert.Equal(3, exited.ExitCode);
         Assert.Equal(2, _sink.Events.OfType<CheckerStarted>().Count());
+    }
+
+    [Theory]
+    [InlineData(CheckerExited.EndedByWindowsCode)]
+    [InlineData(CheckerExited.ConsoleClosedCode)]
+    public async Task WindowsShutdown_IsNotLoggedAsACrash_AndItStillRestarts(int exitCode)
+    {
+        await _supervisor.StartAsync();
+        await ReadyAsync(launches: 1);
+
+        _launcher.Last.Crash(exitCode);
+        await AdvanceUntilAsync(() => _launcher.Processes.Count == 2, "it restarts in case the shutdown is cancelled");
+        await ReadyAsync(launches: 2);
+
+        var exited = Assert.Single(_sink.Events.OfType<CheckerExited>());
+        Assert.Equal(CheckerExitReason.EndedByWindows, exited.Reason);
+        Assert.Equal(exitCode, exited.ExitCode);
     }
 
     [Fact]
@@ -139,7 +157,9 @@ public sealed class CheckerSupervisorTests : IAsyncDisposable
         await ReadyAsync(launches: 2);
 
         Assert.True(hung.Killed > 0);
-        Assert.Equal(CheckerExitReason.Hung, Assert.Single(_sink.Events.OfType<CheckerExited>()).Reason);
+        var exited = Assert.Single(_sink.Events.OfType<CheckerExited>());
+        Assert.Equal(CheckerExitReason.Hung, exited.Reason);
+        Assert.Null(exited.ExitCode); // TextFlow killed it: its code says nothing
     }
 
     [Fact]
@@ -306,6 +326,8 @@ internal sealed class FakeCheckerProcess : ICheckerProcess
 
     public Task Exited => _exited.Task;
 
+    public int? ExitCode { get; private set; }
+
     public TaskCompletionSource UsedSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public Task Used => UsedSource.Task;
@@ -321,7 +343,11 @@ internal sealed class FakeCheckerProcess : ICheckerProcess
 
     public int Killed => Volatile.Read(ref _killed);
 
-    public void Crash() => _exited.TrySetResult();
+    public void Crash(int exitCode = 1)
+    {
+        ExitCode = exitCode;
+        _exited.TrySetResult();
+    }
 
     public Task<bool> IsHealthyAsync(CancellationToken cancellationToken) =>
         Task.FromResult(Script.TryDequeue(out var answer) ? answer : Healthy);

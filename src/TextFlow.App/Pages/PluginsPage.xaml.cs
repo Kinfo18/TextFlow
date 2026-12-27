@@ -88,7 +88,8 @@ public sealed partial class PluginsPage : Page, IRefreshable
     private static IReadOnlyList<Func<UIElement>> Settings(PluginHost host, IPlugin plugin) => plugin.Key switch
     {
         DictationPlugin.PluginKey => [() => new DictationSettingsView()], // with its own switch and download progress
-        DictationPolishPlugin.PluginKey or CheckerPlugin.PluginKey => [() => new PluginCard(host, plugin), () => new WordRulesEditor()],
+        DictationPolishPlugin.PluginKey => [() => new PluginCard(host, plugin), () => new WordRulesEditor()],
+        CheckerPlugin.PluginKey => [() => new PluginCard(host, plugin), () => new CheckerMemoryCard(), () => new WordRulesEditor()],
         ExtraVariablesPlugin.PluginKey => [() => new PluginCard(host, plugin), ExtraVariables],
         _ => [() => new PluginCard(host, plugin)],
     };

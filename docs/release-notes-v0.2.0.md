@@ -25,7 +25,7 @@ La versión del dictado: hablas y TextFlow escribe donde estabas, sin enviar tu 
 ## Qué trae la v0.2 respecto a la v0.1.0
 
 - **Dictado por voz.** Mantén `Ctrl` derecho, habla y suelta. Funciona con tarjeta NVIDIA o solo con el procesador, pone números y horas en cifras y, si no te entendió bien, te avisa en vez de escribir algo inventado.
-- **Corrector para Chrome y Firefox**, con la extensión LanguageTool conectada a un servidor en tu propio equipo.
+- **Corrector para Chrome y Firefox**, con la extensión LanguageTool conectada a un servidor en tu propio equipo. Si se queda corto, puedes darle más memoria.
 - **Tus reglas:** palabras que se cambian siempre al dictar o que el corrector te sugiere.
 - **Variables extra** en tus textos: saludo según la hora, día, mes y fechas como «dentro de 3 días».
 - **Complementos:** enciende solo lo que uses. Si uno falla, tus abreviaturas siguen funcionando.
